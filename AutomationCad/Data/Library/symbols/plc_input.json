@@ -1,0 +1,13 @@
+{
+  "id": "plc_input",
+  "name": {"en": "PLC digital input", "tr": "PLC dijital giriş"},
+  "category": "Electrical/PLC",
+  "tagPrefix": "",
+  "tagPos": [9, -1],
+  "pins": [{"name": "", "x": 0, "y": -10}],
+  "graphics": [
+    {"type": "rect", "x": -7.5, "y": -5, "w": 15, "h": 10},
+    {"type": "line", "points": [[0, -10], [0, -5]]},
+    {"type": "text", "x": 0, "y": 0, "text": "DI", "size": 3, "align": "center", "valign": "middle"}
+  ]
+}

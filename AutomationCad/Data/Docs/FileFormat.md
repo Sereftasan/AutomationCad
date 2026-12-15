@@ -1,0 +1,252 @@
+﻿AutomationCad stores everything as UTF-8 JSON text files. This text describes format version 1.
+
+### Folders
+
+```
+<project folder>/
+  project.json            project header and the page order
+  translations.json       texts used only by this project (optional, same format as the library file)
+  pages/001.json          one file per page; the file name is the page number
+  pages/002.json
+  symbols/<id>.json       symbols used only by this project (optional, same format as library symbols)
+  _history/, _backup/     old versions kept by the program - never read or write these
+<library folder>/         shared by all projects
+  symbols/<id>.json       one file per symbol
+  components.json         component (part) database
+  translations.json       translated texts used by drawings
+  macros/<id>.json        circuit macros: groups of parts inserted again and again (see "Circuit macros")
+```
+
+### Coordinates
+
+- Unit: millimetres. X grows to the right, **Y grows downwards**. The origin (0,0) is the top-left corner of the sheet.
+- Default sheet: A3 landscape, 420 x 297. A frame is drawn 10 mm inside the sheet edge.
+- The title block is drawn automatically by the program (bottom right: x 220..410, y 263..287). Never draw it yourself.
+- **Drawing area for your content: x 20..400, y 25..255.**
+- Use multiples of 2.5 mm; prefer multiples of 5 mm for symbols and wires.
+- Column numbers 1..10 are printed along the top of the frame (each column is 40 mm wide, column 1 starts at x = 10).
+
+### project.json
+
+```json
+{
+  "formatVersion": 1,
+  "name": "Sample Machine",
+  "customer": "Customer name",
+  "projectNo": "P-0001",
+  "drawnBy": "",
+  "date": "2026-11-14",
+  "revision": "0",
+  "description": "Free text",
+  "languages": ["en", "tr"],
+  "sheet": {"width": 420, "height": 297},
+  "options": [
+    {"id": "COOLING", "name": {"en": "Cooling unit", "tr": "Soğutma ünitesi"}, "color": "#0A84FF", "frame": "dashed"},
+    {"id": "3PH", "name": {"en": "Three-phase supply"}, "group": "SUPPLY", "color": "#E0245E", "frame": "dashdot", "default": true},
+    {"id": "1PH", "name": {"en": "Single-phase supply"}, "group": "SUPPLY", "color": "#2E9E4F", "frame": "dotted"}
+  ],
+  "cables": [
+    {"tag": "-W1", "type": "ÖLFLEX CLASSIC 110 4G0,75", "partNo": "1119304", "cores": 4, "length": "5 m"}
+  ],
+  "pages": ["001", "002", "003"]
+}
+```
+
+`pages` is the page order. Every entry needs the file `pages/<entry>.json`. The first language is the main language. `cables` (optional) lists the multi-core cables: `tag`, `type` (text), `partNo` (component database), `cores` (number of cores), `length` (text); wires name their cable and core (see wire).
+
+### Page file: pages/<pageNo>.json
+
+```json
+{
+  "id": "003",
+  "title": {"en": "Control circuit", "tr": "Kumanda devresi"},
+  "type": "electrical",
+  "entities": [
+    {"type": "symbol", "id": "e1", "symbol": "coil", "x": 60, "y": 210, "tag": "-K1", "component": "3RT2015-1BB41", "description": "002"},
+    {"type": "wire", "id": "e2", "points": [[60, 40], [60, 200]], "label": "24V"},
+    {"type": "text", "id": "e3", "x": 30, "y": 30, "text": "Control voltage", "key": "CONTROL_VOLTAGE", "size": 4, "bold": true}
+  ]
+}
+```
+
+- `id` must equal the file name. `type` is `electrical`, `pneumatic` or `other`.
+- `title` has one entry per project language.
+- Every entity has a `type` and an `id` that is unique inside the page (`e1`, `e2`, ...). Write one entity per line.
+- Optional on every entity: `"color"` (a name such as `"red"` or `"#RRGGBB"`; default black).
+- Optional on every entity and on the page itself: `"opt"`, the option expression (see "Options").
+- A page with `"generated": "parts"` (or `contents`, `devices`, `terminals`, `wires`) is a list the program wrote from the drawings (Tools > Generate Lists). Never write or change such pages: leave them out of your answer; the user updates them in the program.
+
+### Entity types
+
+**symbol** - a symbol from the library placed on the page.
+
+| Field | Meaning |
+|---|---|
+| `symbol` | id of the symbol in the library (required) |
+| `x`, `y` | page position of the symbol origin (required) |
+| `rot` | rotation in degrees clockwise: 0 (default), 90, 180, 270 |
+| `mirror` | `true` = mirrored left/right (applied before the rotation) |
+| `tag` | device tag, e.g. `-K1`, `-Q2`, `-X1:3`. Several symbols may share one tag when they are parts of the same device (a contactor coil and its contacts) |
+| `component` | `partNo` from the component database; used for the bill of materials. Set it on ONE symbol per device (normally the main symbol) |
+| `description` | short text shown under the tag (rating, function, cross reference to another page) |
+
+Pin position on the page = symbol `x`,`y` + pin offset. With `mirror` the pin offset x is negated first; then with `rot` 90 the offset (px,py) becomes (-py,px), with 180 (-px,-py), with 270 (py,-px).
+
+**wire** - an electrical wire or a pneumatic hose.
+
+| Field | Meaning |
+|---|---|
+| `points` | list of [x,y] corner points (required, at least 2). Use only horizontal and vertical segments |
+| `label` | wire number / potential name shown at the wire, e.g. `"24V"`, `"L1"` |
+| `nonum` | `true` = this (short) wire does not need a number; the wire numbering tool leaves it out |
+| `cable` | tag of the cable the wire runs in (defined in the `cables` list of project.json), e.g. `"-W1"` |
+| `core` | core of that cable: number or colour, e.g. `"1"`, `"BN"`, `"GNYE"`. A core is used for one connection only |
+
+Connection rules: a wire is connected to a pin when one of its END points is exactly on the pin position. Two wires are connected when an END point of one lies exactly on the other wire (the program then draws a connection dot). Wires that merely cross are NOT connected. Never run a wire through a symbol. A wire that only changes direction is ONE wire with several points: do not split it into two wires that meet end to end (the program joins such wires when they are edited, unless a pin or a third wire is at that point, or they have different options or numbers).
+
+**line** - graphic polyline without electrical meaning: `points` (required), `closed` (true = polygon), `fill` (true = filled polygon).
+
+**rect** - `x`, `y` (top-left corner), `w`, `h`; optional `fill`.
+
+**circle** - `x`, `y` (center), `r`; optional `fill`.
+
+**arc** - `x`, `y` (center), `r`, `start`, `sweep` in degrees; 0 degrees points to the right and positive angles run clockwise on the screen.
+
+line, wire, rect, circle and arc also accept `"style"`: `"solid"` (default), `"dashed"`, `"dotted"`, `"dashdot"`, and `"width"` (line width in mm).
+
+**text**
+
+| Field | Meaning |
+|---|---|
+| `x`, `y` | anchor point (required) |
+| `text` | the text (required). `\n` starts a new line |
+| `key` | optional key of translations.json. When the key exists, the translated text of the current language is shown and `text` is only the fallback. Use keys for all descriptive texts |
+| `size` | text height in mm, default 3.5 (titles 4-5, notes 2.5) |
+| `align` | `left` (default), `center`, `right` - where the anchor is horizontally |
+| `valign` | `bottom` (default), `middle`, `top` - where the anchor is vertically |
+| `rot` | rotation in degrees counter-clockwise (90 = reads from bottom to top) |
+| `bold` | `true` for bold |
+
+### Options (machine variants)
+
+One project holds all variants of a machine. `project.json` lists the options; every entity and every page can carry an `opt` expression that says in which variants it exists. Nothing is stored twice: a variant is the common parts plus the parts whose `opt` is true.
+
+Option definition (in `project.json`, list `options`):
+
+| Field | Meaning |
+|---|---|
+| `id` | short name used in `opt` (letters, digits, `_`, `-`), e.g. `COOLING` |
+| `name` | description per language |
+| `group` | options with the same group exclude each other (e.g. `SUPPLY` for `1PH` / `3PH`). Without a group the option can be combined freely |
+| `default` | `true` = active when the project is opened. If one option of a group is the default, the group is mandatory: exactly one of its options is always active |
+| `color` | the parts of the option are drawn and printed in this colour |
+| `frame` | frame drawn around the parts of the option: `none`, `solid`, `dashed`, `dotted`, `dashdot` |
+
+The `opt` expression:
+
+- missing or `""` : common part, exists in every variant
+- `"COOLING"` : exists only when option COOLING is active (an **addition**)
+- `"!1PH"` : exists only when option 1PH is NOT active (a common part that the option **removes or replaces**)
+- `"COOLING&!1PH"` : several conditions joined with `&`; all must be true
+
+How to model the typical cases:
+
+- **Option only adds parts** (cooling valve, extra sensor): give every added symbol, wire and text `"opt": "COOLING"`. Added wires may end on existing common wires or pins.
+- **Option changes connections** (single-phase instead of three-phase): keep the parts that are identical without `opt`. Parts that exist only in one variant get that option (`"opt": "3PH"` / `"opt": "1PH"`). Draw the alternatives so that each variant on its own is a complete, correctly connected circuit; alternatives may lie on top of each other because only one is shown at a time.
+- **Option changes a whole page too much** (a different vendor's drive): make two pages with the same number and a letter (`005A`, `005B`) and give each page file `"opt"` on the page level (`"opt": "VENDOR_A"` / `"opt": "VENDOR_B"`). Entities on such a page need no `opt` of their own.
+- A device tag or terminal number may be used twice only when the two parts can never exist together (different options of one group, or `X` and `!X`). Terminal numbers must be unique in every possible combination.
+- When an option removes a symbol, also remove (or replace) the wires that end on it, so that no wire end is left open in that variant.
+
+### Symbol file: library/symbols/<id>.json
+
+```json
+{
+  "id": "coil",
+  "name": {"en": "Coil (contactor / relay)", "tr": "Bobin (kontaktör / röle)"},
+  "category": "Electrical/Coils",
+  "tagPrefix": "-K",
+  "tagPos": [7, -1],
+  "pins": [
+    {"name": "A1", "x": 0, "y": -10},
+    {"name": "A2", "x": 0, "y": 10}
+  ],
+  "graphics": [
+    {"type": "rect", "x": -5, "y": -4, "w": 10, "h": 8},
+    {"type": "line", "points": [[0, -10], [0, -4]]},
+    {"type": "line", "points": [[0, 4], [0, 10]]}
+  ]
+}
+```
+
+- `id` must equal the file name; use lower case letters, digits and `_`.
+- `category` is the path in the symbol list (`Electrical/...` or `Pneumatic/...`).
+- `tagPrefix` is used to number new devices automatically (`-K` gives `-K1`, `-K2`, ...). Empty = no tag.
+- `tagPos` is where the tag text starts, relative to the symbol origin.
+- `pins`: connection points relative to the symbol origin; they must lie on the 5 mm grid (2.5 mm if unavoidable). `name` is printed next to the pin (may be empty). Optional `lx`,`ly` set the position of the pin name.
+- `graphics` uses the entity types line, rect, circle, arc and text (no wire, no symbol), in coordinates relative to the symbol origin. Draw the short connection line from each pin to the body of the symbol.
+- Electrical symbols are drawn for vertical current flow: inputs at the top (negative y), outputs at the bottom. A normal two-pin symbol has its pins at (0,-10) and (0,10).
+- Optional `"showPinNames": false` hides the pin names.
+- Project symbols: a symbol file in the `symbols` folder of a project is used like a library symbol, but only in that project (projects converted from Caddy++ keep their symbols there, with ids `cd_...`). A library symbol with the same id comes first. When a page that uses another project's symbol is saved, the program copies that symbol into the project's own folder.
+- Reference arrows (`ref_out`, `ref_in`, or any symbol whose category contains `Reference`) show only the page where the potential continues: an outgoing arrow (ref_out, or an arrow in the right half of the sheet) shows the next place with the same tag, an incoming one the previous place.
+- Optional `"unique": true` for terminals and connector pins: the tag (terminal number) of such a symbol may exist only once per option combination. Symbols in a category that contains `Connection` are unique by default.
+
+### Circuit macros: library/macros/<id>.json
+
+```json
+{
+  "id": "contactor_start_stop",
+  "name": {"en": "Contactor with start / stop and self-hold", "tr": "Start / stop ve mühürlemeli kontaktör"},
+  "category": "Control",
+  "description": {"en": "Connect the top wire to 24V and the bottom wire to 0V."},
+  "entities": [
+    {"type": "wire", "id": "e1", "points": [[10, 0], [10, 10]]},
+    {"type": "symbol", "id": "e2", "symbol": "pushbutton_nc", "x": 10, "y": 20, "tag": "-S1", "description": "Stop"}
+  ]
+}
+```
+
+A macro is a group of entities in the page format, with its top-left corner near 0,0. When it is inserted, symbols get the next free tags (parts with the same tag keep one new tag) and terminals the next free number of their strip.
+
+### library/components.json
+
+```json
+{
+  "components": [
+    {"partNo": "3RT2015-1BB41", "manufacturer": "Siemens", "category": "Contactors",
+     "description": {"en": "Contactor 3kW, 24VDC coil, 1NO", "tr": "Kontaktör 3kW, 24VDC bobin, 1NA"},
+     "specs": "AC-3 7A, S00", "symbol": "contactor_3p"}
+  ]
+}
+```
+
+`partNo` is the key used by the `component` field of symbols. `symbol` is the id of the symbol that normally represents the part.
+
+### Translations: library/translations.json and the project's translations.json
+
+```json
+{
+  "EMERGENCY_STOP": {"en": "Emergency stop", "tr": "Acil stop"},
+  "START": {"en": "Start", "tr": "Başlat"}
+}
+```
+
+Keys are upper case with `_`. Give every key a text in every project language.
+
+There are two files with the same format:
+
+- `library/translations.json` - **shared** texts that many projects use (e.g. `EMERGENCY_STOP`). Changing one changes it in every project.
+- `translations.json` in the project folder - texts that **only this project** uses. A key here comes before a shared key with the same name.
+
+Before adding a key, look for an existing key with the same meaning and use it, so texts are not translated twice. Put a new key in the project file unless other projects will clearly need it too.
+
+A wire number usually names a potential: wires that are connected to each other directly (end on end, or one end on the other wire) get the same number; a wire on the other side of a contact or device gets a new number.
+
+### Layout conventions
+
+- Electrical pages: supply rails are horizontal wires at the top (for example 24V at y = 40) and the return rail at the bottom (0V at y = 240). Each current path is a vertical column; keep columns at least 25 mm apart (60 mm for three-pole devices) so tags and texts do not overlap.
+- Three-phase power: rails L1, L2, L3 at y = 40, 45, 50 (N at 55, PE at 60); three-pole devices have their poles 10 mm apart.
+- Leave 10 mm of wire between two symbols in the same column (pins of a two-pin symbol are 20 mm apart, so place symbols at least 30 mm apart vertically).
+- Pneumatic pages are drawn from bottom to top: air supply and service unit at the bottom, valves in the middle, cylinders at the top.
+- Put a page heading at about (30, 30) with size 4 and bold, and a short function text under each current path (y = 250, size 2.5).
+- Parts of one device on different pages (a contactor coil and its main contacts) carry the same tag. The program then shows the cross-reference (page.column of the other parts) under each of them by itself: do not write page numbers into `description`. Use a different symbol for each part (coil, contacts): copies of the same symbol with the same tag are not listed under each other. Give every device its own tag.
+- A potential that continues on another page ends in a reference arrow: symbol `ref_out` where it leaves the page and `ref_in` where it arrives, both with the same `tag` (the name of the potential or signal, e.g. `24V` or `L1`). The wire ends on the pin of the arrow. The program shows the other page next to each arrow.

@@ -1,0 +1,752 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Drawing;
+using System.Linq;
+
+namespace AutomationCad.Core
+{
+    public enum LineStyle { Solid, Dashed, Dotted, DashDot }
+    public enum HAlign { Left, Center, Right }
+    public enum VAlign { Bottom, Middle, Top }
+
+    /// <summary>Text in several languages: { "en": "...", "tr": "..." }.</summary>
+    public class LocText
+    {
+        public readonly Dictionary<string, string> Map = new Dictionary<string, string>();
+
+        public LocText() { }
+        public LocText(string en) { if (!string.IsNullOrEmpty(en)) Map["en"] = en; }
+
+        public bool IsEmpty { get { return Map.Values.All(string.IsNullOrEmpty); } }
+
+        public string Get(string lang)
+        {
+            string v;
+            if (Map.TryGetValue(lang, out v) && !string.IsNullOrEmpty(v)) return v;
+            if (Map.TryGetValue("en", out v) && !string.IsNullOrEmpty(v)) return v;
+            foreach (string x in Map.Values) if (!string.IsNullOrEmpty(x)) return x;
+            return "";
+        }
+
+        public string GetExact(string lang)
+        {
+            string v;
+            return Map.TryGetValue(lang, out v) ? v : "";
+        }
+
+        public void Set(string lang, string value)
+        {
+            if (string.IsNullOrEmpty(value)) Map.Remove(lang); else Map[lang] = value;
+        }
+
+        public LocText Clone()
+        {
+            LocText t = new LocText();
+            foreach (KeyValuePair<string, string> kv in Map) t.Map[kv.Key] = kv.Value;
+            return t;
+        }
+
+        public JsonObject ToJson()
+        {
+            JsonObject o = new JsonObject();
+            foreach (KeyValuePair<string, string> kv in Map) o[kv.Key] = kv.Value;
+            return o;
+        }
+
+        public static LocText FromJson(object v)
+        {
+            LocText t = new LocText();
+            if (v is string) { t.Set("en", (string)v); return t; }
+            JsonObject o = v as JsonObject;
+            if (o != null) foreach (string k in o.Keys) t.Set(k, o.Str(k));
+            return t;
+        }
+    }
+
+    public static class Geo
+    {
+        public static float Dist(PointF a, PointF b)
+        {
+            float dx = a.X - b.X, dy = a.Y - b.Y;
+            return (float)Math.Sqrt(dx * dx + dy * dy);
+        }
+
+        public static float DistToSegment(PointF p, PointF a, PointF b)
+        {
+            float dx = b.X - a.X, dy = b.Y - a.Y;
+            float len2 = dx * dx + dy * dy;
+            if (len2 < 1e-9f) return Dist(p, a);
+            float t = ((p.X - a.X) * dx + (p.Y - a.Y) * dy) / len2;
+            t = Math.Max(0, Math.Min(1, t));
+            return Dist(p, new PointF(a.X + t * dx, a.Y + t * dy));
+        }
+
+        public static RectangleF BoundsOf(IEnumerable<PointF> pts)
+        {
+            float x1 = float.MaxValue, y1 = float.MaxValue, x2 = float.MinValue, y2 = float.MinValue;
+            bool any = false;
+            foreach (PointF p in pts)
+            {
+                any = true;
+                x1 = Math.Min(x1, p.X); y1 = Math.Min(y1, p.Y);
+                x2 = Math.Max(x2, p.X); y2 = Math.Max(y2, p.Y);
+            }
+            return any ? RectangleF.FromLTRB(x1, y1, x2, y2) : RectangleF.Empty;
+        }
+
+        public static RectangleF Union(RectangleF a, RectangleF b, bool aValid)
+        {
+            return aValid ? RectangleF.Union(a, b) : b;
+        }
+
+        public static PointF Rotate(float x, float y, float degrees)
+        {
+            double t = degrees * Math.PI / 180.0;
+            double c = Math.Cos(t), s = Math.Sin(t);
+            return new PointF((float)(x * c - y * s), (float)(x * s + y * c));
+        }
+
+        /// <summary>90 degrees clockwise (on screen) around (cx, cy).</summary>
+        public static PointF Rot90(PointF p, float cx, float cy)
+        {
+            return new PointF((float)Math.Round(cx - (p.Y - cy), 3), (float)Math.Round(cy + (p.X - cx), 3));
+        }
+
+        public static List<PointF> ReadPoints(List<object> arr)
+        {
+            List<PointF> pts = new List<PointF>();
+            if (arr == null) return pts;
+            foreach (object item in arr)
+            {
+                List<object> pair = item as List<object>;
+                if (pair != null && pair.Count >= 2 && pair[0] is double && pair[1] is double)
+                    pts.Add(new PointF((float)(double)pair[0], (float)(double)pair[1]));
+            }
+            return pts;
+        }
+
+        public static List<object> WritePoints(IEnumerable<PointF> pts)
+        {
+            List<object> arr = new List<object>();
+            foreach (PointF p in pts) arr.Add(new List<object> { (double)p.X, (double)p.Y });
+            return arr;
+        }
+
+        public static T ParseEnum<T>(string s, T def) where T : struct
+        {
+            T v;
+            return Enum.TryParse(s, true, out v) ? v : def;
+        }
+    }
+
+    // =====================================================================
+    //  Entities (things on a page, and the graphics of a symbol)
+    // =====================================================================
+    public abstract class Entity
+    {
+        protected Entity() { Id = ""; Color = ""; Opt = ""; }
+
+        [Browsable(false)]
+        public string Id { get; set; }
+
+        [Category("Appearance"), Description("Color name or #RRGGBB. Empty = black.")]
+        public string Color { get; set; }
+
+        [Category("Option"), DisplayName("Option")]
+        [Description("Empty = always shown. COOLING = only with option COOLING. !COOLING = only without it. Combine with &, e.g. COOLING&!1PH.")]
+        [TypeConverter(typeof(OptionExprConverter))]
+        public string Opt { get; set; }
+
+        [Browsable(false)]
+        public abstract string TypeName { get; }
+
+        public abstract void Move(float dx, float dy);
+
+        /// <summary>Rotates the entity 90 degrees clockwise around a point.</summary>
+        public abstract void RotateAround(float cx, float cy);
+
+        /// <summary>Mirrors the entity left/right at the vertical line x = cx.</summary>
+        public abstract void MirrorAround(float cx);
+
+        /// <summary>Flips the entity upside down at the horizontal line y = cy (= mirror, then turn 180 degrees).</summary>
+        public virtual void FlipAround(float cx, float cy)
+        {
+            MirrorAround(cx);
+            RotateAround(cx, cy);
+            RotateAround(cx, cy);
+        }
+        public abstract RectangleF Bounds();
+        public abstract bool Hit(PointF p, float tol);
+        protected abstract void Write(JsonObject o);
+        protected abstract void Read(JsonObject o);
+
+        public JsonObject ToJson()
+        {
+            JsonObject o = new JsonObject();
+            o["type"] = TypeName;
+            if (!string.IsNullOrEmpty(Id)) o["id"] = Id;
+            Write(o);
+            o.SetIf("opt", Opt);
+            o.SetIf("color", Color);
+            return o;
+        }
+
+        public static Entity FromJson(JsonObject o)
+        {
+            Entity e;
+            switch (o.Str("type").ToLowerInvariant())
+            {
+                case "symbol": e = new SymbolEntity(); break;
+                case "wire": e = new WireEntity(); break;
+                case "line": e = new LineEntity(); break;
+                case "rect": e = new RectEntity(); break;
+                case "circle": e = new CircleEntity(); break;
+                case "arc": e = new ArcEntity(); break;
+                case "text": e = new TextEntity(); break;
+                default: e = new RawEntity(); break;
+            }
+            e.Id = o.Str("id");
+            e.Color = o.Str("color");
+            e.Opt = o.Str("opt").Trim();
+            e.Read(o);
+            return e;
+        }
+
+        public Entity Clone() { return FromJson(ToJson()); }
+    }
+
+    /// <summary>Entity of a type this version does not know. Kept untouched so nothing is lost on save.</summary>
+    public class RawEntity : Entity
+    {
+        private JsonObject raw = new JsonObject();
+        public override string TypeName { get { return raw.Str("type", "unknown"); } }
+        public override void Move(float dx, float dy) { }
+        public override void RotateAround(float cx, float cy) { }
+        public override void MirrorAround(float cx) { }
+        public override RectangleF Bounds() { return RectangleF.Empty; }
+        public override bool Hit(PointF p, float tol) { return false; }
+        protected override void Read(JsonObject o) { raw = o; }
+        protected override void Write(JsonObject o)
+        {
+            foreach (string k in raw.Keys)
+                if (k != "type" && k != "id" && k != "color" && k != "opt") o[k] = raw[k];
+        }
+    }
+
+    public abstract class StrokeEntity : Entity
+    {
+        [Category("Appearance")]
+        public LineStyle Style { get; set; }
+
+        [Category("Appearance"), Description("Line width in mm. 0 = default.")]
+        public float Width { get; set; }
+
+        protected void WriteStroke(JsonObject o)
+        {
+            if (Style != LineStyle.Solid) o["style"] = Style.ToString().ToLowerInvariant();
+            o.SetIf("width", Width, 0);
+        }
+
+        protected void ReadStroke(JsonObject o)
+        {
+            Style = Geo.ParseEnum(o.Str("style"), LineStyle.Solid);
+            Width = o.F("width");
+        }
+    }
+
+    public abstract class PolyEntity : StrokeEntity
+    {
+        protected PolyEntity() { Points = new List<PointF>(); }
+
+        [Browsable(false)]
+        public List<PointF> Points { get; private set; }
+
+        [Browsable(false)]
+        public virtual bool IsClosed { get { return false; } }
+
+        public override void Move(float dx, float dy)
+        {
+            for (int i = 0; i < Points.Count; i++) Points[i] = new PointF(Points[i].X + dx, Points[i].Y + dy);
+        }
+
+        public override void RotateAround(float cx, float cy)
+        {
+            for (int i = 0; i < Points.Count; i++) Points[i] = Geo.Rot90(Points[i], cx, cy);
+        }
+
+        public override void MirrorAround(float cx)
+        {
+            for (int i = 0; i < Points.Count; i++) Points[i] = new PointF(2 * cx - Points[i].X, Points[i].Y);
+        }
+
+        public override RectangleF Bounds() { return Geo.BoundsOf(Points); }
+
+        public override bool Hit(PointF p, float tol)
+        {
+            if (Points.Count == 1) return Geo.Dist(p, Points[0]) <= tol;
+            for (int i = 0; i + 1 < Points.Count; i++)
+                if (Geo.DistToSegment(p, Points[i], Points[i + 1]) <= tol) return true;
+            if (IsClosed && Points.Count > 2 && Geo.DistToSegment(p, Points[Points.Count - 1], Points[0]) <= tol) return true;
+            return false;
+        }
+
+        protected override void Write(JsonObject o)
+        {
+            o["points"] = Geo.WritePoints(Points);
+            WriteStroke(o);
+        }
+
+        protected override void Read(JsonObject o)
+        {
+            Points = Geo.ReadPoints(o.Arr("points"));
+            ReadStroke(o);
+        }
+    }
+
+    /// <summary>Electrical wire or pneumatic hose: an orthogonal polyline that connects pins.</summary>
+    public class WireEntity : PolyEntity
+    {
+        public WireEntity() { Label = ""; }
+        public override string TypeName { get { return "wire"; } }
+
+        [Category("Wire"), Description("Wire number / hose label shown next to the wire.")]
+        public string Label { get; set; }
+
+        [Category("Wire"), DisplayName("No number needed"), Description("True for short wires that do not get a wire number; the wire numbering tool then leaves them out.")]
+        public bool NoNumber { get; set; }
+
+        [Category("Cable"), Description("Tag of the cable this wire runs in, e.g. -W1 (define the cable in Tools > Cables). Empty = single wire.")]
+        [TypeConverter(typeof(CableConverter))]
+        public string Cable { get { return cable ?? ""; } set { cable = value ?? ""; } }
+        private string cable = "";
+
+        [Category("Cable"), Description("Core of the cable: number or colour, e.g. 1, 2, BK, BN, GNYE.")]
+        public string Core { get { return core ?? ""; } set { core = value ?? ""; } }
+        private string core = "";
+
+        protected override void Write(JsonObject o) { base.Write(o); o.SetIf("label", Label); o.SetIf("nonum", NoNumber); o.SetIf("cable", Cable); o.SetIf("core", Core); }
+        protected override void Read(JsonObject o) { base.Read(o); Label = o.Str("label"); NoNumber = o.Bool("nonum"); Cable = o.Str("cable"); Core = o.Str("core"); }
+    }
+
+    /// <summary>Plain graphic polyline / polygon (no electrical meaning).</summary>
+    public class LineEntity : PolyEntity
+    {
+        public override string TypeName { get { return "line"; } }
+
+        [Category("Appearance")]
+        public bool Closed { get; set; }
+
+        [Category("Appearance")]
+        public bool Fill { get; set; }
+
+        public override bool IsClosed { get { return Closed; } }
+
+        protected override void Write(JsonObject o) { base.Write(o); o.SetIf("closed", Closed); o.SetIf("fill", Fill); }
+        protected override void Read(JsonObject o) { base.Read(o); Closed = o.Bool("closed"); Fill = o.Bool("fill"); }
+    }
+
+    public class RectEntity : StrokeEntity
+    {
+        public override string TypeName { get { return "rect"; } }
+
+        [Category("Geometry")] public float X { get; set; }
+        [Category("Geometry")] public float Y { get; set; }
+        [Category("Geometry")] public float W { get; set; }
+        [Category("Geometry")] public float H { get; set; }
+        [Category("Appearance")] public bool Fill { get; set; }
+
+        public override void Move(float dx, float dy) { X += dx; Y += dy; }
+
+        public override void RotateAround(float cx, float cy)
+        {
+            RectangleF b = Geo.BoundsOf(new[] { Geo.Rot90(new PointF(X, Y), cx, cy), Geo.Rot90(new PointF(X + W, Y + H), cx, cy) });
+            X = b.X; Y = b.Y; W = b.Width; H = b.Height;
+        }
+
+        public override void MirrorAround(float cx) { X = 2 * cx - X - W; }
+        public override RectangleF Bounds() { return new RectangleF(X, Y, W, H); }
+
+        public override bool Hit(PointF p, float tol)
+        {
+            RectangleF outer = RectangleF.Inflate(Bounds(), tol, tol);
+            if (!outer.Contains(p)) return false;
+            if (Fill) return true;
+            RectangleF inner = RectangleF.Inflate(Bounds(), -tol, -tol);
+            return inner.Width <= 0 || inner.Height <= 0 || !inner.Contains(p);
+        }
+
+        protected override void Write(JsonObject o)
+        {
+            o["x"] = (double)X; o["y"] = (double)Y; o["w"] = (double)W; o["h"] = (double)H;
+            o.SetIf("fill", Fill);
+            WriteStroke(o);
+        }
+
+        protected override void Read(JsonObject o)
+        {
+            X = o.F("x"); Y = o.F("y"); W = o.F("w"); H = o.F("h");
+            if (W < 0) { X += W; W = -W; }
+            if (H < 0) { Y += H; H = -H; }
+            Fill = o.Bool("fill");
+            ReadStroke(o);
+        }
+    }
+
+    public class CircleEntity : StrokeEntity
+    {
+        public override string TypeName { get { return "circle"; } }
+
+        [Category("Geometry"), Description("Center X")] public float X { get; set; }
+        [Category("Geometry"), Description("Center Y")] public float Y { get; set; }
+        [Category("Geometry"), Description("Radius")] public float R { get; set; }
+        [Category("Appearance")] public bool Fill { get; set; }
+
+        public override void Move(float dx, float dy) { X += dx; Y += dy; }
+        public override void RotateAround(float cx, float cy) { PointF p = Geo.Rot90(new PointF(X, Y), cx, cy); X = p.X; Y = p.Y; }
+        public override void MirrorAround(float cx) { X = 2 * cx - X; }
+        public override RectangleF Bounds() { return new RectangleF(X - R, Y - R, 2 * R, 2 * R); }
+
+        public override bool Hit(PointF p, float tol)
+        {
+            float d = Geo.Dist(p, new PointF(X, Y));
+            return Fill ? d <= R + tol : Math.Abs(d - R) <= tol;
+        }
+
+        protected override void Write(JsonObject o)
+        {
+            o["x"] = (double)X; o["y"] = (double)Y; o["r"] = (double)R;
+            o.SetIf("fill", Fill);
+            WriteStroke(o);
+        }
+
+        protected override void Read(JsonObject o)
+        {
+            X = o.F("x"); Y = o.F("y"); R = Math.Abs(o.F("r"));
+            Fill = o.Bool("fill");
+            ReadStroke(o);
+        }
+    }
+
+    /// <summary>Circular arc. Angles in degrees, 0 = to the right (+X), positive = clockwise on screen.</summary>
+    public class ArcEntity : StrokeEntity
+    {
+        public override string TypeName { get { return "arc"; } }
+
+        [Category("Geometry")] public float X { get; set; }
+        [Category("Geometry")] public float Y { get; set; }
+        [Category("Geometry")] public float R { get; set; }
+        [Category("Geometry"), Description("Start angle in degrees (0 = right, clockwise).")] public float Start { get; set; }
+        [Category("Geometry"), Description("Sweep angle in degrees (clockwise).")] public float Sweep { get; set; }
+
+        public override void Move(float dx, float dy) { X += dx; Y += dy; }
+
+        public override void RotateAround(float cx, float cy)
+        {
+            PointF p = Geo.Rot90(new PointF(X, Y), cx, cy);
+            X = p.X; Y = p.Y;
+            Start = (Start + 90) % 360;
+        }
+
+        public override void MirrorAround(float cx)
+        {
+            X = 2 * cx - X;
+            Start = ((180 - Start - Sweep) % 360 + 360) % 360;
+        }
+
+        public override RectangleF Bounds() { return new RectangleF(X - R, Y - R, 2 * R, 2 * R); }
+        public override bool Hit(PointF p, float tol) { return Math.Abs(Geo.Dist(p, new PointF(X, Y)) - R) <= tol; }
+
+        protected override void Write(JsonObject o)
+        {
+            o["x"] = (double)X; o["y"] = (double)Y; o["r"] = (double)R;
+            o["start"] = (double)Start; o["sweep"] = (double)Sweep;
+            WriteStroke(o);
+        }
+
+        protected override void Read(JsonObject o)
+        {
+            X = o.F("x"); Y = o.F("y"); R = Math.Abs(o.F("r"));
+            Start = o.F("start"); Sweep = o.F("sweep", 360);
+            ReadStroke(o);
+        }
+    }
+
+    public class TextEntity : Entity
+    {
+        public const float DefaultSize = 3.5f;
+
+        public TextEntity() { Text = ""; Key = ""; Size = DefaultSize; }
+
+        public override string TypeName { get { return "text"; } }
+
+        [Category("Text"), Description("Text to show. Use \\n in the file for a new line.")]
+        public string Text { get; set; }
+
+        [Category("Text"), Description("Optional key in library translations.json. When set, the translated text is shown instead of Text.")]
+        [TypeConverter(typeof(TranslationKeyConverter))]
+        public string Key { get; set; }
+
+        [Category("Text"), Description("Text height in mm.")]
+        public float Size { get; set; }
+
+        [Category("Text")] public HAlign Align { get; set; }
+        [Category("Text")] public VAlign VAlign { get; set; }
+        [Category("Text")] public bool Bold { get; set; }
+
+        [Category("Geometry")] public float X { get; set; }
+        [Category("Geometry")] public float Y { get; set; }
+
+        [Category("Geometry"), Description("Rotation in degrees, counter-clockwise (90 = reads bottom to top).")]
+        public float Rot { get; set; }
+
+        [Browsable(false)]
+        public string DisplayText
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(Key))
+                {
+                    LocText t = App.FindTranslation(Key);
+                    if (t != null)
+                    {
+                        string s = t.Get(App.Lang);
+                        if (s != "") return s;
+                    }
+                }
+                return Text ?? "";
+            }
+        }
+
+        public override void Move(float dx, float dy) { X += dx; Y += dy; }
+
+        // Texts keep their reading direction; only the anchor point moves with the group.
+        public override void RotateAround(float cx, float cy) { PointF p = Geo.Rot90(new PointF(X, Y), cx, cy); X = p.X; Y = p.Y; }
+
+        public override void MirrorAround(float cx)
+        {
+            X = 2 * cx - X;
+            if (Align == HAlign.Left) Align = HAlign.Right; else if (Align == HAlign.Right) Align = HAlign.Left;
+        }
+
+        // Texts stay readable: only the anchor moves.
+        public override void FlipAround(float cx, float cy) { Y = 2 * cy - Y; }
+
+        /// <summary>Unrotated text box relative to the anchor point (approximate, no Graphics needed).</summary>
+        public RectangleF LocalBox()
+        {
+            string[] lines = DisplayText.Split('\n');
+            int maxLen = 1;
+            foreach (string l in lines) maxLen = Math.Max(maxLen, l.Length);
+            float w = maxLen * Size * 0.62f;
+            float h = lines.Length * Size * 1.25f;
+            float x = Align == HAlign.Left ? 0 : Align == HAlign.Center ? -w / 2 : -w;
+            float y = VAlign == VAlign.Top ? 0 : VAlign == VAlign.Middle ? -h / 2 : -h;
+            return new RectangleF(x, y, w, h);
+        }
+
+        public override RectangleF Bounds()
+        {
+            RectangleF b = LocalBox();
+            PointF[] c =
+            {
+                Geo.Rotate(b.Left, b.Top, -Rot), Geo.Rotate(b.Right, b.Top, -Rot),
+                Geo.Rotate(b.Right, b.Bottom, -Rot), Geo.Rotate(b.Left, b.Bottom, -Rot)
+            };
+            RectangleF r = Geo.BoundsOf(c);
+            r.Offset(X, Y);
+            return r;
+        }
+
+        public override bool Hit(PointF p, float tol) { return RectangleF.Inflate(Bounds(), tol, tol).Contains(p); }
+
+        protected override void Write(JsonObject o)
+        {
+            o["x"] = (double)X; o["y"] = (double)Y;
+            o["text"] = Text ?? "";
+            o.SetIf("key", Key);
+            o.SetIf("size", Size, DefaultSize);
+            if (Align != HAlign.Left) o["align"] = Align.ToString().ToLowerInvariant();
+            if (VAlign != VAlign.Bottom) o["valign"] = VAlign.ToString().ToLowerInvariant();
+            o.SetIf("rot", Rot, 0);
+            o.SetIf("bold", Bold);
+        }
+
+        protected override void Read(JsonObject o)
+        {
+            X = o.F("x"); Y = o.F("y");
+            Text = o.Str("text"); Key = o.Str("key");
+            Size = o.F("size", DefaultSize);
+            if (Size <= 0) Size = DefaultSize;
+            Align = Geo.ParseEnum(o.Str("align"), HAlign.Left);
+            VAlign = Geo.ParseEnum(o.Str("valign"), VAlign.Bottom);
+            Rot = o.F("rot");
+            Bold = o.Bool("bold");
+        }
+    }
+
+    /// <summary>A symbol from the library placed on a page.</summary>
+    public class SymbolEntity : Entity
+    {
+        public SymbolEntity() { Symbol = ""; Tag = ""; Component = ""; Description = ""; }
+
+        public override string TypeName { get { return "symbol"; } }
+
+        [Category("Symbol"), Description("Id of the symbol in the library.")]
+        [TypeConverter(typeof(SymbolIdConverter))]
+        public string Symbol { get; set; }
+
+        [Category("Symbol"), Description("Device tag, e.g. -K1, -Q2, -Y3.")]
+        public string Tag { get; set; }
+
+        [Category("Symbol"), Description("Part number from the component database (used for the bill of materials).")]
+        [TypeConverter(typeof(ComponentConverter))]
+        public string Component { get; set; }
+
+        [Category("Symbol"), Description("Short function text shown under the tag.")]
+        public string Description { get; set; }
+
+        [Category("Geometry")] public float X { get; set; }
+        [Category("Geometry")] public float Y { get; set; }
+
+        [Category("Geometry"), Description("Rotation in degrees, clockwise: 0, 90, 180 or 270.")]
+        public int Rot { get; set; }
+
+        [Category("Geometry"), Description("Mirror left/right (applied before rotation).")]
+        public bool Mirror { get; set; }
+
+        [Browsable(false)]
+        public SymbolDef Def { get { return App.Lib.FindSymbol(Symbol); } }
+
+        public PointF ToPage(float lx, float ly)
+        {
+            if (Mirror) lx = -lx;
+            PointF p = Geo.Rotate(lx, ly, Rot);
+            return new PointF((float)Math.Round(p.X + X, 3), (float)Math.Round(p.Y + Y, 3));
+        }
+
+        public List<PointF> PinPositions()
+        {
+            List<PointF> list = new List<PointF>();
+            SymbolDef d = Def;
+            if (d != null) foreach (PinDef pin in d.Pins) list.Add(ToPage(pin.X, pin.Y));
+            return list;
+        }
+
+        public override void Move(float dx, float dy) { X += dx; Y += dy; }
+
+        public override void RotateAround(float cx, float cy)
+        {
+            PointF p = Geo.Rot90(new PointF(X, Y), cx, cy);
+            X = p.X; Y = p.Y;
+            Rot = (Rot + 90) % 360;
+        }
+
+        public override void MirrorAround(float cx)
+        {
+            X = 2 * cx - X;
+            Mirror = !Mirror;
+            Rot = (360 - Rot) % 360;
+        }
+
+        public override RectangleF Bounds()
+        {
+            SymbolDef d = Def;
+            if (d == null) return new RectangleF(X - 5, Y - 5, 10, 10);
+            RectangleF b = d.LocalBounds;
+            PointF[] c = { ToPage(b.Left, b.Top), ToPage(b.Right, b.Top), ToPage(b.Right, b.Bottom), ToPage(b.Left, b.Bottom) };
+            return Geo.BoundsOf(c);
+        }
+
+        public override bool Hit(PointF p, float tol) { return RectangleF.Inflate(Bounds(), tol, tol).Contains(p); }
+
+        protected override void Write(JsonObject o)
+        {
+            o["symbol"] = Symbol;
+            o["x"] = (double)X; o["y"] = (double)Y;
+            o.SetIf("rot", Rot, 0);
+            o.SetIf("mirror", Mirror);
+            o.SetIf("tag", Tag);
+            o.SetIf("component", Component);
+            o.SetIf("description", Description);
+        }
+
+        protected override void Read(JsonObject o)
+        {
+            Symbol = o.Str("symbol");
+            X = o.F("x"); Y = o.F("y");
+            Rot = ((int)Math.Round(o.Num("rot")) % 360 + 360) % 360;
+            Mirror = o.Bool("mirror");
+            Tag = o.Str("tag");
+            Component = o.Str("component");
+            Description = o.Str("description");
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    //  Drop-down lists for the property grid
+    // ---------------------------------------------------------------------
+    public abstract class ListConverter : StringConverter
+    {
+        public override bool GetStandardValuesSupported(ITypeDescriptorContext context) { return true; }
+        public override bool GetStandardValuesExclusive(ITypeDescriptorContext context) { return false; }
+        protected abstract List<string> Values(ITypeDescriptorContext context);
+        public override StandardValuesCollection GetStandardValues(ITypeDescriptorContext context)
+        {
+            return new StandardValuesCollection(Values(context));
+        }
+    }
+
+    public class SymbolIdConverter : ListConverter
+    {
+        protected override List<string> Values(ITypeDescriptorContext context)
+        {
+            return App.Lib.Symbols.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+    }
+
+    public class TranslationKeyConverter : ListConverter
+    {
+        protected override List<string> Values(ITypeDescriptorContext context)
+        {
+            List<string> list = App.Lib.Translations.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
+            list.Insert(0, "");
+            return list;
+        }
+    }
+
+    public class OptionExprConverter : ListConverter
+    {
+        protected override List<string> Values(ITypeDescriptorContext context)
+        {
+            List<string> list = new List<string> { "" };
+            if (App.Project != null)
+                foreach (OptionDef o in App.Project.Options) { list.Add(o.Id); list.Add("!" + o.Id); }
+            return list;
+        }
+    }
+
+    public class CableConverter : ListConverter
+    {
+        protected override List<string> Values(ITypeDescriptorContext context)
+        {
+            return App.Project != null ? App.Project.Cables.Select(c => c.Tag).ToList() : new List<string>();
+        }
+    }
+
+    public class ComponentConverter : ListConverter
+    {
+        protected override List<string> Values(ITypeDescriptorContext context)
+        {
+            SymbolEntity s = context != null ? context.Instance as SymbolEntity : null;
+            List<string> matching = new List<string>();
+            if (s != null)
+                matching = App.Lib.Components.Where(c => string.Equals(c.Symbol, s.Symbol, StringComparison.OrdinalIgnoreCase))
+                    .Select(c => c.PartNo).ToList();
+            if (matching.Count == 0) matching = App.Lib.Components.Select(c => c.PartNo).ToList();
+            matching.Sort(StringComparer.OrdinalIgnoreCase);
+            matching.Insert(0, "");
+            return matching;
+        }
+    }
+}

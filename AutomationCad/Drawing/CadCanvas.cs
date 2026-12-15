@@ -1,0 +1,1532 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Linq;
+using System.Windows.Forms;
+using AutomationCad.Core;
+using AutomationCad.Forms;
+
+namespace AutomationCad.Drawing
+{
+    public enum CadTool { Select, Wire, Line, Rect, Circle, Text, Symbol, Trim }
+
+    /// <summary>The drawing area: shows one page and handles zoom/pan, selection and the drawing tools.</summary>
+    public class CadCanvas : Control
+    {
+        private const string ClipboardPrefix = "AUTOMATIONCAD-ENTITIES:";
+
+        private Project project;
+        private Page page;
+        private float zoom = 3f;                       // pixels per mm
+        private PointF origin = new PointF(-5, -5);    // page coordinate shown at the top-left corner of the control
+
+        private readonly List<Entity> selection = new List<Entity>();
+        private readonly List<PointF> draft = new List<PointF>();
+        private PointF cursor;                         // snapped cursor position (page mm)
+
+        private enum Drag { None, Move, Grip, Segment, Box, Pan }
+        private Drag drag = Drag.None;
+        private PointF dragLast, boxStart, boxEnd;
+        private Point panStart;
+        private bool dragMoved, panMoved;
+        private int gripIndex;
+
+        // a wire being edited: original points, which ends are held by other parts, the dragged segment
+        private class WireHold
+        {
+            public WireEntity Wire;
+            public List<PointF> Orig;
+            public bool Start, End;
+        }
+        private List<WireHold> holds = new List<WireHold>();
+        private List<PointF> gripOrig;
+        private PointF lastGrip;
+        private int segIndex;
+
+        /// <summary>Remembers the selected wires and whether their ends sit on parts that do not move with them.</summary>
+        private List<WireHold> HoldsOf(IEnumerable<WireEntity> wires)
+        {
+            List<WireHold> list = new List<WireHold>();
+            foreach (WireEntity w in wires)
+            {
+                if (w.Points.Count < 2) continue;
+                list.Add(new WireHold
+                {
+                    Wire = w, Orig = new List<PointF>(w.Points),
+                    Start = WireEdit.Anchored(page, w, w.Points[0], selection, Shown),
+                    End = WireEdit.Anchored(page, w, w.Points[w.Points.Count - 1], selection, Shown)
+                });
+            }
+            return list;
+        }
+
+        /// <summary>After a wire was drawn or moved: tidy its corners and join it with wires that continue it end to end.</summary>
+        private void TidyWires(IEnumerable<WireEntity> wires)
+        {
+            foreach (WireEntity w in wires.Distinct().ToList())
+            {
+                if (!page.Entities.Contains(w) || w.Points.Count < 2) continue;
+                List<PointF> n = WireStretch.Normalize(w.Points);
+                w.Points.Clear();
+                w.Points.AddRange(n);
+                foreach (WireEntity gone in WireEdit.Join(page, w, Shown)) selection.Remove(gone);
+            }
+        }
+
+        private bool autoFit = true;                   // keep the sheet fitted to the window until the user zooms or pans
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr GetFocus();
+
+        // wires that follow the moved / rotated parts ("rubber band")
+        private List<WireStretch.Attachment> rubber = new List<WireStretch.Attachment>();
+        private PointF dragStart;
+
+        private readonly SlimScrollBar hbar = new SlimScrollBar(false), vbar = new SlimScrollBar(true);
+        private ExplodeInfo lastExplode;               // the symbol exploded last, so it can be saved again with the same origin
+
+        private string placeSymbol = "";
+        private string placeKey = "", placeKeyText = "";            // a translation text placed with clicks
+
+        /// <summary>Drag and drop formats: a translation key ("KEY\ntext") and a symbol id.</summary>
+        public const string DragKey = "AutomationCad.Key", DragSymbol = "AutomationCad.Symbol";
+        private PointF? dropAt;                                       // where a dragged symbol or text would land
+        private int placeRot;
+        private bool placeMirror;
+
+        public CadTool Tool { get; private set; }
+        public bool ShowGrid { get; set; }
+        public bool SnapEnabled { get; set; }
+        public float SnapStep { get; set; }
+        public float GridStep { get; set; }
+
+        /// <summary>Marks wire ends that are not connected to anything (on screen only, never printed).</summary>
+        public bool ShowOpenEnds { get; set; }
+
+        /// <summary>Asks the user for a text (used by the Text tool). Returns null when cancelled.</summary>
+        public Func<string, string> TextPrompt;
+
+        /// <summary>Asks the numbers of wires that were separated (original label, the pieces). The pieces' labels may be changed.</summary>
+        public Action<string, List<WireEntity>> AskSplitNumbers;
+
+        /// <summary>Right click in the Select tool: screen position and the part under the mouse (or null).</summary>
+        public event Action<Point, Entity> ContextMenuRequested;
+
+        /// <summary>Double click on a text that uses a translation key.</summary>
+        public event Action<TextEntity> KeyTextDoubleClicked;
+        /// <summary>Asked first on Ctrl+V: returns true when the clipboard held something else than drawing parts and it was pasted (a page).</summary>
+        public Func<bool> PasteOther;
+
+        /// <summary>Cut wires automatically where a symbol is placed on them.</summary>
+        public bool AutoBreakWires { get; set; }
+
+        /// <summary>Option whose parts are highlighted (others pale), or "".</summary>
+        public string HighlightOption { get; set; }
+
+        public event EventHandler SelectionChanged;
+        public event EventHandler PageChanged;      // content was modified
+        public event EventHandler ToolChanged;
+        public event EventHandler CursorMoved;
+        /// <summary>The zoom or the shown part of the sheet changed.</summary>
+        public event EventHandler ViewMoved;
+        /// <summary>A library symbol was placed on the page (its id).</summary>
+        public event Action<string> SymbolPlaced;
+
+        // ---------------------------------------------------------------- short messages over the drawing
+        private string toast;
+        private bool toastWarning;
+        private Timer toastTimer;
+
+        /// <summary>
+        /// Shows a short message at the bottom of the drawing for a few seconds: feedback for actions that change nothing
+        /// visible (copied, saved, nothing to paste ...).
+        /// </summary>
+        public void ShowToast(string text, bool warning = false)
+        {
+            toast = string.IsNullOrEmpty(text) ? null : text;
+            toastWarning = warning;
+            if (toastTimer == null)
+            {
+                toastTimer = new Timer();
+                toastTimer.Tick += delegate { toastTimer.Stop(); toast = null; Invalidate(); };
+                Disposed += delegate { toastTimer.Dispose(); };
+            }
+            toastTimer.Stop();
+            if (toast != null)
+            {
+                toastTimer.Interval = Math.Min(9000, 2200 + toast.Length * 45);       // longer texts stay longer
+                toastTimer.Start();
+            }
+            Invalidate();
+        }
+
+        private void DrawToast(Graphics g)
+        {
+            if (toast == null) return;
+            using (Font f = new Font("Segoe UI", 9.5f))
+            {
+                int max = Math.Max(120, ViewW - 60);
+                Size size = TextRenderer.MeasureText(g, toast, f, new Size(max, 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+                int w = Math.Min(max, size.Width) + 28, h = size.Height + 16;
+                Rectangle r = new Rectangle((ViewW - w) / 2, ViewH - h - 18, w, h);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (GraphicsPath path = new GraphicsPath())
+                {
+                    int d = Math.Min(h, 18);
+                    path.AddArc(r.X, r.Y, d, d, 180, 90);
+                    path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+                    path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+                    path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+                    path.CloseFigure();
+                    using (SolidBrush b = new SolidBrush(toastWarning ? Color.FromArgb(240, 150, 70, 0) : Color.FromArgb(235, 40, 44, 52))) g.FillPath(b, path);
+                }
+                TextRenderer.DrawText(g, toast, f, Rectangle.Inflate(r, -14, -8), Color.White,
+                    TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            }
+        }
+
+        public CadCanvas()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+            BackColor = Theme.AroundSheet;
+            ShowGrid = true;
+            SnapEnabled = true;
+            SnapStep = 2.5f;
+            GridStep = 5f;
+            ShowOpenEnds = true;
+            AutoBreakWires = true;
+            HighlightOption = "";
+            TabStop = true;
+            AllowDrop = true;
+            Controls.Add(hbar);
+            Controls.Add(vbar);
+            hbar.Scrolled += delegate { origin = new PointF((float)hbar.Value, origin.Y); autoFit = false; Invalidate(); };
+            vbar.Scrolled += delegate { origin = new PointF(origin.X, (float)vbar.Value); autoFit = false; Invalidate(); };
+        }
+
+        // drawing area without the scroll bars
+        private int ViewW { get { return Math.Max(1, Width - SlimScrollBar.BarSize); } }
+        private int ViewH { get { return Math.Max(1, Height - SlimScrollBar.BarSize); } }
+
+        private void UpdateBars()
+        {
+            int b = SlimScrollBar.BarSize;
+            vbar.SetBounds(Width - b, 0, b, Math.Max(0, Height - b));
+            hbar.SetBounds(0, Height - b, Math.Max(0, Width - b), b);
+            float vw = ViewW / zoom, vh = ViewH / zoom;
+            if (project == null) { hbar.SetRange(0, 1, 1, 0); vbar.SetRange(0, 1, 1, 0); return; }
+            // the sheet with some room around it, and always the part that is shown now
+            RectangleF content = RectangleF.Union(new RectangleF(-25, -25, project.SheetWidth + 50, project.SheetHeight + 50),
+                new RectangleF(origin.X, origin.Y, vw, vh));
+            hbar.SetRange(content.Left, content.Right, vw, origin.X);
+            vbar.SetRange(content.Top, content.Bottom, vh, origin.Y);
+        }
+
+        /// <summary>Call after zoom or scroll position changed.</summary>
+        private void ViewChanged()
+        {
+            UpdateBars();
+            Invalidate();
+            if (ViewMoved != null) ViewMoved(this, EventArgs.Empty);
+        }
+
+        /// <summary>Zoom in percent: 100 % shows the drawing in its real size (at 96 dpi).</summary>
+        public float ZoomPercent { get { return zoom * 25.4f / 96f * 100f; } }
+
+        /// <summary>Sets the zoom in percent; the middle of the view stays where it is.</summary>
+        public void SetZoomPercent(float percent)
+        {
+            if (project == null) return;
+            PointF middle = new PointF(origin.X + ViewW / 2f / zoom, origin.Y + ViewH / 2f / zoom);
+            zoom = Math.Max(0.2f, Math.Min(80f, percent / 100f * 96f / 25.4f));
+            origin = new PointF(middle.X - ViewW / 2f / zoom, middle.Y - ViewH / 2f / zoom);
+            autoFit = false;
+            ViewChanged();
+        }
+
+        public Page Page { get { return page; } }
+        public IList<Entity> Selection { get { return selection; } }
+        public PointF CursorPosition { get { return cursor; } }
+        public bool CanUndo { get { return page != null && page.Undo.Count > 0; } }
+        public bool CanRedo { get { return page != null && page.Redo.Count > 0; } }
+
+        // ---------------------------------------------------------------- page / view
+        public void SetPage(Project prj, Page pg)
+        {
+            project = prj;
+            page = pg;
+            selection.Clear();
+            draft.Clear();
+            drag = Drag.None;
+            if (page != null && page.Snapshot == null) page.Snapshot = Json.WriteCompact(page.ToJson());
+            rubber.Clear();
+            lastExplode = null;
+            OnSelectionChanged();
+            ViewChanged();
+        }
+
+        public void ZoomFit()
+        {
+            if (project == null || ViewW < 20 || ViewH < 20) { UpdateBars(); return; }
+            float zx = (ViewW - 20) / project.SheetWidth, zy = (ViewH - 20) / project.SheetHeight;
+            zoom = Math.Max(0.2f, Math.Min(zx, zy));
+            origin = new PointF(-(ViewW / zoom - project.SheetWidth) / 2, -(ViewH / zoom - project.SheetHeight) / 2);
+            autoFit = true;
+            ViewChanged();
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (autoFit) ZoomFit(); else ViewChanged();
+        }
+
+        private PointF ToPage(Point screen) { return new PointF(screen.X / zoom + origin.X, screen.Y / zoom + origin.Y); }
+
+        private PointF Snap(PointF p)
+        {
+            if (!SnapEnabled || SnapStep <= 0) return new PointF((float)Math.Round(p.X, 1), (float)Math.Round(p.Y, 1));
+            return new PointF((float)Math.Round(p.X / SnapStep) * SnapStep, (float)Math.Round(p.Y / SnapStep) * SnapStep);
+        }
+
+        private float Tolerance { get { return Math.Max(0.6f, 5f / zoom); } }
+
+        /// <summary>Wire ends are pulled onto a nearby pin, even when the pin is not on the grid.</summary>
+        private PointF SnapToPin(PointF raw, PointF snapped)
+        {
+            if (page == null) return snapped;
+            float best = Math.Max(1.5f, 9f / zoom);
+            PointF? found = null;
+            foreach (SymbolEntity s in page.Entities.OfType<SymbolEntity>().Where(Shown))
+                foreach (PointF pin in s.PinPositions())
+                {
+                    float d = Geo.Dist(pin, raw);
+                    if (d < best) { best = d; found = pin; }
+                }
+            return found ?? snapped;
+        }
+
+        private bool GripIsWireEnd
+        {
+            get
+            {
+                WireEntity w = selection.Count == 1 ? selection[0] as WireEntity : null;
+                int count = gripOrig != null ? gripOrig.Count : w == null ? 0 : w.Points.Count;
+                return w != null && (gripIndex == 0 || gripIndex == count - 1);
+            }
+        }
+
+        private List<WireStretch.Attachment> AttachedWires() { return WireStretch.FindAttached(page, selection, Shown); }
+
+        private void ApplyRubber(List<WireStretch.Attachment> list, Func<PointF, PointF> f)
+        {
+            WireStretch.Apply(list, f, page.Entities.OfType<WireEntity>().Where(Shown));
+        }
+
+        // ---------------------------------------------------------------- tools
+        public void SetTool(CadTool tool)
+        {
+            draft.Clear();
+            trimPreview = null;
+            Tool = tool;
+            if (tool != CadTool.Symbol) placeSymbol = "";
+            if (tool != CadTool.Text) placeKey = placeKeyText = "";
+            if (tool != CadTool.Select) ClearSelection();
+            Cursor = tool == CadTool.Select ? Cursors.Default : tool == CadTool.Trim ? Cursors.Hand : Cursors.Cross;
+            if (ToolChanged != null) ToolChanged(this, EventArgs.Empty);
+            Invalidate();
+        }
+
+        /// <summary>Places a text with a translation key with each click (Esc or right-click: stop).</summary>
+        public void StartPlaceKey(string key, string text)
+        {
+            SetTool(CadTool.Text);
+            placeKey = key ?? "";
+            placeKeyText = text ?? "";
+            Focus();
+            Invalidate();
+        }
+
+        public bool PlacingKey { get { return Tool == CadTool.Text && placeKey != ""; } }
+
+        // ------------------------------------------------------------ drag and drop from the side panels
+        private static string DropKind(DragEventArgs e)
+        {
+            if (e.Data == null) return null;
+            if (e.Data.GetDataPresent(DragSymbol)) return DragSymbol;
+            if (e.Data.GetDataPresent(DragKey)) return DragKey;
+            return null;
+        }
+
+        protected override void OnDragEnter(DragEventArgs e) { base.OnDragEnter(e); OnDragOver(e); }
+
+        protected override void OnDragOver(DragEventArgs e)
+        {
+            base.OnDragOver(e);
+            string kind = DropKind(e);
+            if (kind == null || !Editable) { e.Effect = DragDropEffects.None; if (dropAt != null) { dropAt = null; Invalidate(); } return; }
+            e.Effect = DragDropEffects.Copy;
+            PointF p = Snap(ToPage(PointToClient(new Point(e.X, e.Y))));
+            if (dropAt == null || dropAt.Value != p) { dropAt = p; dropKind = kind; dropData = Convert.ToString(e.Data.GetData(kind)); Invalidate(); }
+        }
+
+        private string dropKind, dropData;
+
+        protected override void OnDragLeave(EventArgs e)
+        {
+            base.OnDragLeave(e);
+            dropAt = null;
+            Invalidate();
+        }
+
+        protected override void OnDragDrop(DragEventArgs e)
+        {
+            base.OnDragDrop(e);
+            dropAt = null;
+            string kind = DropKind(e);
+            if (kind == null || !Editable) { Invalidate(); return; }
+            PointF p = Snap(ToPage(PointToClient(new Point(e.X, e.Y))));
+            string data = Convert.ToString(e.Data.GetData(kind));
+            if (kind == DragSymbol) PlaceSymbolAt(data, p);
+            else
+            {
+                string[] parts = data.Split(new[] { '\n' }, 2);
+                AddEntity(new TextEntity { X = p.X, Y = p.Y, Key = parts[0], Text = parts.Length > 1 ? parts[1] : "" });
+            }
+            Focus();
+            Invalidate();
+        }
+
+        private void PlaceSymbolAt(string symbolId, PointF p)
+        {
+            SymbolDef def = App.Lib.FindSymbol(symbolId);
+            if (def == null) return;
+            SymbolEntity placed = new SymbolEntity
+            {
+                Symbol = def.Id, X = p.X, Y = p.Y, Rot = Tool == CadTool.Symbol ? placeRot : 0, Mirror = Tool == CadTool.Symbol && placeMirror,
+                Tag = project.NextTag(def.TagPrefix)
+            };
+            AddEntityNoCommit(placed);
+            AfterSplits(BreakUnder(new[] { placed }));      // a symbol put on a wire cuts it at its pins
+            CommitChange();
+            if (SymbolPlaced != null) SymbolPlaced(def.Id);
+        }
+
+        private static void DrawGhostText(Graphics g, string key, string fallback, PointF at)
+        {
+            TextEntity t = new TextEntity { Key = key, Text = fallback, X = at.X, Y = at.Y };
+            string shown = t.DisplayText;
+            Renderer.DrawText(g, shown == "" ? key : shown, at.X, at.Y, t.Size, t.Align, t.VAlign, 0, false, Renderer.SelectColor);
+        }
+
+        public void StartPlaceSymbol(string symbolId)
+        {
+            SetTool(CadTool.Symbol);
+            placeSymbol = symbolId;
+            placeRot = 0;
+            placeMirror = false;
+            Focus();
+            Invalidate();
+        }
+
+        private bool Editable { get { return page != null && page.LoadError == null; } }
+
+        /// <summary>True while an option is being edited: new parts belong to it, parts hidden by it are shown pale.</summary>
+        private bool EditMode { get { return project != null && project.EditOption != ""; } }
+        private bool Shown(Entity e) { return project.Visible(e.Opt); }
+        private bool Pickable(Entity e) { return !(e is RawEntity) && (Shown(e) || EditMode); }
+
+        /// <summary>Call after every modification of the page: records the undo step and marks the page as modified.</summary>
+        public void CommitChange()
+        {
+            if (page == null) return;
+            string now = Json.WriteCompact(page.ToJson());
+            if (now == page.Snapshot) { Invalidate(); return; }
+            if (page.Snapshot != null) page.PushUndo(page.Snapshot);
+            page.Redo.Clear();
+            page.Snapshot = now;
+            page.Modified = true;
+            if (PageChanged != null) PageChanged(this, EventArgs.Empty);
+            Invalidate();
+        }
+
+        public void Undo() { Restore(true); }
+        public void Redo() { Restore(false); }
+
+        private void Restore(bool undo)
+        {
+            if (!Editable) return;
+            Stack<string> from = undo ? page.Undo : page.Redo, to = undo ? page.Redo : page.Undo;
+            if (from.Count == 0) return;
+            if (page.Snapshot == null) page.Snapshot = Json.WriteCompact(page.ToJson());
+            to.Push(page.Snapshot);
+            page.Snapshot = from.Pop();
+            page.LoadJson(Json.ParseObject(page.Snapshot), true);
+            page.Modified = true;
+            selection.Clear();
+            draft.Clear();
+            OnSelectionChanged();
+            if (PageChanged != null) PageChanged(this, EventArgs.Empty);
+            Invalidate();
+        }
+
+        private void OnSelectionChanged()
+        {
+            if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty);
+        }
+
+        public void ClearSelection()
+        {
+            if (selection.Count == 0) return;
+            selection.Clear();
+            OnSelectionChanged();
+            Invalidate();
+        }
+
+        public void SelectAll()
+        {
+            if (!Editable) return;
+            if (Tool != CadTool.Select) SetTool(CadTool.Select);
+            selection.Clear();
+            selection.AddRange(page.Entities.Where(e => !(e is RawEntity) && Shown(e)));
+            OnSelectionChanged();
+            Invalidate();
+        }
+
+        public void DeleteSelection()
+        {
+            if (!Editable || selection.Count == 0) return;
+            foreach (Entity e in selection)
+            {
+                // While an option is edited, common parts are not deleted: they are only switched off for that option.
+                bool ownPart = !EditMode || string.Equals(OptionExpr.Primary(e.Opt), project.EditOption, StringComparison.OrdinalIgnoreCase);
+                if (ownPart) page.Entities.Remove(e);
+                else e.Opt = OptionExpr.With(e.Opt, project.EditOption, false);
+            }
+            selection.Clear();
+            OnSelectionChanged();
+            CommitChange();
+        }
+
+        /// <summary>Point the selection is rotated / mirrored around: a single symbol turns around its own origin.</summary>
+        private PointF SelectionPivot()
+        {
+            if (selection.Count == 1 && selection[0] is SymbolEntity)
+                return new PointF(((SymbolEntity)selection[0]).X, ((SymbolEntity)selection[0]).Y);
+            RectangleF b = RectangleF.Empty;
+            bool valid = false;
+            foreach (Entity e in selection)
+            {
+                // Texts are left out so a long label does not shift the centre of the group.
+                if (e is TextEntity && selection.Count > 1) continue;
+                b = Geo.Union(b, e.Bounds(), valid);
+                valid = true;
+            }
+            if (!valid) b = selection[0].Bounds();
+            float step = SnapStep > 0 ? SnapStep * 2 : 5f;      // 5 mm, so pins stay on the grid
+            return new PointF((float)Math.Round((b.Left + b.Right) / 2 / step) * step, (float)Math.Round((b.Top + b.Bottom) / 2 / step) * step);
+        }
+
+        /// <summary>Rotates everything that is selected by 90 degrees; wires that end on it are stretched along.</summary>
+        public void RotateSelection(bool clockwise)
+        {
+            if (Tool == CadTool.Symbol) { placeRot = (placeRot + (clockwise ? 90 : 270)) % 360; Invalidate(); return; }
+            if (!Editable || selection.Count == 0) return;
+            PointF c = SelectionPivot();
+            int turns = clockwise ? 1 : 3;
+            List<WireStretch.Attachment> attached = AttachedWires();
+            foreach (Entity e in selection)
+                for (int k = 0; k < turns; k++) e.RotateAround(c.X, c.Y);
+            ApplyRubber(attached, q => { for (int k = 0; k < turns; k++) q = Geo.Rot90(q, c.X, c.Y); return q; });
+            OnSelectionChanged();
+            CommitChange();
+        }
+
+        /// <summary>Mirrors left / right.</summary>
+        public void MirrorSelection()
+        {
+            if (Tool == CadTool.Symbol) { placeMirror = !placeMirror; Invalidate(); return; }
+            if (!Editable || selection.Count == 0) return;
+            PointF c = SelectionPivot();
+            List<WireStretch.Attachment> attached = AttachedWires();
+            foreach (Entity e in selection) e.MirrorAround(c.X);
+            ApplyRubber(attached, q => new PointF(2 * c.X - q.X, q.Y));
+            OnSelectionChanged();
+            CommitChange();
+        }
+
+        /// <summary>Flips upside down.</summary>
+        public void FlipSelection()
+        {
+            if (Tool == CadTool.Symbol) { placeMirror = !placeMirror; placeRot = (placeRot + 180) % 360; Invalidate(); return; }
+            if (!Editable || selection.Count == 0) return;
+            PointF c = SelectionPivot();
+            List<WireStretch.Attachment> attached = AttachedWires();
+            foreach (Entity e in selection) e.FlipAround(c.X, c.Y);
+            ApplyRubber(attached, q => new PointF(q.X, 2 * c.Y - q.Y));
+            OnSelectionChanged();
+            CommitChange();
+        }
+
+        // ---------------------------------------------------------------- own symbols
+        /// <summary>Turns the selected symbols back into lines and texts.</summary>
+        public bool ExplodeSelection()
+        {
+            if (!Editable) return false;
+            List<SymbolEntity> syms = selection.OfType<SymbolEntity>().ToList();
+            if (syms.Count == 0) return false;
+            selection.Clear();
+            lastExplode = null;
+            foreach (SymbolEntity s in syms)
+            {
+                ExplodeInfo info;
+                selection.AddRange(SymbolBuilder.Explode(page, s, out info));
+                if (syms.Count == 1) lastExplode = info;
+            }
+            OnSelectionChanged();
+            CommitChange();
+            return true;
+        }
+
+        /// <summary>Symbol made of the selected parts (graphics, proposed connection points), or null without a selection.</summary>
+        public SymbolDraft CreateSymbolDraft()
+        {
+            if (!Editable || selection.Count == 0) return null;
+            return SymbolBuilder.FromSelection(page, selection, lastExplode, Shown);
+        }
+
+        /// <summary>Replaces the selected parts by one instance of the (just saved) symbol.</summary>
+        public void ReplaceSelectionWithSymbol(SymbolDraft d)
+        {
+            if (!Editable || selection.Count == 0) return;
+            foreach (Entity e in selection) page.Entities.Remove(e);
+            SymbolEntity s = new SymbolEntity { Symbol = d.Id, X = d.Origin.X, Y = d.Origin.Y, Rot = d.Rot, Mirror = d.Mirror, Opt = d.Opt };
+            if (d.FromExplode != null)
+            {
+                s.Tag = d.FromExplode.Tag;
+                s.Component = d.FromExplode.Component;
+                s.Description = d.FromExplode.Description;
+            }
+            else s.Tag = project.NextTag(d.TagPrefix);
+            s.Id = page.NewId();
+            page.Entities.Add(s);
+            selection.Clear();
+            selection.Add(s);
+            lastExplode = null;
+            OnSelectionChanged();
+            CommitChange();
+        }
+
+        /// <summary>Puts the selection into an option (true), switches it off for that option (false) or removes the option from it (null).</summary>
+        public void SetSelectionOption(string optionId, bool? state)
+        {
+            if (!Editable || selection.Count == 0 || string.IsNullOrEmpty(optionId)) return;
+            foreach (Entity e in selection) e.Opt = OptionExpr.With(e.Opt, optionId, state);
+            OnSelectionChanged();
+            CommitChange();
+        }
+
+        /// <summary>Selects an entity by id (used by the verification list).</summary>
+        public void SelectById(string id)
+        {
+            if (page == null) return;
+            Entity e = page.Entities.FirstOrDefault(x => x.Id == id);
+            if (Tool != CadTool.Select) SetTool(CadTool.Select);
+            selection.Clear();
+            if (e != null)
+            {
+                selection.Add(e);
+                RectangleF b = e.Bounds();
+                origin = new PointF((b.Left + b.Right) / 2 - ViewW / zoom / 2, (b.Top + b.Bottom) / 2 - ViewH / zoom / 2);
+                autoFit = false;
+            }
+            OnSelectionChanged();
+            ViewChanged();
+        }
+
+        public void CopySelection()
+        {
+            if (selection.Count == 0) { ShowToast(L.T("Nothing is selected: select the parts to copy first."), true); return; }
+            List<object> arr = new List<object>();
+            foreach (Entity e in selection) arr.Add(e.ToJson());
+            try
+            {
+                Clipboard.SetText(ClipboardPrefix + Json.WriteCompact(arr));
+                ShowToast(string.Format(L.T("{0} part(s) copied. Ctrl+V pastes them at the mouse position, on any page."), selection.Count));
+            }
+            catch (Exception) { ShowToast(L.T("The clipboard is in use by another program. Try again."), true); }
+        }
+
+        /// <summary>Are copied drawing parts on the clipboard?</summary>
+        public static bool ClipboardHasParts()
+        {
+            try { return Clipboard.ContainsText() && Clipboard.GetText().StartsWith(ClipboardPrefix, StringComparison.Ordinal); }
+            catch (Exception) { return false; }
+        }
+
+        public void CutSelection()
+        {
+            CopySelection();
+            DeleteSelection();
+        }
+
+        public void Paste()
+        {
+            if (!Editable) return;
+            string text;
+            try { text = Clipboard.ContainsText() ? Clipboard.GetText() : ""; }
+            catch { return; }
+            if (!text.StartsWith(ClipboardPrefix, StringComparison.Ordinal))
+            {
+                ShowToast(L.T("Nothing to paste: copy parts of a drawing first (Ctrl+C)."), true);
+                return;
+            }
+            List<object> arr;
+            try { arr = Json.Parse(text.Substring(ClipboardPrefix.Length)) as List<object>; }
+            catch { return; }
+            if (arr == null || arr.Count == 0) return;
+
+            List<Entity> items = new List<Entity>();
+            foreach (object x in arr)
+            {
+                JsonObject o = x as JsonObject;
+                if (o != null) items.Add(Entity.FromJson(o));
+            }
+            InsertParts(items, L.T("{0} part(s) pasted. Drag them to their place."));
+        }
+
+        /// <summary>
+        /// Puts copies of parts on the page at the mouse position (pasted parts, a circuit macro). Symbols get new tags; parts of
+        /// one device (same tag) keep belonging together. The parts are selected so they can be dragged to their place.
+        /// </summary>
+        public void InsertParts(List<Entity> items, string toast)
+        {
+            if (!Editable || items == null || items.Count == 0) return;
+            RectangleF b = RectangleF.Empty;
+            bool valid = false;
+            foreach (Entity e in items) { b = Geo.Union(b, e.Bounds(), valid); valid = true; }
+            PointF target = Snap(cursor);
+            PointF delta = Snap(new PointF(target.X - b.Left, target.Y - b.Top));
+
+            if (Tool != CadTool.Select) SetTool(CadTool.Select);
+            selection.Clear();
+            foreach (Entity e in items)
+            {
+                e.Move(delta.X, delta.Y);
+                e.Id = page.NewId();
+                if (EditMode && e.Opt == "") e.Opt = project.EditOption;
+                page.Entities.Add(e);
+                selection.Add(e);
+            }
+            Retagger.Apply(project, items);
+            OnSelectionChanged();
+            CommitChange();
+            if (!string.IsNullOrEmpty(toast)) ShowToast(string.Format(toast, items.Count));
+        }
+
+        private Entity HitTest(PointF p)
+        {
+            if (page == null) return null;
+            float tol = Tolerance;
+            // Lines and texts first (they are small targets), then symbols.
+            for (int i = page.Entities.Count - 1; i >= 0; i--)
+                if (!(page.Entities[i] is SymbolEntity) && Pickable(page.Entities[i]) && page.Entities[i].Hit(p, tol)) return page.Entities[i];
+            for (int i = page.Entities.Count - 1; i >= 0; i--)
+                if (page.Entities[i] is SymbolEntity && Pickable(page.Entities[i]) && page.Entities[i].Hit(p, 0.5f)) return page.Entities[i];
+            return null;
+        }
+
+        private bool IsPin(PointF p)
+        {
+            foreach (SymbolEntity s in page.Entities.OfType<SymbolEntity>().Where(Shown))
+                foreach (PointF pin in s.PinPositions())
+                    if (Geo.Dist(pin, p) < 0.05f) return true;
+            return false;
+        }
+
+        private void AddEntity(Entity e)
+        {
+            AddEntityNoCommit(e);
+            CommitChange();
+        }
+
+        private void AddEntityNoCommit(Entity e)
+        {
+            e.Id = page.NewId();
+            if (EditMode && e.Opt == "") e.Opt = project.EditOption;     // drawn while an option is edited = part of that option
+            page.Entities.Add(e);
+        }
+
+        /// <summary>After wires were separated: ask the numbers of the new pieces when the wire had a number.</summary>
+        private void AfterSplits(List<WireTools.Split> splits)
+        {
+            foreach (WireTools.Split sp in splits)
+                if (sp.Pieces.Count >= 2 && sp.OriginalLabel != "" && AskSplitNumbers != null)
+                    AskSplitNumbers(sp.OriginalLabel, sp.Pieces);
+        }
+
+        /// <summary>Wires that run through the given symbols are cut at their pins (only wires that can exist together with the symbol).</summary>
+        private List<WireTools.Split> BreakUnder(IEnumerable<SymbolEntity> symbols)
+        {
+            List<WireTools.Split> all = new List<WireTools.Split>();
+            if (!AutoBreakWires) return all;
+            foreach (SymbolEntity s in symbols.ToList())
+                all.AddRange(WireTools.BreakUnderSymbol(page, s, w => Shown(w) && project.Consistent(OptionExpr.Parse(OptionExpr.And(w.Opt, s.Opt)))));
+            return all;
+        }
+
+        /// <summary>Selects the given parts (used by the wire numbering and verification windows).</summary>
+        public void SelectEntities(IEnumerable<Entity> parts)
+        {
+            if (page == null) return;
+            if (Tool != CadTool.Select) SetTool(CadTool.Select);
+            selection.Clear();
+            selection.AddRange(parts.Where(page.Entities.Contains));
+            OnSelectionChanged();
+            ShowArea(selection);
+            Invalidate();
+        }
+
+        /// <summary>Moves the view (same zoom) so the given parts can be seen, when they are outside of it now.</summary>
+        public void ShowArea(IEnumerable<Entity> parts)
+        {
+            if (page == null || ViewW < 20 || ViewH < 20) return;
+            RectangleF b = RectangleF.Empty;
+            bool valid = false;
+            foreach (Entity e in parts) { b = Geo.Union(b, e.Bounds(), valid); valid = true; }
+            if (!valid) return;
+            RectangleF view = new RectangleF(origin.X, origin.Y, ViewW / zoom, ViewH / zoom);
+            if (view.Contains(b)) return;
+            if (b.Width > view.Width * 0.9f || b.Height > view.Height * 0.9f) { ZoomFit(); return; }
+            origin = new PointF(b.X + b.Width / 2 - view.Width / 2, b.Y + b.Height / 2 - view.Height / 2);
+            autoFit = false;
+            ViewChanged();
+        }
+
+        /// <summary>Trim tool: removes the clicked part of a wire or line up to the nearest crossing on both sides.</summary>
+        private List<PointF> trimPreview;
+
+        private Entity TrimTarget(PointF raw)
+        {
+            float tol = Tolerance;
+            for (int i = page.Entities.Count - 1; i >= 0; i--)
+            {
+                Entity e = page.Entities[i];
+                if ((e is PolyEntity || e is RectEntity) && Pickable(e) && e.Hit(raw, tol)) return e;
+            }
+            return null;
+        }
+
+        /// <summary>Shows in red what a click of the trim tool would cut away.</summary>
+        private void UpdateTrimPreview(PointF raw)
+        {
+            Entity hit = Editable ? TrimTarget(raw) : null;
+            List<PointF> pv = hit == null ? null : WireTools.TrimPreview(page, hit as PolyEntity, hit as RectEntity, raw, Shown);
+            bool had = trimPreview != null;
+            trimPreview = pv != null && pv.Count >= 2 ? pv : null;
+            if (had || trimPreview != null) Invalidate();
+        }
+
+        private void TrimAt(PointF raw)
+        {
+            Entity hit = TrimTarget(raw);
+            trimPreview = null;
+            if (hit == null) return;
+            PolyEntity poly = hit as PolyEntity ?? WireTools.RectToLine(page, (RectEntity)hit);
+            WireTools.TrimResult r = WireTools.Trim(page, poly, raw, Shown);
+            WireTools.Split split = WireTools.ApplyTrim(page, r);
+            selection.Clear();
+            OnSelectionChanged();
+            AfterSplits(new List<WireTools.Split> { split });
+            CommitChange();
+        }
+
+        private void FinishDraft()
+        {
+            if (Editable && draft.Count >= 2 && (Tool == CadTool.Wire || Tool == CadTool.Line))
+            {
+                PolyEntity e = Tool == CadTool.Wire ? (PolyEntity)new WireEntity() : new LineEntity();
+                e.Points.AddRange(draft);
+                draft.Clear();
+                AddEntityNoCommit(e);
+                if (e is WireEntity) TidyWires(new[] { (WireEntity)e });   // a wire drawn on from the end of another becomes one wire
+                CommitChange();
+            }
+            draft.Clear();
+            Invalidate();
+        }
+
+        /// <summary>Points the next click would add (wires get an automatic corner: horizontal first, then vertical).</summary>
+        private List<PointF> NextPoints(PointF p)
+        {
+            List<PointF> list = new List<PointF>();
+            if (draft.Count > 0)
+            {
+                PointF last = draft[draft.Count - 1];
+                if (Geo.Dist(last, p) < 0.01f) return list;
+                if (Tool == CadTool.Wire && Math.Abs(last.X - p.X) > 0.01f && Math.Abs(last.Y - p.Y) > 0.01f)
+                    list.Add(new PointF(p.X, last.Y));
+            }
+            list.Add(p);
+            return list;
+        }
+
+        // ---------------------------------------------------------------- mouse
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            Focus();
+            if (project == null || page == null) return;
+            PointF raw = ToPage(e.Location);
+            PointF p = Snap(raw);
+
+            if (e.Button == MouseButtons.Middle || e.Button == MouseButtons.Right)
+            {
+                drag = Drag.Pan;
+                panStart = e.Location;
+                panMoved = false;
+                return;
+            }
+            if (e.Button != MouseButtons.Left || !Editable) return;
+
+            switch (Tool)
+            {
+                case CadTool.Select:
+                    MouseDownSelect(raw, p);
+                    break;
+
+                case CadTool.Wire:
+                case CadTool.Line:
+                    if (e.Clicks > 1) { FinishDraft(); break; }
+                    if (Tool == CadTool.Wire) p = SnapToPin(raw, p);
+                    bool first = draft.Count == 0;
+                    draft.AddRange(NextPoints(p));
+                    if (Tool == CadTool.Wire && !first && draft.Count >= 2 && IsPin(p)) FinishDraft();
+                    Invalidate();
+                    break;
+
+                case CadTool.Rect:
+                case CadTool.Circle:
+                    if (draft.Count == 0) { draft.Add(p); break; }
+                    PointF a = draft[0];
+                    draft.Clear();
+                    if (Geo.Dist(a, p) < 0.01f) break;
+                    if (Tool == CadTool.Rect)
+                        AddEntity(new RectEntity { X = Math.Min(a.X, p.X), Y = Math.Min(a.Y, p.Y), W = Math.Abs(p.X - a.X), H = Math.Abs(p.Y - a.Y) });
+                    else
+                        AddEntity(new CircleEntity { X = a.X, Y = a.Y, R = (float)Math.Round(Geo.Dist(a, p), 2) });
+                    break;
+
+                case CadTool.Text:
+                    if (placeKey != "") { AddEntity(new TextEntity { X = p.X, Y = p.Y, Key = placeKey, Text = placeKeyText }); break; }
+                    string text = TextPrompt != null ? TextPrompt("") : null;
+                    if (!string.IsNullOrEmpty(text)) AddEntity(new TextEntity { X = p.X, Y = p.Y, Text = text });
+                    break;
+
+                case CadTool.Symbol:
+                    PlaceSymbolAt(placeSymbol, p);
+                    break;
+
+                case CadTool.Trim:
+                    TrimAt(raw);
+                    break;
+            }
+        }
+
+        private void MouseDownSelect(PointF raw, PointF snapped)
+        {
+            bool shift = (ModifierKeys & Keys.Shift) != 0;
+
+            // Drag a corner point of the selected wire/line.
+            if (selection.Count == 1 && selection[0] is PolyEntity)
+            {
+                PolyEntity poly = (PolyEntity)selection[0];
+                for (int i = 0; i < poly.Points.Count; i++)
+                    if (Geo.Dist(poly.Points[i], raw) <= Tolerance * 1.3f)
+                    {
+                        drag = Drag.Grip;
+                        gripIndex = i;
+                        dragMoved = false;
+                        holds = poly is WireEntity ? HoldsOf(new[] { (WireEntity)poly }) : new List<WireHold>();
+                        gripOrig = new List<PointF>(poly.Points);
+                        rubber = AttachedWires();
+                        dragStart = poly.Points[i];
+                        return;
+                    }
+            }
+
+            Entity hit = HitTest(raw);
+            if (hit != null)
+            {
+                if (shift)
+                {
+                    if (selection.Contains(hit)) selection.Remove(hit); else selection.Add(hit);
+                }
+                else if (!selection.Contains(hit))
+                {
+                    selection.Clear();
+                    selection.Add(hit);
+                }
+                OnSelectionChanged();
+                dragLast = dragStart = snapped;
+                dragMoved = false;
+                WireEntity hw = hit as WireEntity;
+                if (hw != null && !shift && selection.Count == 1 && selection[0] == hw && (segIndex = WireEdit.SegmentAt(hw.Points, raw, Tolerance)) >= 0)
+                {
+                    // a wire alone: only the segment under the mouse moves, the rest stretches (connections stay)
+                    drag = Drag.Segment;
+                    holds = HoldsOf(new[] { hw });
+                }
+                else
+                {
+                    drag = Drag.Move;
+                    holds = HoldsOf(selection.OfType<WireEntity>());
+                }
+                rubber = AttachedWires();
+                if (drag == Drag.Segment && holds.Count == 1)
+                {
+                    // only the wires that end on the dragged segment follow; the others are left exactly as they are
+                    WireHold h = holds[0];
+                    PointF a = h.Orig[segIndex], b = h.Orig[segIndex + 1];
+                    Func<PointF, bool> follows = q => Geo.DistToSegment(q, a, b) < 0.05f
+                        && !(h.Start && Geo.Dist(q, h.Orig[0]) < 0.05f) && !(h.End && Geo.Dist(q, h.Orig[h.Orig.Count - 1]) < 0.05f);
+                    rubber = rubber.Where(r => (r.Start && follows(r.Orig[0])) || (r.End && follows(r.Orig[r.Orig.Count - 1]))).ToList();
+                }
+            }
+            else
+            {
+                if (!shift && selection.Count > 0) { selection.Clear(); OnSelectionChanged(); }
+                drag = Drag.Box;
+                boxStart = boxEnd = raw;
+            }
+            Invalidate();
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (project == null || page == null) return;
+            PointF raw = ToPage(e.Location);
+            PointF p = Snap(raw);
+            if (Tool == CadTool.Wire || (drag == Drag.Grip && GripIsWireEnd)) p = SnapToPin(raw, p);
+            bool cursorChanged = p != cursor;
+            cursor = p;
+
+            switch (drag)
+            {
+                case Drag.Pan:
+                    int dx = e.X - panStart.X, dy = e.Y - panStart.Y;
+                    if (!panMoved && Math.Abs(dx) + Math.Abs(dy) < 4) break;
+                    panMoved = true;
+                    autoFit = false;
+                    origin = new PointF(origin.X - dx / zoom, origin.Y - dy / zoom);
+                    panStart = e.Location;
+                    ViewChanged();
+                    break;
+
+                case Drag.Move:
+                    float mx = p.X - dragLast.X, my = p.Y - dragLast.Y;
+                    if (mx == 0 && my == 0) break;
+                    float tx = p.X - dragStart.X, ty = p.Y - dragStart.Y;
+                    foreach (Entity ent in selection)
+                    {
+                        WireHold h = holds.FirstOrDefault(x => x.Wire == ent);
+                        if (h != null && (h.Start || h.End))
+                        {
+                            // an end on a part that stays: the wire stretches instead of tearing off
+                            List<PointF> pts = WireEdit.MoveAnchored(h.Orig, tx, ty, h.Start, h.End);
+                            h.Wire.Points.Clear();
+                            h.Wire.Points.AddRange(pts);
+                        }
+                        else ent.Move(mx, my);
+                    }
+                    dragLast = p;
+                    dragMoved = true;
+                    // wires that meet a held wire end on its pin stay there too
+                    ApplyRubber(rubber, q => holds.Any(h => (h.Start && Geo.Dist(q, h.Orig[0]) < 0.05f) || (h.End && Geo.Dist(q, h.Orig[h.Orig.Count - 1]) < 0.05f))
+                                             ? q : new PointF(q.X + tx, q.Y + ty));
+                    Invalidate();
+                    break;
+
+                case Drag.Segment:
+                    if (holds.Count == 0) break;
+                    WireHold sh = holds[0];
+                    PointF delta = WireEdit.SegmentDelta(sh.Orig, segIndex, p.X - dragStart.X, p.Y - dragStart.Y);
+                    List<PointF> moved = WireEdit.MoveSegment(sh.Orig, segIndex, delta, sh.Start, sh.End);
+                    if (moved.SequenceEqual(sh.Wire.Points)) break;
+                    sh.Wire.Points.Clear();
+                    sh.Wire.Points.AddRange(moved);
+                    PointF sa = sh.Orig[segIndex], sb = sh.Orig[segIndex + 1];
+                    ApplyRubber(rubber, q =>
+                    {
+                        bool onHeldEnd = (sh.Start && Geo.Dist(q, sh.Orig[0]) < 0.05f) || (sh.End && Geo.Dist(q, sh.Orig[sh.Orig.Count - 1]) < 0.05f);
+                        return !onHeldEnd && Geo.DistToSegment(q, sa, sb) < 0.05f ? new PointF(q.X + delta.X, q.Y + delta.Y) : q;
+                    });
+                    dragMoved = true;
+                    Invalidate();
+                    break;
+
+                case Drag.Grip:
+                    PolyEntity poly = (PolyEntity)selection[0];
+                    if (dragMoved && p == lastGrip) break;
+                    lastGrip = p;
+                    List<PointF> gp;
+                    if ((ModifierKeys & Keys.Control) != 0 || !(poly is WireEntity))
+                    {
+                        gp = new List<PointF>(gripOrig);                // Ctrl: the point moves freely
+                        gp[gripIndex] = p;
+                    }
+                    else gp = WireEdit.MoveCorner(gripOrig, gripIndex, p);   // wires keep horizontal / vertical segments
+                    poly.Points.Clear();
+                    poly.Points.AddRange(gp);
+                    PointF g0 = dragStart;
+                    ApplyRubber(rubber, q => Geo.Dist(q, g0) < 0.05f ? p : q);
+                    dragMoved = true;
+                    Invalidate();
+                    break;
+
+                case Drag.Box:
+                    boxEnd = raw;
+                    Invalidate();
+                    break;
+
+                default:
+                    if (Tool == CadTool.Trim) UpdateTrimPreview(raw);
+                    else if (cursorChanged && (Tool != CadTool.Select)) Invalidate();
+                    break;
+            }
+            if (cursorChanged && CursorMoved != null) CursorMoved(this, EventArgs.Empty);
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            Drag ended = drag;
+            drag = Drag.None;
+            if (page == null) return;
+
+            switch (ended)
+            {
+                case Drag.Pan:
+                    if (!panMoved && e.Button == MouseButtons.Right)
+                    {
+                        // Right click: finish the current wire/line, go back to the Select tool, or open the menu.
+                        if (draft.Count >= 2 && (Tool == CadTool.Wire || Tool == CadTool.Line)) FinishDraft();
+                        else if (draft.Count > 0) { draft.Clear(); Invalidate(); }
+                        else if (Tool != CadTool.Select) SetTool(CadTool.Select);
+                        else if (ContextMenuRequested != null)
+                        {
+                            Entity hit = Editable ? HitTest(ToPage(e.Location)) : null;
+                            if (hit != null && !selection.Contains(hit))
+                            {
+                                selection.Clear();
+                                selection.Add(hit);
+                                OnSelectionChanged();
+                                Invalidate();
+                            }
+                            ContextMenuRequested(PointToScreen(e.Location), hit);
+                        }
+                    }
+                    break;
+
+                case Drag.Move:
+                case Drag.Grip:
+                case Drag.Segment:
+                    if (dragMoved)
+                    {
+                        if (ended == Drag.Move) AfterSplits(BreakUnder(selection.OfType<SymbolEntity>()));    // dropped on a wire
+                        TidyWires(selection.OfType<WireEntity>().Concat(rubber.Select(r => r.Wire)));
+                        OnSelectionChanged();
+                        CommitChange();
+                    }
+                    rubber.Clear();
+                    holds.Clear();
+                    break;
+
+                case Drag.Box:
+                    RectangleF box = RectangleF.FromLTRB(Math.Min(boxStart.X, boxEnd.X), Math.Min(boxStart.Y, boxEnd.Y),
+                        Math.Max(boxStart.X, boxEnd.X), Math.Max(boxStart.Y, boxEnd.Y));
+                    if (box.Width > Tolerance || box.Height > Tolerance)
+                    {
+                        bool crossing = boxEnd.X < boxStart.X;      // right-to-left: touching is enough
+                        foreach (Entity ent in page.Entities)
+                        {
+                            if (ent is RawEntity || !Shown(ent) || selection.Contains(ent)) continue;
+                            RectangleF b = ent.Bounds();
+                            if (b.Width == 0) b.Inflate(0.01f, 0);
+                            if (b.Height == 0) b.Inflate(0, 0.01f);
+                            if (crossing ? box.IntersectsWith(b) : box.Contains(b)) selection.Add(ent);
+                        }
+                        OnSelectionChanged();
+                    }
+                    Invalidate();
+                    break;
+            }
+        }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            base.OnMouseEnter(e);
+            Form form = FindForm();
+            if (form == null || Form.ActiveForm != form || Focused) return;
+            // Take the focus so the mouse wheel zooms without a click - but never while the user is typing in a text field.
+            if (Control.FromHandle(GetFocus()) is TextBoxBase) return;
+            Focus();
+        }
+
+        protected override void OnMouseDoubleClick(MouseEventArgs e)
+        {
+            base.OnMouseDoubleClick(e);
+            if (Tool != CadTool.Select || !Editable || e.Button != MouseButtons.Left) return;
+            TextEntity t = HitTest(ToPage(e.Location)) as TextEntity;
+            if (t == null || TextPrompt == null) return;
+            drag = Drag.None;
+            if (!string.IsNullOrEmpty(t.Key) && KeyTextDoubleClicked != null) { KeyTextDoubleClicked(t); return; }
+            string text = TextPrompt(t.Text);
+            if (text == null) return;
+            t.Text = text;
+            OnSelectionChanged();
+            CommitChange();
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            if (project == null) return;
+            autoFit = false;
+            float step = -Math.Sign(e.Delta) * 0.12f;
+            if ((ModifierKeys & Keys.Shift) != 0)          // Shift + wheel: scroll left / right
+                origin = new PointF(origin.X + step * ViewW / zoom, origin.Y);
+            else if ((ModifierKeys & Keys.Control) != 0)   // Ctrl + wheel: scroll up / down
+                origin = new PointF(origin.X, origin.Y + step * ViewH / zoom);
+            else                                           // wheel: zoom at the mouse position
+            {
+                PointF before = ToPage(e.Location);
+                float factor = e.Delta > 0 ? 1.2f : 1 / 1.2f;
+                zoom = Math.Max(0.2f, Math.Min(80f, zoom * factor));
+                origin = new PointF(before.X - e.X / zoom, before.Y - e.Y / zoom);
+            }
+            ViewChanged();
+        }
+
+        // ---------------------------------------------------------------- keyboard
+        protected override bool IsInputKey(Keys keyData)
+        {
+            switch (keyData & Keys.KeyCode)
+            {
+                case Keys.Left: case Keys.Right: case Keys.Up: case Keys.Down:
+                case Keys.Enter: case Keys.Escape: case Keys.Delete:
+                    return true;
+            }
+            return base.IsInputKey(keyData);
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (page == null) return;
+            e.Handled = true;
+            if (e.Control)
+            {
+                switch (e.KeyCode)
+                {
+                    case Keys.Z: if (e.Shift) Redo(); else Undo(); return;
+                    case Keys.Y: Redo(); return;
+                    case Keys.C: CopySelection(); return;
+                    case Keys.X: CutSelection(); return;
+                    case Keys.V: if (PasteOther == null || !PasteOther()) Paste(); return;
+                    case Keys.A: SelectAll(); return;
+                }
+                e.Handled = false;
+                return;
+            }
+            float step = SnapEnabled && SnapStep > 0 ? SnapStep : 1f;
+            switch (e.KeyCode)
+            {
+                case Keys.Escape:
+                    if (draft.Count > 0) { draft.Clear(); Invalidate(); }
+                    else if (Tool != CadTool.Select) SetTool(CadTool.Select);
+                    else ClearSelection();
+                    break;
+                case Keys.Enter: FinishDraft(); break;
+                case Keys.Delete: DeleteSelection(); break;
+                case Keys.R: RotateSelection(!e.Shift); break;                 // R clockwise, Shift+R counter-clockwise
+                case Keys.M: if (e.Shift) FlipSelection(); else MirrorSelection(); break;
+                case Keys.F: ZoomFit(); break;
+                case Keys.T: SetTool(CadTool.Trim); break;
+                case Keys.Left: Nudge(-step, 0); break;
+                case Keys.Right: Nudge(step, 0); break;
+                case Keys.Up: Nudge(0, -step); break;
+                case Keys.Down: Nudge(0, step); break;
+                default: e.Handled = false; break;
+            }
+        }
+
+        private void Nudge(float dx, float dy)
+        {
+            if (!Editable || selection.Count == 0) return;
+            List<WireStretch.Attachment> attached = AttachedWires();
+            List<WireHold> held = HoldsOf(selection.OfType<WireEntity>()).Where(h => h.Start || h.End).ToList();
+            foreach (Entity ent in selection)
+            {
+                WireHold h = held.FirstOrDefault(x => x.Wire == ent);
+                if (h == null) { ent.Move(dx, dy); continue; }
+                List<PointF> pts = WireEdit.MoveAnchored(h.Orig, dx, dy, h.Start, h.End);
+                h.Wire.Points.Clear();
+                h.Wire.Points.AddRange(pts);
+            }
+            ApplyRubber(attached, q => held.Any(h => (h.Start && Geo.Dist(q, h.Orig[0]) < 0.05f) || (h.End && Geo.Dist(q, h.Orig[h.Orig.Count - 1]) < 0.05f))
+                                       ? q : new PointF(q.X + dx, q.Y + dy));
+            TidyWires(selection.OfType<WireEntity>().Concat(attached.Select(r => r.Wire)));
+            OnSelectionChanged();
+            CommitChange();
+        }
+
+        // ---------------------------------------------------------------- paint
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.Clear(Theme.AroundSheet);
+            if (project == null || page == null)
+            {
+                using (Font f = new Font("Segoe UI", 11f))
+                    TextRenderer.DrawText(g, L.T("Open or create a project (File menu)."), f, new Point(20, 20), Theme.SubText);
+                Theme.PaintCardCorners(this, g);
+                return;
+            }
+
+            // the sheet: centred with a soft shadow; in the dark theme it is dark paper (screen only, never printed)
+            DrawSheetShadow(g);
+            Renderer.DarkScreen = Theme.IsDark;
+            try
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+                g.ScaleTransform(zoom, zoom);
+                g.TranslateTransform(-origin.X, -origin.Y);
+
+                Renderer.DrawSheet(g, project, page);
+                if (ShowGrid) DrawGrid(g);
+                DrawContent(g);
+                DrawOverlay(g);
+            }
+            finally { Renderer.DarkScreen = false; }
+            g.ResetTransform();
+            DrawBanner(g);
+            DrawToast(g);
+            using (SolidBrush corner = new SolidBrush(Theme.AroundSheet))
+                g.FillRectangle(corner, ViewW, ViewH, SlimScrollBar.BarSize, SlimScrollBar.BarSize);
+            Theme.PaintCardCorners(this, g);
+        }
+
+        /// <summary>A soft shadow under the sheet (a few faint layers, in screen pixels).</summary>
+        private void DrawSheetShadow(Graphics g)
+        {
+            RectangleF sheet = new RectangleF((0 - origin.X) * zoom, (0 - origin.Y) * zoom, project.SheetWidth * zoom, project.SheetHeight * zoom);
+            int[] alpha = Theme.IsDark ? new[] { 70, 45, 25, 12 } : new[] { 18, 12, 7, 4 };
+            for (int i = 0; i < alpha.Length; i++)
+            {
+                float grow = 1 + i * 1.5f;
+                RectangleF r = new RectangleF(sheet.X - grow + 1, sheet.Y - grow + 2.5f, sheet.Width + 2 * grow - 2, sheet.Height + 2 * grow - 2);
+                Theme.FillRound(g, Color.FromArgb(alpha[i], 0, 0, 0), r, 2 + i * 1.5f);
+            }
+        }
+
+        /// <summary>Coloured bar at the top while an option is edited, or when the page is not part of the shown combination.</summary>
+        private void DrawBanner(Graphics g)
+        {
+            string text = null;
+            Color color = Color.FromArgb(120, 120, 128);
+            if (HighlightOption != "")
+            {
+                OptionDef o = project.FindOption(HighlightOption);
+                color = o != null ? Renderer.ParseColor(o.Color, Color.FromArgb(10, 132, 255)) : color;
+                text = string.Format(L.T("Option {0}: coloured = added by the option, red dashed = removed by the option. Click the highlight button again to end."), HighlightOption);
+            }
+            else if (EditMode)
+            {
+                OptionDef o = project.FindOption(project.EditOption);
+                color = o != null ? Renderer.ParseColor(o.Color, Color.FromArgb(10, 132, 255)) : color;
+                text = string.Format(L.T("Editing option {0}: everything you draw belongs to it. Delete switches a common part off for this option."), project.EditOption);
+            }
+            else if (!project.PageActive(page))
+                text = string.Format(L.T("This page belongs to option {0}, which is not active now. It is not printed."), page.Opt);
+            if (text == null) return;
+            using (Font f = new Font("Segoe UI", 9f, FontStyle.Bold))
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(235, color)))
+            {
+                g.FillRectangle(b, 0, 0, ViewW, 26);
+                g.DrawString(text, f, Brushes.White, 10, 5);
+            }
+            if (EditMode)
+                using (Pen p = new Pen(color, 3f)) g.DrawRectangle(p, 1, 1, ViewW - 3, ViewH - 3);
+        }
+
+        private void DrawContent(Graphics g)
+        {
+            if (page.LoadError != null)
+            {
+                Renderer.DrawText(g, L.T("This page file could not be read:") + "\n" + page.LoadError, 20, 30, 5,
+                    HAlign.Left, VAlign.Top, 0, false, Color.Red);
+                return;
+            }
+            if (HighlightOption != "")
+            {
+                DrawHighlight(g);
+                return;
+            }
+            Renderer.DrawEntities(g, project, page, selection, EditMode);
+            Renderer.DrawOptionFrames(g, project, page);
+        }
+
+        /// <summary>Parts of one option in its colour, parts it switches off in red (dashed), everything else pale.</summary>
+        private void DrawHighlight(Graphics g)
+        {
+            OptionDef o = project.FindOption(HighlightOption);
+            Color own = o != null ? Renderer.ParseColor(o.Color, Color.FromArgb(10, 132, 255)) : Color.FromArgb(10, 132, 255);
+            Color off = Color.FromArgb(215, 40, 40), pale = Color.FromArgb(200, 200, 208);
+            foreach (Entity ent in page.Entities)
+            {
+                int m = Usage.Mentions(ent.Opt, HighlightOption);
+                if (m == 0 && !Shown(ent)) continue;
+                Entity x = ent.Clone();
+                Color c = m > 0 ? own : m < 0 ? off : pale;
+                x.Color = string.Format("#{0:X2}{1:X2}{2:X2}", c.R, c.G, c.B);
+                if (m < 0 && x is StrokeEntity) ((StrokeEntity)x).Style = LineStyle.Dashed;
+                float w = ent is WireEntity ? Renderer.WireWidth : Renderer.LineWidth;
+                Renderer.DrawEntity(g, x, selection.Contains(ent), m != 0 ? w * 1.6f : w, c);
+            }
+        }
+
+        private void DrawGrid(Graphics g)
+        {
+            if (GridStep * zoom < 7) return;
+            float m = Renderer.Margin;
+            float x1 = Math.Max(m, origin.X), y1 = Math.Max(m, origin.Y);
+            float x2 = Math.Min(project.SheetWidth - m, origin.X + ViewW / zoom);
+            float y2 = Math.Min(project.SheetHeight - m, origin.Y + ViewH / zoom);
+            float size = 1.2f / zoom;
+            Brush b = Renderer.GetBrush(Color.FromArgb(170, 175, 185));
+            for (float x = (float)Math.Ceiling(x1 / GridStep) * GridStep; x <= x2; x += GridStep)
+                for (float y = (float)Math.Ceiling(y1 / GridStep) * GridStep; y <= y2; y += GridStep)
+                    g.FillRectangle(b, x - size / 2, y - size / 2, size, size);
+        }
+
+        private void DrawOverlay(Graphics g)
+        {
+            float px = 1f / zoom;
+            Pen draftPen = Renderer.GetPen(Renderer.SelectColor, 0.35f, LineStyle.Solid);
+
+            // Grips of the selected wire/line.
+            if (selection.Count == 1 && selection[0] is PolyEntity)
+            {
+                Brush gb = Renderer.GetBrush(Renderer.SelectColor);
+                float s = 3.5f * px;
+                foreach (PointF p in ((PolyEntity)selection[0]).Points) g.FillRectangle(gb, p.X - s, p.Y - s, 2 * s, 2 * s);
+            }
+
+            // Selection frame around symbols and texts.
+            using (Pen framePen = new Pen(Color.FromArgb(150, Renderer.SelectColor), px) { DashPattern = new[] { 4f, 3f } })
+            {
+                foreach (Entity ent in selection)
+                {
+                    if (!(ent is SymbolEntity) && !(ent is TextEntity)) continue;
+                    RectangleF b = RectangleF.Inflate(ent.Bounds(), 1, 1);
+                    g.DrawRectangle(framePen, b.X, b.Y, b.Width, b.Height);
+                }
+                if (drag == Drag.Box)
+                {
+                    RectangleF box = RectangleF.FromLTRB(Math.Min(boxStart.X, boxEnd.X), Math.Min(boxStart.Y, boxEnd.Y),
+                        Math.Max(boxStart.X, boxEnd.X), Math.Max(boxStart.Y, boxEnd.Y));
+                    g.DrawRectangle(framePen, box.X, box.Y, box.Width, box.Height);
+                }
+            }
+
+            if (!Editable) return;
+
+            // Wire ends that are connected to nothing: small red rings (screen only).
+            if (ShowOpenEnds && drag != Drag.Move)
+            {
+                float r = 3.2f * px;
+                using (Pen ring = new Pen(Color.FromArgb(225, 50, 50), 1.6f * px))
+                    foreach (PointF end in Renderer.OpenEnds(page, Shown))
+                    {
+                        g.FillEllipse(Renderer.GetBrush(Color.White), end.X - r, end.Y - r, 2 * r, 2 * r);
+                        g.DrawEllipse(ring, end.X - r, end.Y - r, 2 * r, 2 * r);
+                    }
+            }
+
+            // Pins are highlighted while wiring so it is clear where a wire can connect.
+            if (Tool == CadTool.Wire)
+            {
+                float r = 4f * px;
+                using (Pen pinPen = new Pen(Color.FromArgb(220, 60, 40), px * 1.2f))
+                    foreach (SymbolEntity s in page.Entities.OfType<SymbolEntity>().Where(Shown))
+                        foreach (PointF pin in s.PinPositions())
+                            g.DrawEllipse(pinPen, pin.X - r, pin.Y - r, 2 * r, 2 * r);
+            }
+
+            if (Tool == CadTool.Trim && trimPreview != null)
+                using (Pen cut = new Pen(Color.FromArgb(225, 40, 40), Math.Max(0.6f, 3f * px)) { DashPattern = new[] { 2f, 1.2f } })
+                    g.DrawLines(cut, trimPreview.ToArray());
+
+            switch (Tool)
+            {
+                case CadTool.Wire:
+                case CadTool.Line:
+                    if (draft.Count > 0)
+                    {
+                        List<PointF> pts = new List<PointF>(draft);
+                        pts.AddRange(NextPoints(cursor));
+                        if (pts.Count >= 2) g.DrawLines(draftPen, pts.ToArray());
+                    }
+                    break;
+                case CadTool.Rect:
+                    if (draft.Count == 1)
+                        g.DrawRectangle(draftPen, Math.Min(draft[0].X, cursor.X), Math.Min(draft[0].Y, cursor.Y),
+                            Math.Abs(cursor.X - draft[0].X), Math.Abs(cursor.Y - draft[0].Y));
+                    break;
+                case CadTool.Circle:
+                    if (draft.Count == 1)
+                    {
+                        float r = Geo.Dist(draft[0], cursor);
+                        if (r > 0) g.DrawEllipse(draftPen, draft[0].X - r, draft[0].Y - r, 2 * r, 2 * r);
+                    }
+                    break;
+                case CadTool.Symbol:
+                    if (App.Lib.FindSymbol(placeSymbol) != null)
+                    {
+                        SymbolEntity ghost = new SymbolEntity { Symbol = placeSymbol, X = cursor.X, Y = cursor.Y, Rot = placeRot, Mirror = placeMirror };
+                        Renderer.DrawSymbol(g, ghost, Renderer.SelectColor);
+                    }
+                    break;
+                case CadTool.Text:
+                    if (placeKey != "") DrawGhostText(g, placeKey, placeKeyText, cursor);
+                    break;
+            }
+            // something dragged from a side panel: show where it lands
+            if (dropAt != null)
+            {
+                if (dropKind == DragSymbol && App.Lib.FindSymbol(dropData) != null)
+                    Renderer.DrawSymbol(g, new SymbolEntity { Symbol = dropData, X = dropAt.Value.X, Y = dropAt.Value.Y }, Renderer.SelectColor);
+                else if (dropKind == DragKey)
+                {
+                    string[] parts = (dropData ?? "").Split(new[] { '\n' }, 2);
+                    DrawGhostText(g, parts[0], parts.Length > 1 ? parts[1] : "", dropAt.Value);
+                }
+            }
+
+            if (Tool != CadTool.Select)
+            {
+                float c = 5f * px;
+                using (Pen cross = new Pen(Color.FromArgb(220, 60, 40), px))
+                {
+                    g.DrawLine(cross, cursor.X - c, cursor.Y, cursor.X + c, cursor.Y);
+                    g.DrawLine(cross, cursor.X, cursor.Y - c, cursor.X, cursor.Y + c);
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,578 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+namespace AutomationCad.Core
+{
+    public enum FrameStyle { None, Solid, Dashed, Dotted, DashDot }
+
+    /// <summary>A machine option (variant). Entities and pages refer to it through their "opt" expression.</summary>
+    public class OptionDef
+    {
+        public string Id = "";
+        public LocText Name = new LocText();
+        public string Group = "";                       // options with the same group exclude each other
+        public string Color = "";                       // colour the parts of this option are drawn in ("" = black)
+        public FrameStyle Frame = FrameStyle.Dashed;    // frame drawn around the parts of this option
+        public bool Default;                            // active when the project is opened
+
+        public JsonObject ToJson()
+        {
+            JsonObject o = new JsonObject();
+            o["id"] = Id;
+            o["name"] = Name.ToJson();
+            o.SetIf("group", Group);
+            o.SetIf("color", Color);
+            o["frame"] = Frame.ToString().ToLowerInvariant();
+            o.SetIf("default", Default);
+            return o;
+        }
+
+        public static OptionDef FromJson(JsonObject o)
+        {
+            return new OptionDef
+            {
+                Id = o.Str("id").Trim(),
+                Name = LocText.FromJson(o["name"]),
+                Group = o.Str("group").Trim(),
+                Color = o.Str("color"),
+                Frame = Geo.ParseEnum(o.Str("frame"), FrameStyle.Dashed),
+                Default = o.Bool("default")
+            };
+        }
+    }
+
+    public struct OptTerm
+    {
+        public string Id;
+        public bool Neg;
+    }
+
+    /// <summary>
+    /// Option expressions: terms joined with "&amp;". "COOLING" = only with the option, "!COOLING" = only without it.
+    /// An empty expression is always true.
+    /// </summary>
+    public static class OptionExpr
+    {
+        private static readonly char[] Separators = { '&', ',', ';', ' ', '\t' };
+
+        private static readonly OptTerm[] NoTerms = new OptTerm[0];
+        // Expressions are evaluated for every part on every repaint: each text is split only once.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, OptTerm[]> cache =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, OptTerm[]>(StringComparer.Ordinal);
+
+        /// <summary>The terms of an expression (shared array: do not change it).</summary>
+        private static OptTerm[] Terms(string expr)
+        {
+            if (string.IsNullOrEmpty(expr)) return NoTerms;
+            OptTerm[] terms;
+            if (cache.TryGetValue(expr, out terms)) return terms;
+            List<OptTerm> list = new List<OptTerm>();
+            foreach (string raw in expr.Split(Separators, StringSplitOptions.RemoveEmptyEntries))
+            {
+                bool neg = raw[0] == '!';
+                string id = neg ? raw.Substring(1) : raw;
+                if (id != "") list.Add(new OptTerm { Id = id, Neg = neg });
+            }
+            terms = list.ToArray();
+            if (cache.Count > 5000) cache.Clear();
+            cache[expr] = terms;
+            return terms;
+        }
+
+        public static List<OptTerm> Parse(string expr)
+        {
+            return new List<OptTerm>(Terms(expr));
+        }
+
+        public static string Format(IEnumerable<OptTerm> terms)
+        {
+            return string.Join("&", terms.Select(t => (t.Neg ? "!" : "") + t.Id));
+        }
+
+        public static string And(string a, string b)
+        {
+            if (string.IsNullOrEmpty(a)) return b ?? "";
+            if (string.IsNullOrEmpty(b)) return a;
+            return a + "&" + b;
+        }
+
+        public static bool Eval(string expr, ICollection<string> active)
+        {
+            foreach (OptTerm t in Terms(expr))
+                if (active.Contains(t.Id) == t.Neg) return false;
+            return true;
+        }
+
+        /// <summary>The option an entity "belongs to" (first positive term). "" when it only excludes options.</summary>
+        public static string Primary(string expr)
+        {
+            foreach (OptTerm t in Terms(expr)) if (!t.Neg) return t.Id;
+            return "";
+        }
+
+        /// <summary>Sets, negates (state = false) or removes (state = null) one option in an expression.</summary>
+        public static string With(string expr, string id, bool? state)
+        {
+            List<OptTerm> terms = Parse(expr).Where(t => !string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (state != null) terms.Add(new OptTerm { Id = id, Neg = !state.Value });
+            return Format(terms);
+        }
+
+        public static string Rename(string expr, string oldId, string newId)
+        {
+            if (string.IsNullOrEmpty(expr)) return "";
+            return Format(Parse(expr).Select(t => new OptTerm { Id = string.Equals(t.Id, oldId, StringComparison.OrdinalIgnoreCase) ? newId : t.Id, Neg = t.Neg }));
+        }
+    }
+
+    /// <summary>A way to correct a problem. Safe fixes may be applied together with "Apply all safe fixes".</summary>
+    public class IssueFix
+    {
+        public string Text = "";
+        public Action Apply;            // changes the project / library
+        public string Command = "";     // or: a window the program opens (e.g. "wire-numbers")
+        public bool Safe;
+    }
+
+    public class Issue
+    {
+        public bool Error;
+        public string PageId = "";
+        public string EntityId = "";
+        public string Message = "";
+        public readonly List<IssueFix> Fixes = new List<IssueFix>();
+        public IssueFix Primary { get { return Fixes.Count > 0 ? Fixes[0] : null; } }
+    }
+
+    /// <summary>Checks a project, taking the options into account (what can exist together, what loses its connection).</summary>
+    public static class Verifier
+    {
+        public const int MaxCombinations = 512;
+        private static readonly string[] Palette = { "#0A84FF", "#E0245E", "#2E9E4F", "#F08C00", "#A259E6", "#009E9E", "#8B5E3C" };
+
+        private class Item
+        {
+            public Page Page;
+            public SymbolEntity Symbol;
+            public string Expr;
+        }
+
+        private static IssueFix Fix(string text, Action apply, bool safe)
+        {
+            return new IssueFix { Text = text, Apply = apply, Safe = safe };
+        }
+
+        public static List<Issue> Run(Project prj, Library lib)
+        {
+            List<Issue> issues = new List<Issue>();
+            HashSet<string> seen = new HashSet<string>();
+            Issue dummy = new Issue();
+            Func<bool, Page, Entity, string, Issue> add = delegate(bool error, Page pg, Entity e, string msg)
+            {
+                string key = (pg != null ? pg.Id : "") + "|" + (e != null ? e.Id : "") + "|" + msg;
+                if (!seen.Add(key)) return new Issue();          // already reported: fixes added to it are dropped
+                Issue issue = new Issue { Error = error, PageId = pg != null ? pg.Id : "", EntityId = e != null ? e.Id : "", Message = msg };
+                issues.Add(issue);
+                return issue;
+            };
+
+            // ----- option definitions
+            HashSet<string> ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (OptionDef o in prj.Options.ToList())
+            {
+                OptionDef opt = o;
+                if (o.Id == "" || o.Id.IndexOfAny(new[] { '&', '!', ',', ';', ' ' }) >= 0)
+                {
+                    Issue issue = add(true, null, null, string.Format(L.T("Option id '{0}' is empty or contains a character that is not allowed (& ! , ; space)."), o.Id));
+                    string clean = new string(o.Id.Select(c => char.IsLetterOrDigit(c) || c == '_' || c == '-' ? c : '_').ToArray());
+                    if (clean == "") clean = "OPTION";
+                    while (prj.Options.Any(x => x != opt && string.Equals(x.Id, clean, StringComparison.OrdinalIgnoreCase))) clean += "_";
+                    issue.Fixes.Add(Fix(string.Format(L.T("Rename it to '{0}'"), clean), delegate { string old = opt.Id; opt.Id = clean; prj.RenameOption(old, clean); }, true));
+                }
+                if (!ids.Add(o.Id))
+                {
+                    Issue issue = add(true, null, null, string.Format(L.T("Option id '{0}' is defined twice."), o.Id));
+                    issue.Fixes.Add(Fix(L.T("Remove the second definition"), delegate { prj.Options.Remove(opt); prj.Modified = true; }, true));
+                }
+            }
+            foreach (IGrouping<string, OptionDef> g in prj.Options.Where(o => o.Group != "").GroupBy(o => o.Group))
+                if (g.Count(o => o.Default) > 1)
+                {
+                    List<OptionDef> defaults = g.Where(o => o.Default).ToList();
+                    Issue issue = add(true, null, null, string.Format(L.T("Option group '{0}' has more than one default option."), g.Key));
+                    foreach (OptionDef keep in defaults)
+                    {
+                        OptionDef k = keep;
+                        issue.Fixes.Add(Fix(string.Format(L.T("Keep only '{0}' as the default"), k.Id),
+                            delegate { foreach (OptionDef x in defaults) x.Default = x == k; prj.Modified = true; }, false));
+                    }
+                }
+
+            // ----- per page / entity checks
+            List<Item> symbols = new List<Item>();
+            string lastNumeric = "";
+            bool orderReported = false;
+            foreach (Page pg in prj.Pages)
+            {
+                Page page = pg;
+                if (pg.LoadError != null) { add(true, pg, null, L.T("This page file could not be read:") + " " + pg.LoadError); continue; }
+                CheckExpr(prj, pg.Opt, pg, null, add);
+                int cut = 0;
+                while (cut < pg.Id.Length && char.IsDigit(pg.Id[cut])) cut++;
+                if (cut > 0)
+                {
+                    string numeric = pg.Id.Substring(0, cut);
+                    if (lastNumeric != "" && string.CompareOrdinal(numeric.PadLeft(8, '0'), lastNumeric.PadLeft(8, '0')) < 0 && !orderReported)
+                    {
+                        Issue issue = add(false, pg, null, L.T("Page numbers are not in ascending order."));
+                        issue.Fixes.Add(Fix(L.T("Sort the pages by their numbers (numbers stay)"), delegate { prj.SortPagesByNumber(); }, true));
+                        issue.Fixes.Add(Fix(L.T("Renumber all pages in their current order (references are updated)"), delegate { prj.RenumberPages(); }, false));
+                        orderReported = true;
+                    }
+                    lastNumeric = numeric;
+                }
+                foreach (Entity e in pg.Entities)
+                {
+                    Entity ent = e;
+                    CheckExpr(prj, e.Opt, pg, e, add);
+                    if (!prj.Consistent(OptionExpr.Parse(OptionExpr.And(pg.Opt, e.Opt))))
+                    {
+                        Issue issue = add(true, pg, e, string.Format(L.T("Option expression '{0}' can never be true on this page."), e.Opt));
+                        issue.Fixes.Add(Fix(L.T("Remove the option condition (the part becomes common)"), delegate { ent.Opt = ""; page.Modified = true; }, false));
+                    }
+
+                    SymbolEntity s = e as SymbolEntity;
+                    if (s != null)
+                    {
+                        if (lib.FindSymbol(s.Symbol) == null)
+                        {
+                            Issue issue = add(true, pg, e, string.Format(L.T("Symbol '{0}' is not in the library."), s.Symbol));
+                            issue.Fixes.Add(Fix(L.T("Delete this part"), delegate { page.Entities.Remove(ent); page.Modified = true; }, false));
+                        }
+                        if (s.Component != "" && lib.FindComponent(s.Component) == null)
+                        {
+                            SymbolEntity sym = s;
+                            Issue issue = add(false, pg, e, string.Format(L.T("Component '{0}' ({1}) is not in the component database."), s.Component, s.Tag));
+                            issue.Fixes.Add(Fix(string.Format(L.T("Add '{0}' to the component database"), s.Component), delegate
+                            {
+                                if (lib.FindComponent(sym.Component) != null) return;
+                                lib.Components.Add(new Component { PartNo = sym.Component, Symbol = sym.Symbol, Category = sym.Def != null ? sym.Def.Category.Split('/').Last() : "" });
+                                lib.SaveComponents();
+                            }, true));
+                            issue.Fixes.Add(Fix(L.T("Remove the component from this part"), delegate { sym.Component = ""; page.Modified = true; }, false));
+                        }
+                        symbols.Add(new Item { Page = pg, Symbol = s, Expr = OptionExpr.And(pg.Opt, s.Opt) });
+                    }
+                    TextEntity t = e as TextEntity;
+                    if (t != null && t.Key != "" && App.FindTranslationIn(prj, lib, t.Key) == null)
+                    {
+                        TextEntity text = t;
+                        Issue issue = add(false, pg, e, string.Format(L.T("Translation key '{0}' does not exist."), t.Key));
+                        issue.Fixes.Add(Fix(string.Format(L.T("Add '{0}' to this project's translations"), t.Key), delegate
+                        {
+                            if (!prj.Translations.ContainsKey(text.Key)) { prj.Translations[text.Key] = new LocText(text.Text); prj.TranslationsModified = true; }
+                        }, true));
+                        issue.Fixes.Add(Fix(string.Format(L.T("Add '{0}' to the shared translations"), t.Key), delegate
+                        {
+                            if (!lib.Translations.ContainsKey(text.Key)) { lib.Translations[text.Key] = new LocText(text.Text); lib.SaveTranslations(); }
+                        }, false));
+                        issue.Fixes.Add(Fix(L.T("Remove the key from this text (keep the text)"), delegate { text.Key = ""; page.Modified = true; }, false));
+                    }
+                    WireEntity w = e as WireEntity;
+                    if (w != null)
+                    {
+                        WireEntity wire = w;
+                        if (w.Points.Count < 2)
+                        {
+                            Issue issue = add(true, pg, e, L.T("Wire has fewer than two points."));
+                            issue.Fixes.Add(Fix(L.T("Delete the wire"), delegate { page.Entities.Remove(ent); page.Modified = true; }, true));
+                        }
+                        for (int i = 0; i + 1 < w.Points.Count; i++)
+                            if (Math.Abs(w.Points[i].X - w.Points[i + 1].X) > 0.01f && Math.Abs(w.Points[i].Y - w.Points[i + 1].Y) > 0.01f)
+                            {
+                                Issue issue = add(false, pg, e, L.T("Wire has a diagonal segment."));
+                                issue.Fixes.Add(Fix(L.T("Straighten it (add corner points)"), delegate
+                                {
+                                    List<System.Drawing.PointF> pts = new List<System.Drawing.PointF>();
+                                    for (int k = 0; k < wire.Points.Count; k++)
+                                    {
+                                        if (k > 0)
+                                        {
+                                            System.Drawing.PointF a = wire.Points[k - 1], b = wire.Points[k];
+                                            if (Math.Abs(a.X - b.X) > 0.01f && Math.Abs(a.Y - b.Y) > 0.01f) pts.Add(new System.Drawing.PointF(b.X, a.Y));
+                                        }
+                                        pts.Add(wire.Points[k]);
+                                    }
+                                    wire.Points.Clear();
+                                    wire.Points.AddRange(WireStretch.Normalize(pts));
+                                    page.Modified = true;
+                                }, true));
+                                break;
+                            }
+                    }
+                }
+
+                // wires that run straight through a symbol instead of ending on its pins
+                List<WireEntity> pageWires = pg.Entities.OfType<WireEntity>().Where(x => x.Points.Count >= 2).ToList();
+                foreach (SymbolEntity sym in pg.Entities.OfType<SymbolEntity>())
+                {
+                    List<System.Drawing.PointF> pins = sym.PinPositions();
+                    if (pins.Count < 2) continue;
+                    System.Drawing.RectangleF body = sym.Bounds();
+                    foreach (WireEntity wire in pageWires)
+                    {
+                        if (!prj.Consistent(OptionExpr.Parse(OptionExpr.And(wire.Opt, sym.Opt)))) continue;
+                        List<float> hits = new List<float>();
+                        foreach (System.Drawing.PointF pin in pins)
+                        {
+                            float d;
+                            float at = WireTools.Param(wire.Points, pin, out d);
+                            if (d < 0.05f) hits.Add(at);
+                        }
+                        hits.Sort();
+                        bool through = false;
+                        for (int i = 0; i + 1 < hits.Count && !through; i++)
+                            if (hits[i + 1] - hits[i] > 0.01f && body.Contains(WireTools.PointAt(wire.Points, (hits[i] + hits[i + 1]) / 2))) through = true;
+                        if (!through) continue;
+                        SymbolEntity target = sym;
+                        Issue issue = add(false, pg, wire, string.Format(L.T("A wire runs straight through {0} instead of ending on its pins."), sym.Tag != "" ? sym.Tag : sym.Symbol));
+                        issue.Fixes.Add(Fix(L.T("Cut the wire at the pins"), delegate
+                        {
+                            WireTools.BreakUnderSymbol(page, target, x => prj.Consistent(OptionExpr.Parse(OptionExpr.And(x.Opt, target.Opt))));
+                            page.Modified = true;
+                        }, true));
+                    }
+                }
+
+                // potentials (wires connected to each other) without any wire number; wires marked "no number needed" do not count
+                int unnumbered = WireTools.Nets(pageWires, (x, y) => prj.Consistent(OptionExpr.Parse(OptionExpr.And(x.Opt, y.Opt))))
+                    .Count(net => net.All(x => string.IsNullOrEmpty(x.Label)) && net.Any(x => !x.NoNumber));
+                if (unnumbered > 0)
+                {
+                    Issue issue = add(false, pg, null, string.Format(L.T("{0} potential(s) have no wire number."), unnumbered));
+                    issue.Fixes.Add(new IssueFix { Text = L.T("Open wire numbering..."), Command = "wire-numbers" });
+                }
+            }
+
+            // ----- designations that must be unique, unless the options make sure the two never exist together
+            HashSet<string> allTags = new HashSet<string>(symbols.Select(x => x.Symbol.Tag ?? ""), StringComparer.OrdinalIgnoreCase);
+            foreach (IGrouping<string, Item> g in symbols.Where(x => !string.IsNullOrEmpty(x.Symbol.Tag)).GroupBy(x => x.Symbol.Tag, StringComparer.OrdinalIgnoreCase))
+            {
+                List<Item> list = g.ToList();
+                for (int i = 0; i < list.Count; i++)
+                    for (int j = i + 1; j < list.Count; j++)
+                    {
+                        Item a = list[i], b = list[j];
+                        if (!prj.Consistent(OptionExpr.Parse(OptionExpr.And(a.Expr, b.Expr)))) continue;    // never together
+                        SymbolDef da = a.Symbol.Def, db = b.Symbol.Def;
+                        string where = a.Page.Id == b.Page.Id ? "" : " (" + L.T("also on page") + " " + a.Page.Id + ")";
+                        if (da != null && db != null && da.Unique && db.Unique)
+                        {
+                            Issue issue = add(true, b.Page, b.Symbol, string.Format(L.T("Connection number '{0}' is used more than once in the same option combination."), g.Key) + where);
+                            string next = WireTools.NextLabel(b.Symbol.Tag, allTags.Contains);
+                            if (next != "")
+                            {
+                                Item item = b;
+                                issue.Fixes.Add(Fix(string.Format(L.T("Change it to the next free number '{0}'"), next), delegate
+                                {
+                                    allTags.Add(next);
+                                    item.Symbol.Tag = next;
+                                    item.Page.Modified = true;
+                                }, false));
+                            }
+                        }
+                        else if (a.Symbol.Component != "" && b.Symbol.Component != "" &&
+                                 !string.Equals(a.Symbol.Component, b.Symbol.Component, StringComparison.OrdinalIgnoreCase))
+                        {
+                            Issue issue = add(true, b.Page, b.Symbol, string.Format(L.T("Device '{0}' has two different components ({1} / {2}) in the same option combination."),
+                                g.Key, a.Symbol.Component, b.Symbol.Component) + where);
+                            Item x = a, y = b;
+                            issue.Fixes.Add(Fix(string.Format(L.T("Use '{0}' for both"), a.Symbol.Component), delegate { y.Symbol.Component = x.Symbol.Component; y.Page.Modified = true; }, false));
+                            issue.Fixes.Add(Fix(string.Format(L.T("Use '{0}' for both"), b.Symbol.Component), delegate { x.Symbol.Component = y.Symbol.Component; x.Page.Modified = true; }, false));
+                        }
+                    }
+            }
+
+            // ----- connections that exist in the complete drawing but are lost in some option combination
+            List<HashSet<string>> combos = prj.Combinations(MaxCombinations);
+            if (combos == null)
+            {
+                add(false, null, null, string.Format(L.T("More than {0} option combinations: only the current combination is checked for lost connections."), MaxCombinations));
+                combos = new List<HashSet<string>> { new HashSet<string>(prj.ActiveOptions) };
+            }
+            // key = page | entity | text; value = the combinations in which it happens (reported as one line)
+            Dictionary<string, List<string>> lost = new Dictionary<string, List<string>>();
+            Dictionary<string, KeyValuePair<Page, Entity>> lostWhere = new Dictionary<string, KeyValuePair<Page, Entity>>();
+            Dictionary<string, string> lostCondition = new Dictionary<string, string>();       // option of the part(s) the connection depends on
+            Action<Page, Entity, string, string, string> addLost = delegate(Page pg, Entity e, string text, string combination, string condition)
+            {
+                string key = pg.Id + "|" + e.Id + "|" + text;
+                List<string> names;
+                if (!lost.TryGetValue(key, out names))
+                {
+                    lost[key] = names = new List<string>();
+                    lostWhere[key] = new KeyValuePair<Page, Entity>(pg, e);
+                    lostCondition[key] = condition;
+                }
+                if (!names.Contains(combination)) names.Add(combination);
+            };
+            foreach (Page pg in prj.Pages)
+            {
+                if (pg.LoadError != null) continue;
+                List<WireEntity> allWires = pg.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2).ToList();
+                List<SymbolEntity> allSyms = pg.Entities.OfType<SymbolEntity>().ToList();
+                if (!pg.Entities.Any(e => e.Opt != "")) continue;      // nothing optional on this page
+                foreach (HashSet<string> combo in combos)
+                {
+                    if (!OptionExpr.Eval(pg.Opt, combo)) continue;
+                    List<WireEntity> wires = allWires.Where(w => OptionExpr.Eval(w.Opt, combo)).ToList();
+                    List<SymbolEntity> syms = allSyms.Where(s => OptionExpr.Eval(s.Opt, combo)).ToList();
+                    string name = combo.Count == 0 ? L.T("no option") : string.Join("+", combo.OrderBy(x => x));
+                    foreach (WireEntity w in wires)
+                        foreach (System.Drawing.PointF end in new[] { w.Points[0], w.Points[w.Points.Count - 1] })
+                            if (Connected(end, w, allWires, allSyms) && !Connected(end, w, wires, syms))
+                                addLost(pg, w, string.Format(L.T("Wire end at ({0}, {1}) loses its connection with:"), Json.Num(end.X), Json.Num(end.Y)), name,
+                                    CommonCondition(Targets(end, w, allWires, allSyms)));
+                    foreach (SymbolEntity s in syms)
+                        foreach (System.Drawing.PointF pin in s.PinPositions())
+                            if (WireEndAt(pin, allWires) && !WireEndAt(pin, wires))
+                                addLost(pg, s, string.Format(L.T("A pin of {0} at ({1}, {2}) loses its wire with:"),
+                                    s.Tag == "" ? s.Symbol : s.Tag, Json.Num(pin.X), Json.Num(pin.Y)), name,
+                                    CommonCondition(allWires.Where(x => Geo.Dist(x.Points[0], pin) < 0.05f || Geo.Dist(x.Points[x.Points.Count - 1], pin) < 0.05f).Cast<Entity>().ToList()));
+                }
+            }
+            foreach (KeyValuePair<string, List<string>> kv in lost)
+            {
+                string text = kv.Key.Substring(kv.Key.IndexOf('|', kv.Key.IndexOf('|') + 1) + 1);
+                string names = string.Join(", ", kv.Value.Take(3)) + (kv.Value.Count > 3 ? " (+" + (kv.Value.Count - 3) + ")" : "");
+                Page page = lostWhere[kv.Key].Key;
+                Entity ent = lostWhere[kv.Key].Value;
+                Issue issue = add(false, page, ent, text + " " + names);
+                string condition = lostCondition[kv.Key];
+                if (condition != null)
+                {
+                    string combined = Merge(ent.Opt, condition);
+                    if (combined != ent.Opt && prj.Consistent(OptionExpr.Parse(OptionExpr.And(page.Opt, combined))))
+                        issue.Fixes.Add(Fix(string.Format(ent is WireEntity
+                                ? L.T("Show this wire only when the part it connects to exists (option: {0})")
+                                : L.T("Show this part only when its wire exists (option: {0})"), combined),
+                            delegate { ent.Opt = combined; page.Modified = true; }, false));
+                }
+            }
+            CheckCables(prj, add);
+            return issues.OrderByDescending(i => i.Error).ToList();
+        }
+
+        /// <summary>Cables: every cable of a wire is defined, every wire in a cable has a core, a core is used for one connection only,
+        /// and a cable does not use more cores than it has.</summary>
+        private static void CheckCables(Project prj, Func<bool, Page, Entity, string, Issue> add)
+        {
+            Dictionary<string, List<string>> coreUse = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> undefined = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (Page pg in prj.Pages)
+            {
+                if (pg.LoadError != null || pg.Generated != "") continue;
+                List<WireEntity> wires = pg.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2).ToList();
+                if (!wires.Any(w => w.Cable != "")) continue;
+                List<List<WireEntity>> nets = WireTools.Nets(wires);
+                for (int n = 0; n < nets.Count; n++)
+                    foreach (WireEntity w in nets[n].Where(x => x.Cable != ""))
+                    {
+                        string tag = w.Cable;
+                        if (!prj.Cables.Any(c => string.Equals(c.Tag, tag, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            Issue issue = add(false, pg, w, string.Format(L.T("Cable {0} is not defined (Tools > Cables)."), tag));
+                            if (undefined.Add(tag))
+                                issue.Fixes.Add(Fix(string.Format(L.T("Define cable {0}"), tag), delegate
+                                {
+                                    if (!prj.Cables.Any(c => string.Equals(c.Tag, tag, StringComparison.OrdinalIgnoreCase))) { prj.Cables.Add(new CableDef { Tag = tag }); prj.Modified = true; }
+                                }, true));
+                        }
+                        if (w.Core == "") { add(false, pg, w, string.Format(L.T("A wire in cable {0} has no core (property Core)."), tag)); continue; }
+                        string key = tag + "\u0001" + w.Core, place = pg.Id + "#" + n;
+                        List<string> list;
+                        if (!coreUse.TryGetValue(key, out list)) coreUse[key] = list = new List<string>();
+                        if (!list.Contains(place)) list.Add(place);
+                        if (list.Count == 2)
+                            add(false, pg, w, string.Format(L.T("Core {1} of cable {0} is used for two different connections (pages {2})."), tag, w.Core,
+                                string.Join(", ", list.Select(x => x.Substring(0, x.IndexOf('#'))).Distinct())));
+                    }
+            }
+            foreach (CableDef c in prj.Cables)
+            {
+                if (c.Cores <= 0) continue;
+                int used = Reports.CoresUsed(prj, c.Tag);
+                if (used > c.Cores) add(false, null, null, string.Format(L.T("Cable {0} has {1} cores but {2} are used."), c.Tag, c.Cores, used));
+            }
+        }
+
+        /// <summary>Parts a wire end is connected to in the complete drawing.</summary>
+        private static List<Entity> Targets(System.Drawing.PointF end, WireEntity self, List<WireEntity> wires, List<SymbolEntity> syms)
+        {
+            List<Entity> list = new List<Entity>();
+            foreach (SymbolEntity s in syms)
+                if (s.PinPositions().Any(p => Geo.Dist(p, end) < 0.05f)) list.Add(s);
+            foreach (WireEntity w in wires)
+                if (w != self && w.Hit(end, 0.05f)) list.Add(w);
+            return list;
+        }
+
+        /// <summary>The option expression all these parts share, or null when they differ or have none.</summary>
+        private static string CommonCondition(List<Entity> parts)
+        {
+            if (parts.Count == 0) return null;
+            string first = parts[0].Opt ?? "";
+            if (first == "" || parts.Any(p => !string.Equals(p.Opt ?? "", first, StringComparison.OrdinalIgnoreCase))) return null;
+            return first;
+        }
+
+        /// <summary>Both expressions together, without repeating a term.</summary>
+        private static string Merge(string a, string b)
+        {
+            List<OptTerm> terms = OptionExpr.Parse(a);
+            foreach (OptTerm t in OptionExpr.Parse(b))
+                if (!terms.Any(x => string.Equals(x.Id, t.Id, StringComparison.OrdinalIgnoreCase) && x.Neg == t.Neg)) terms.Add(t);
+            return OptionExpr.Format(terms);
+        }
+
+        private static void CheckExpr(Project prj, string expr, Page pg, Entity e, Func<bool, Page, Entity, string, Issue> add)
+        {
+            foreach (OptTerm t in OptionExpr.Parse(expr))
+                if (prj.FindOption(t.Id) == null)
+                {
+                    string id = t.Id;
+                    Issue issue = add(true, pg, e, string.Format(L.T("Option '{0}' is used but not defined in the project."), t.Id));
+                    issue.Fixes.Add(Fix(string.Format(L.T("Add option '{0}' to the project"), id), delegate
+                    {
+                        if (prj.FindOption(id) != null) return;
+                        prj.Options.Add(new OptionDef { Id = id, Color = Palette[prj.Options.Count % Palette.Length], Frame = FrameStyle.Dashed });
+                        prj.Modified = true;
+                    }, true));
+                    if (e != null)
+                        issue.Fixes.Add(Fix(string.Format(L.T("Remove '{0}' from this part"), id), delegate { e.Opt = OptionExpr.With(e.Opt, id, null); pg.Modified = true; }, false));
+                    else
+                        issue.Fixes.Add(Fix(string.Format(L.T("Remove '{0}' from this page"), id), delegate { pg.Opt = OptionExpr.With(pg.Opt, id, null); pg.Modified = true; prj.Modified = true; }, false));
+                }
+        }
+
+        private static bool WireEndAt(System.Drawing.PointF p, List<WireEntity> wires)
+        {
+            foreach (WireEntity w in wires)
+                if (Geo.Dist(w.Points[0], p) < 0.05f || Geo.Dist(w.Points[w.Points.Count - 1], p) < 0.05f) return true;
+            return false;
+        }
+
+        private static bool Connected(System.Drawing.PointF end, WireEntity self, List<WireEntity> wires, List<SymbolEntity> syms)
+        {
+            foreach (SymbolEntity s in syms)
+                foreach (System.Drawing.PointF pin in s.PinPositions())
+                    if (Geo.Dist(pin, end) < 0.05f) return true;
+            foreach (WireEntity w in wires)
+                if (w != self && w.Hit(end, 0.05f)) return true;
+            return false;
+        }
+    }
+}

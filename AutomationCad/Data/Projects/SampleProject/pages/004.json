@@ -1,0 +1,43 @@
+{
+  "id": "004",
+  "title": {"en": "Pneumatic diagram", "tr": "Pnömatik şema"},
+  "type": "pneumatic",
+  "entities": [
+    {"type": "text", "id": "e1", "x": 30, "y": 30, "text": "Clamp cylinder", "key": "CLAMP_CYLINDER", "size": 4, "bold": true},
+    {"type": "symbol", "id": "e2", "symbol": "air_source", "x": 60, "y": 230},
+    {"type": "text", "id": "e3", "x": 45, "y": 240, "text": "Air supply 6 bar", "key": "AIR_SUPPLY", "size": 2.5},
+    {"type": "symbol", "id": "e4", "symbol": "frl_unit", "x": 100, "y": 200, "tag": "-AZ1", "component": "FRL-G1/4"},
+    {
+      "type": "symbol",
+      "id": "e5",
+      "symbol": "valve_5_2_sol_spring",
+      "x": 180,
+      "y": 150,
+      "tag": "-QM1",
+      "component": "VALVE-5/2-G1/8-24V",
+      "description": "-Y1 / 003"
+    },
+    {"type": "symbol", "id": "e6", "symbol": "silencer", "x": 185, "y": 175, "component": "SIL-G1/8"},
+    {"type": "symbol", "id": "e7", "symbol": "silencer", "x": 195, "y": 175, "component": "SIL-G1/8"},
+    {"type": "symbol", "id": "e8", "symbol": "flow_control", "x": 175, "y": 100, "tag": "-RZ1", "component": "FLOW-G1/8-6"},
+    {"type": "symbol", "id": "e9", "symbol": "flow_control", "x": 205, "y": 100, "tag": "-RZ2", "component": "FLOW-G1/8-6"},
+    {
+      "type": "symbol",
+      "id": "e10",
+      "symbol": "cylinder_double",
+      "x": 190,
+      "y": 60,
+      "tag": "-MM1",
+      "component": "CYL-D25-S100",
+      "description": "D25 x 100"
+    },
+    {"type": "wire", "id": "e11", "points": [[60, 225], [60, 200], [85, 200]]},
+    {"type": "wire", "id": "e12", "points": [[115, 200], [190, 200], [190, 165]]},
+    {"type": "wire", "id": "e13", "points": [[185, 165], [185, 170]]},
+    {"type": "wire", "id": "e14", "points": [[195, 165], [195, 170]]},
+    {"type": "wire", "id": "e15", "points": [[185, 135], [185, 125], [175, 125], [175, 110]]},
+    {"type": "wire", "id": "e16", "points": [[195, 135], [195, 125], [205, 125], [205, 110]]},
+    {"type": "wire", "id": "e17", "points": [[175, 90], [175, 70]]},
+    {"type": "wire", "id": "e18", "points": [[205, 90], [205, 70]]}
+  ]
+}

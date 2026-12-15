@@ -1,0 +1,168 @@
+﻿# AutomationCad Manual
+
+AutomationCad draws the electrical and pneumatic diagrams of machines. Everything is stored as simple text files (JSON), so an AI assistant can read them, create a whole project, or change one for you. You can draw by hand, let the AI draw, or mix both.
+
+## 1. The screen
+
+- **Menu row** (top): the menus, and at the right end the **command search** (`Ctrl+Q`: type a few letters of any menu command and press Enter), the shown **option combination**, the **drawing language** (globe), the **dark theme** switch (moon) and the **settings** (gear).
+- **Icon row** (under the menus): the commands as icons. Resting the mouse on a button shows its name, its shortcut key and one line of help. The tag button at the right end (or a right-click on the row) shows the names under the icons.
+- **Toolbox** (left): the symbol library with a search box. Double-click a symbol or drag it onto the page. **Favorites** (right-click a symbol > Add to favorites) and **Recent** (the last 12 symbols placed) are at the bottom.
+- **Page tabs** (over the drawing): the pages you visited last. Click a tab to go back to that page; the × removes the tab (the page itself stays); **+** lists all pages.
+- **Properties** (right): the selected part with a small picture, its tag and its place (page, column, row), and under it its fields (tag, component, text, option ...). With nothing selected it shows the page.
+- **Projects** (right, second tab): the open projects. Under each project there is its **Options** line and then its pages. Click a page to show it. The highlighted project is the active one: menus, options, translations and checks work on it.
+- **Options** (right, third tab): the machine variants of the active project. Its header names the project.
+- **Translations** and **Verification** (under the drawing): the texts of the drawings in all languages, and the result of **Verify Project** (F8) with the number of problems on its tab.
+- **Status bar** (bottom): the mouse position, the **Snap** and **Grid** switches, the number of selected parts, a hint for the current tool, the shown options, the drawing language and the zoom (− / + or the slider).
+
+Every panel tab can be dragged to another side or under the drawing. The arrow at the edge of a panel folds it away. The button with the two arrows on the panel under the drawing decides who gets the lower corners: that panel (full window width, good for the wide translations table) or the side panels.
+
+**View > Dark Theme** (or the moon in the menu row) switches to dark colours. On the screen the sheet is then dark paper with light lines; printing, PDF and DXF always use the normal white paper.
+
+Actions that change nothing visible (copy, save, paste a page) are confirmed by a short message at the bottom of the drawing.
+
+## 2. A complete project by hand
+
+1. **File > New Project...**: give the name, the folder and the languages.
+2. **Page > Add Page...**: give the title and the type (electrical, pneumatic, other). Repeat for every page, or add pages as you go.
+3. **Place symbols**: find the symbol in the Toolbox (type in the search box), then drag it onto the page, or double-click it and click on the page for each copy. `R` rotates, `M` mirrors, `Esc` ends placing. The device tag (`-K1`, `-Q2` ...) is counted up by itself; change it in Properties.
+4. **Draw wires**: choose the Wire tool and click from pin to pin. Each click makes a corner; a click on a pin ends the wire, a double-click or `Enter` ends it anywhere (for example on another wire). Red rings show wire ends that are connected to nothing.
+5. **Components**: select a symbol and choose its part number in Properties (field Component). Parts are kept in **Library > Component Database...**. Set the component on one symbol per device.
+6. **Texts**: Text tool, click, type. For texts that must be translated, drag a key from the Translations panel onto the page instead (see chapter 5).
+7. **Wire numbers**: **Tools > Wire Numbers...** lists all potentials without a number and proposes numbers. Tick the ones you want and press Apply.
+8. **Check**: **Tools > Verify Project** (`F8`) lists problems (open wire ends, double tags, missing translations ...) with buttons that correct them.
+9. **Print**: **File > Print Preview...** shows the pages as they will be printed (it needs no printer); **Print...** prints them. To get a PDF, choose the printer "Microsoft Print to PDF". **File > Export Bill of Materials (CSV)...** writes the parts list.
+10. **Save** with `Ctrl+S`. Every save also keeps a version (chapter 9).
+
+## 3. Drawing and editing
+
+| Action | How |
+|---|---|
+| Select | click a part; drag a box around several; `Ctrl+A` all |
+| Move | drag the selection or use the arrow keys; connected wires follow |
+| Move one part of a wire | drag that segment; its ends stay on their pins |
+| Change a wire corner | select the wire and drag the blue point (`Ctrl` = free movement) |
+| Rotate / mirror | `R`, `Shift+R`, `M`, `Shift+M` |
+| Copy / paste | `Ctrl+C`, `Ctrl+X`, `Ctrl+V` |
+| Delete | `Del` |
+| Undo / redo | `Ctrl+Z`, `Ctrl+Y` |
+| Cut away a piece of a wire or line | Trim tool (`T`): the piece is shown in red, click removes it |
+| Zoom | mouse wheel; `F` fits the page; right or middle button drags the view |
+
+- A symbol dropped on a wire cuts the wire at its pins. If the wire had a number, the program asks the numbers of the pieces.
+- Wires drawn end to end become one wire. Wires that only cross are not connected; a dot marks a connection.
+- **Own symbols**: draw the symbol with lines, select everything and use **Edit > Create Symbol from Selection...**. Click on the preview to set the connection points. To change a symbol: select it, **Explode Symbol**, edit, create it again with the same id.
+
+## 4. Pages
+
+- **Copy Page / Paste Page** (or `Ctrl+C` / `Ctrl+V` in the project list) make a copy with the next page number. You can paste into another open project; the options and texts the page uses come along.
+- **Move Up / Down** and **Renumber Pages** change the order and the numbers.
+- **Duplicate Page for an Option** (only when the project has options) makes a variant of a page with the same number and a letter (005B).
+- Several projects can be open at once; click a project line to make it the active one.
+
+## 5. Texts and translations
+
+A text on a drawing can have a **key**. Then the drawing shows the text of the current drawing language (the globe in the menu row), and you translate each text only once.
+
+- **Shared** keys are stored in the library and used by all projects. **This project** keys belong to one project only.
+- Put a text on the page: drag the key from the Translations panel onto the page, or select it and press **Place on the page**.
+- Turn an existing text into a key: right-click the text on the page.
+- Select a key to see where it is used; click a use to open that page.
+- Filters: Missing translations, Not used in this project, Same text as another key. **Add language** adds a column.
+- Changes are kept until you press **Save** in the panel.
+
+## 6. Options (machine variants)
+
+One project holds all variants of a machine. An option is something a machine can have or not have (a cooling unit, single-phase supply).
+
+1. Click the **Options** line under the project (or the Options tab) and add an option with the plus button.
+2. Select the option and press the pencil (**Edit**). Now everything you draw belongs to the option, and Delete only switches a common part off for this option. Press the pencil again when done.
+3. Or: select parts on the page, right-click, and assign them to an option.
+4. The tick in the list decides what is shown and printed. Options with the same group exclude each other.
+5. **Verify Project** checks every allowed combination. **Options > Export Shown Combination as Project...** writes one variant as a plain project.
+
+## 7. Tools
+
+- **Verify Project** (`F8`): the list stays open while you work. Double-click a line to go to the part. Each problem has correction buttons; "Apply all safe fixes" applies the harmless ones. `Ctrl+Z` undoes a correction on a page.
+- **Wire Numbers**: numbers continue the project or use page.counter (3.1, 3.2). Short wires can be marked "no number needed".
+- These tool windows float over the drawing. The buttons at their top right dock them to the left, under the drawing or to the right.
+- **Find and Replace** (`Ctrl+F`, Edit menu): finds a text, tag, description, part number or wire number on all pages (or only on this page). Selecting a line shows the part. **Replace** changes the selected lines or all of them; `Ctrl+Z` undoes it page by page. A translated text is changed in the project's translations.
+- **Devices** (`Ctrl+D`, Tools menu): every device with its description, part number, manufacturer and places (page.column). Change a tag, description or part number right in the table: a new tag goes to all parts of the device (coil and contacts). Right-click a line to go to one of its parts.
+- **Renumber Devices** (Tools menu or the Devices window): new tags in drawing order, either one counter per letter (-K1, -K2 ...) or page + counter (-K3.1, -K3.2 ...). Choose the letters; terminals and reference arrows are left alone. The window shows every change before it is made.
+- **Select the Whole Potential** (`Ctrl+Shift+P`, or right-click a wire): selects all wires connected to it and tells its number, the device pins it connects and the other pages where the same potential continues (same wire number or reference arrow). The right-click menu jumps to those pages.
+- **Circuit macros**: select a finished circuit (for example a motor starter or a valve output) and use **Edit > Save Selection as Macro...**. **Tools > Insert Macro...** (`Ctrl+M`) shows all macros with a picture and puts the chosen one at the mouse position; every device gets a new tag, and parts of one device (coil and contact) keep one tag. Macros are files in the `macros` folder of the library, so they are available in every project. Two examples come with the program.
+- **PLC inputs / outputs from a list** (Tools menu): paste the I/O list from Excel (address, description, tag) or load a CSV file. The program draws one page per 8 (or 16) addresses: supply rails with reference arrows, the sensor or button (inputs) or the valve coil, lamp or contactor (outputs), a terminal of the field strip, the PLC point with its address and the function text under each column. Mitsubishi addresses count in octal (X7, X10). The tag letter chooses the symbol (-B sensor, -S button, -Y valve coil, -H lamp); a symbol column overrides it.
+- **Cables**: select wires, right-click, **Put Wires in a Cable...**: give the cable tag (-W1) and the cores (1 = 1, 2, 3 ... from left to right, or a list such as BN,BU,BK). Each wire shows a cable mark (-W1:BN). **Tools > Cables...** keeps type, part number, number of cores and length of each cable. **Generate Lists** adds a cable list with every core and the devices it connects; **Verify Project** reports undefined cables, missing cores, a core used twice and more cores than the cable has.
+- **DXF for AutoCAD**: **File > Export Page as DXF** or **Export All Pages as DXF** writes the drawing with frame and title block. Symbols become blocks with their tag and description as attributes; Turkish letters are kept.
+
+## 8. Cross-references and lists
+
+- **Cross-references**: symbols with the same tag are parts of one device (a contactor coil and its contacts). Under each of them the program shows in blue where the others are, as page.column (`→ 003.2  005.4`). Right-click a symbol and use **Go to the other parts** to jump there. **View > Show Cross-references** switches them off.
+- **Reference arrows**: when a potential continues on another page, end the wire on the symbol *Reference: continues on another page* and start it on the next page with *Reference: comes from another page* (Toolbox, group References). Give both the same tag in Properties, for example `24V`. Each arrow then shows the page of its partner.
+- **Lists**: **Tools > Generate Lists...** writes list pages from the drawings: contents (page 000), parts list, device list, terminal list, wire list and cable list. They are normal pages: they are shown, printed and saved like drawings. After changing the drawings press **Tools > Update Lists** (`F9`). Do not edit list pages by hand; the next update replaces them.
+- **Import components**: **Library > Import Components (JSON / CSV)...** adds parts from a file. A table needs a header line with `partNo` and any of `manufacturer`, `group`, `tr`, `en`, `specs`, `stockNo`. Existing parts are kept; only their empty fields are filled.
+- **Projects from Caddy++**: converted projects keep the symbols of the old drawings in their own `symbols` folder; they appear in the Toolbox under *Caddy*. Open them with **File > Open Project...** (choose `project.json`). Their part numbers are in the components list after **Library > Import Components** with `Import/Caddy-components.json`. Wires that end on a drawn box without a connection point are reported as open ends by **Verify Project**; they were drawn like that in Caddy++.
+
+## 9. Versions
+
+Every save stores a version. **File > Version History...** shows them: compare two versions or a version with the current drawing (changes in colour), restore a version or a single page, or open a version as a separate project.
+
+## 10. Working with AI
+
+The program does not talk to an AI by itself. It writes a **prompt** (a text with everything the AI needs) that you paste into any AI chat (Claude, ChatGPT ...), and it reads the AI's answer back. Nothing is sent anywhere without you.
+
+### 10.1 A complete project without drawing
+
+1. **AI > New AI Request...** and choose **Create a new project**.
+2. Describe the machine in your own words, in any language: the supply, the motors, valves, sensors, the PLC, what each thing does, how many pages you expect. The more exact, the better.
+3. Add **Related documents** (I/O list, specification, parts list as text or CSV files). Text files are put into the prompt; for other files (PDF, pictures) the window tells you to attach them to the chat yourself.
+4. Add one or two of your own finished projects under **Sample projects**. The AI copies your style from them: page layout, tag names, wire numbers, texts.
+5. Press **Create prompt**, then **Copy to clipboard**. Paste it into the AI chat and send it.
+6. Copy the complete answer of the AI. **AI > Import AI Response...**, choose a new empty folder, **Paste**, **Check**, then **Write files**.
+7. The project opens. Run **Verify Project** (`F8`) and look through the pages. Small things are quicker to correct by hand; for bigger things make a new request (10.2).
+
+### 10.2 Changing a project with AI
+
+1. Open the project. **AI > New AI Request...** and choose **Change / extend the open project**.
+2. Describe the change ("add a second conveyor motor with contactor and overload on page 002", "translate all texts to German", "add the option HEATING ...").
+3. Create the prompt, paste it into the chat, import the answer into the same project folder.
+4. The program stores a version before and after the import and offers to compare them, so you see exactly what the AI changed. Existing files are also copied to a `_backup` folder.
+
+### 10.3 Good results
+
+- Say what must not change ("do not touch page 001").
+- Ask the AI to list its assumptions; the prompt already does. Read them.
+- If the answer is cut off, write "continue" in the chat and paste all parts together into the import window.
+- If the import reports errors, copy the error lines back into the chat and ask the AI to correct those files.
+- Large projects: keep "Open project (all pages)" ticked so the AI sees everything; untick "Full symbol files" to make the prompt shorter.
+
+### 10.4 Asking an AI how to use the program
+
+**Help > Ask an AI how to do it...** makes a prompt that contains this manual and a short summary of your open project. Type what you want to do (or leave it empty), copy the prompt and paste it into an AI chat. The AI then answers as a guide for AutomationCad: it names the menus and buttons step by step, in your language, and you can keep asking in the same chat.
+
+## 11. Keys
+
+| Key | Action |
+|---|---|
+| `Ctrl+N`, `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S` | new, open, save, save all |
+| `Ctrl+P` | print |
+| `Ctrl+R`, `Ctrl+I` | AI request, import AI response |
+| `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Del` | copy, cut, paste, delete the selected parts; in the project list they copy, paste and delete pages |
+| `Ctrl+Z`, `Ctrl+Y` (or `Ctrl+Shift+Z`), `Ctrl+A` | undo, redo, select all |
+| `F2` | properties of the page or project selected in the project list |
+| `F1` | this manual |
+| `F5` | reload the project from the disk |
+| `F8` | verify the project |
+| `F9` | update the generated lists |
+| `Ctrl+F` | find and replace |
+| `Ctrl+D` | devices |
+| `Ctrl+M` | insert a circuit macro |
+| `Ctrl+Shift+P` | select the whole potential of the selected wire |
+| `R`, `Shift+R`, `M`, `Shift+M` | rotate, mirror, flip |
+| `T` | trim |
+| `F` | zoom to fit |
+| `Esc` | end the current tool; `Enter` ends a wire or line |
+| arrow keys | move the selection one grid step |
+
+## 12. Files
+
+A project is a folder: `project.json`, `translations.json`, `pages/001.json` ... The library (symbols, component database, shared translations) is a separate folder shared by all projects (**Library > Open Library Folder**). **Help > File Format Description** explains every field; it is the same text the AI gets. You may edit the files in a text editor; `F5` reloads them.

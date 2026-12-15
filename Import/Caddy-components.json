@@ -1,0 +1,2362 @@
+{
+ "components": [
+  {
+   "partNo": "0539008",
+   "manufacturer": "",
+   "category": "",
+   "description": {
+    "tr": "380/220V - 3 Phase-5kVA Oto Transformator"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "EN 61010",
+   "manufacturer": "",
+   "category": "",
+   "description": {
+    "tr": "LWH200Lineer Posizyon Sensörü"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "FFR-CS-050-14A-RF1",
+   "manufacturer": "",
+   "category": "",
+   "description": {
+    "tr": "14A Monefaze Filtre"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "LWH200",
+   "manufacturer": "",
+   "category": "",
+   "description": {
+    "tr": "Linear Position Sensor"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "MAG-Y-1/2",
+   "manufacturer": "",
+   "category": "",
+   "description": {
+    "tr": "1/2 Yaglayici"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "MSI 2H",
+   "manufacturer": "",
+   "category": "",
+   "description": {
+    "tr": "Çift El Emniyet Rölesi"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "VSC-588",
+   "manufacturer": "",
+   "category": "",
+   "description": {
+    "tr": "1/8 Çabuk Egsoz Valfi"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "PN 5811/VAP-DR",
+   "manufacturer": "",
+   "category": "B",
+   "description": {
+    "tr": "1/8 NC - Basınç Switchi (0,2-6 bar)"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "XCKN2110P20",
+   "manufacturer": "SCHNEIDER ELECTRIC",
+   "category": "B",
+   "description": {
+    "tr": "LS 1NO1NC SA CE ISO20"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "SKB 3510",
+   "manufacturer": "Semikron",
+   "category": "D",
+   "description": {
+    "tr": "Kopru Diyot",
+    "en": "Bridge Diod"
+   },
+   "specs": "Stock no 10978",
+   "symbol": ""
+  },
+  {
+   "partNo": "CIMR-J7AZBOP4",
+   "manufacturer": "Omron",
+   "category": "E",
+   "description": {
+    "tr": "0.55 kW Inverter"
+   },
+   "specs": "Stock no 10953",
+   "symbol": ""
+  },
+  {
+   "partNo": "CIMR-VZAB0P4BAA",
+   "manufacturer": "Omron",
+   "category": "E",
+   "description": {
+    "tr": "230VAC 0.55kW Frekans Invertoru"
+   },
+   "specs": "Stock no 35552",
+   "symbol": ""
+  },
+  {
+   "partNo": "FR-D720S-025-EC",
+   "manufacturer": "Mitsubishi",
+   "category": "E",
+   "description": {
+    "tr": "Inverter",
+    "en": "0,4 kW Frequency Inverter"
+   },
+   "specs": "Stock no 35421",
+   "symbol": ""
+  },
+  {
+   "partNo": "FR-D720S-042",
+   "manufacturer": "",
+   "category": "E",
+   "description": {
+    "tr": "0,4kW Invertor"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "G3JV-AB004-CUE",
+   "manufacturer": "Omron",
+   "category": "E",
+   "description": {
+    "tr": "0.4 KW İnverter"
+   },
+   "specs": "Stock no 10953",
+   "symbol": ""
+  },
+  {
+   "partNo": "LMIX 2-000-0,8.0-1-00",
+   "manufacturer": "Elgo",
+   "category": "E",
+   "description": {
+    "tr": "Magnetic Length Measuring System"
+   },
+   "specs": "Stock no 20488",
+   "symbol": ""
+  },
+  {
+   "partNo": "MR-J3-70B",
+   "manufacturer": "Mitsubishi",
+   "category": "E",
+   "description": {
+    "tr": "0,75kW 230VAC/3*230VAC Servo Surucu",
+    "en": "0,75kW 220VAC/3x220VAC Servo Driver"
+   },
+   "specs": "Stock no 27710",
+   "symbol": ""
+  },
+  {
+   "partNo": "MR-JE-70B",
+   "manufacturer": "",
+   "category": "E",
+   "description": {
+    "tr": "220V 750W Servo Sürücü"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "VZAB0P4BAA",
+   "manufacturer": "Omron",
+   "category": "E",
+   "description": {
+    "tr": "Inverter",
+    "en": "220VAC 0.55 kW Frequency Inverter"
+   },
+   "specs": "Stock no 35552",
+   "symbol": ""
+  },
+  {
+   "partNo": "24335",
+   "manufacturer": "Merlin Gerin",
+   "category": "F",
+   "description": {
+    "tr": "6A 2 Kutuplu Otomatik Sigorta"
+   },
+   "specs": "Stock no 39375",
+   "symbol": ""
+  },
+  {
+   "partNo": "24336",
+   "manufacturer": "Merlin Gerin",
+   "category": "F",
+   "description": {
+    "tr": "10A 2 kutuplu Otomatik Sigorta (24336)"
+   },
+   "specs": "Stock no 39413",
+   "symbol": ""
+  },
+  {
+   "partNo": "24338",
+   "manufacturer": "Merlin Gerin",
+   "category": "F",
+   "description": {
+    "tr": "20A 2 kutuplu Otomatik Sigorta"
+   },
+   "specs": "Stock no 40947",
+   "symbol": ""
+  },
+  {
+   "partNo": "3*C10-24349",
+   "manufacturer": "Merlin Gerin",
+   "category": "F",
+   "description": {
+    "tr": "3*10 A Otomatik Sigorta"
+   },
+   "specs": "Stock no 10625",
+   "symbol": ""
+  },
+  {
+   "partNo": "3*C20-24351",
+   "manufacturer": "Merlin Gerin",
+   "category": "F",
+   "description": {
+    "tr": "3*20 A Otomatik Sigorta"
+   },
+   "specs": "Stock no 20092",
+   "symbol": ""
+  },
+  {
+   "partNo": "3*C25-24352",
+   "manufacturer": "Merlin Gerin",
+   "category": "F",
+   "description": {
+    "tr": "3*25 A Otomatik Sigorta"
+   },
+   "specs": "Stock no 20092",
+   "symbol": ""
+  },
+  {
+   "partNo": "430600000",
+   "manufacturer": "Weidmüller",
+   "category": "F",
+   "description": {
+    "tr": "0.5 A Cam Sigorta"
+   },
+   "specs": "Stock no 20519",
+   "symbol": ""
+  },
+  {
+   "partNo": "430700000",
+   "manufacturer": "Weidmuller",
+   "category": "F",
+   "description": {
+    "tr": "1A Cam Sigorta"
+   },
+   "specs": "Stock no 10626",
+   "symbol": ""
+  },
+  {
+   "partNo": "430900000",
+   "manufacturer": "Weidmüller",
+   "category": "F",
+   "description": {
+    "tr": "2 A Cam Sigorta"
+   },
+   "specs": "Stock no 10627",
+   "symbol": ""
+  },
+  {
+   "partNo": "431100000",
+   "manufacturer": "Weidmüller",
+   "category": "F",
+   "description": {
+    "tr": "3.15 A Cam Sigorta"
+   },
+   "specs": "Stock no 23759",
+   "symbol": ""
+  },
+  {
+   "partNo": "431300000",
+   "manufacturer": "Weidmüller",
+   "category": "F",
+   "description": {
+    "tr": "5 A Cam Sigorta"
+   },
+   "specs": "Stock no 23760",
+   "symbol": ""
+  },
+  {
+   "partNo": "C1-24395",
+   "manufacturer": "Merlin Gerin",
+   "category": "F",
+   "description": {
+    "tr": "1 A Otomatik Sigorta",
+    "en": "1A Automatic Fuse"
+   },
+   "specs": "Stock no 10619",
+   "symbol": ""
+  },
+  {
+   "partNo": "C10-24336",
+   "manufacturer": "Merlin Gerin",
+   "category": "F",
+   "description": {
+    "tr": "10A 2 kutuplu Otomatik Sigorta"
+   },
+   "specs": "Stock no 39413",
+   "symbol": ""
+  },
+  {
+   "partNo": "C10-24401",
+   "manufacturer": "Merlin Gerin",
+   "category": "F",
+   "description": {
+    "tr": "10 A Otomatik Sigorta"
+   },
+   "specs": "Stock no 10624",
+   "symbol": ""
+  },
+  {
+   "partNo": "C16-24403",
+   "manufacturer": "Merlin Gerin",
+   "category": "F",
+   "description": {
+    "tr": "16A Otomatik Sigorta"
+   },
+   "specs": "Stock no 18999",
+   "symbol": ""
+  },
+  {
+   "partNo": "C2-24396",
+   "manufacturer": "Merlin Gerin",
+   "category": "F",
+   "description": {
+    "tr": "2 A Otomatik Sigorta"
+   },
+   "specs": "Stock no 10620",
+   "symbol": ""
+  },
+  {
+   "partNo": "C20-24404",
+   "manufacturer": "",
+   "category": "F",
+   "description": {
+    "tr": "20A Otomatik Sigorta"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "C3-24397",
+   "manufacturer": "Merlin Gerin",
+   "category": "F",
+   "description": {
+    "tr": "3A Otomatik Sigorta",
+    "en": "3A Automatic Fuse"
+   },
+   "specs": "Stock no 10621",
+   "symbol": ""
+  },
+  {
+   "partNo": "C6-24399",
+   "manufacturer": "Merlin Gerin",
+   "category": "F",
+   "description": {
+    "tr": "6 A Otomatik Sigorta"
+   },
+   "specs": "Stock no 10623",
+   "symbol": ""
+  },
+  {
+   "partNo": "PF 2500-PFA 3000",
+   "manufacturer": "",
+   "category": "FAN",
+   "description": {
+    "tr": "22,5x22,5 Fan ve Filtre Ünitesi"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "3RV1011-1CA20",
+   "manufacturer": "Siemens",
+   "category": "FT",
+   "description": {
+    "tr": "1,8-2,5A Motor Koruma Rolesi",
+    "en": "1,8-2,5A Thermal-Magnetic Motor Circuit Breaker"
+   },
+   "specs": "Stock no 10665",
+   "symbol": ""
+  },
+  {
+   "partNo": "3RV1011-1EA20",
+   "manufacturer": "Siemens",
+   "category": "FT",
+   "description": {
+    "tr": "2,8-4 A  Motor Koruma Cihazi"
+   },
+   "specs": "Stock no 10667",
+   "symbol": ""
+  },
+  {
+   "partNo": "8708670000",
+   "manufacturer": "Weidmuller",
+   "category": "G",
+   "description": {
+    "tr": "24 V DC-5A Güç Kaynağı",
+    "en": "24VDC 5A Power Supply"
+   },
+   "specs": "Stock no 19506",
+   "symbol": ""
+  },
+  {
+   "partNo": "S8VS-06024",
+   "manufacturer": "Omron",
+   "category": "G",
+   "description": {
+    "tr": "60 W 2.5 A Güç Kaynagi"
+   },
+   "specs": "Stock no 10950",
+   "symbol": ""
+  },
+  {
+   "partNo": "S8VS-12024",
+   "manufacturer": "Omron",
+   "category": "G",
+   "description": {
+    "tr": "24 V DC Güç Kaynagi 5A",
+    "en": "24VDC 5A Power Supply"
+   },
+   "specs": "Stock no 19506",
+   "symbol": ""
+  },
+  {
+   "partNo": "TL 5011 6/8W",
+   "manufacturer": "Perium",
+   "category": "H",
+   "description": {
+    "tr": "24 V 8W Fluorescent Lamp",
+    "en": "24VDC Fluorescent Lamp"
+   },
+   "specs": "Stock no 19352",
+   "symbol": ""
+  },
+  {
+   "partNo": "XVB-C4B3",
+   "manufacturer": "Telemecanique",
+   "category": "H",
+   "description": {
+    "tr": "Signal Lamp(Green)"
+   },
+   "specs": "Stock no 10707",
+   "symbol": ""
+  },
+  {
+   "partNo": "XVB-C4B4",
+   "manufacturer": "Telemecanique",
+   "category": "H",
+   "description": {
+    "tr": "Signal Lamp(Red)"
+   },
+   "specs": "Stock no 10709",
+   "symbol": ""
+  },
+  {
+   "partNo": "XVB-C4B5",
+   "manufacturer": "Telemecanique",
+   "category": "H",
+   "description": {
+    "tr": "Signal Lamp(Orange)"
+   },
+   "specs": "Stock no 10708",
+   "symbol": ""
+  },
+  {
+   "partNo": "115A",
+   "manufacturer": "",
+   "category": "K",
+   "description": {
+    "tr": "63A 220VAC Kontaktor"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "3RT1015-2AB01",
+   "manufacturer": "Siemens",
+   "category": "K",
+   "description": {
+    "tr": "6A 24VAC 1NA Kontaktor",
+    "en": "6A 24VAC 1NO Contactor"
+   },
+   "specs": "Stock no 19835",
+   "symbol": ""
+  },
+  {
+   "partNo": "3RT1015-2BB41",
+   "manufacturer": "Siemens",
+   "category": "K",
+   "description": {
+    "tr": "7A 24VDC 1NA Kontaktor",
+    "en": "7A 24VDC 1NO Contactor"
+   },
+   "specs": "Stock no 10721",
+   "symbol": ""
+  },
+  {
+   "partNo": "3RT1016-2BB41",
+   "manufacturer": "Siemens",
+   "category": "K",
+   "description": {
+    "tr": "9A 24VDC 1NA Kontaktor",
+    "en": "9A 24VDC 1NO Contactor"
+   },
+   "specs": "Stock no 10722",
+   "symbol": ""
+  },
+  {
+   "partNo": "3RT1026-1A",
+   "manufacturer": "Siemens",
+   "category": "K",
+   "description": {
+    "tr": "40A 230 V 3 NA Kontaktör"
+   },
+   "specs": "Stock no 19273",
+   "symbol": ""
+  },
+  {
+   "partNo": "DIL EEM 10-G",
+   "manufacturer": "",
+   "category": "K",
+   "description": {
+    "tr": "7A 24V DC 1 NO Kontaktor"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "DILM40-10",
+   "manufacturer": "",
+   "category": "K",
+   "description": {
+    "tr": "17A 24 VDC 1 NA Kontaktor"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "G2R-1-SN (S)",
+   "manufacturer": "Omron",
+   "category": "K",
+   "description": {
+    "tr": "5 Pinli 24 V DC Röle"
+   },
+   "specs": "Stock no 10630",
+   "symbol": ""
+  },
+  {
+   "partNo": "G2R-2-SN",
+   "manufacturer": "Omron",
+   "category": "K",
+   "description": {
+    "tr": "24VDC 8 Pinli Role",
+    "en": "24VDC 8 Pin Relay"
+   },
+   "specs": "Stock no 10631",
+   "symbol": ""
+  },
+  {
+   "partNo": "G2RV SL700 DC24",
+   "manufacturer": "Omron",
+   "category": "K",
+   "description": {
+    "tr": "24VDC 5 Pinli Role ve Soketi"
+   },
+   "specs": "Stock no 37540",
+   "symbol": ""
+  },
+  {
+   "partNo": "G3NA-240B-UTU",
+   "manufacturer": "Omron",
+   "category": "K",
+   "description": {
+    "tr": "24-240VAC 40A Statik Role",
+    "en": "24-240VAC 40A Static Relay"
+   },
+   "specs": "Stock no 10910",
+   "symbol": ""
+  },
+  {
+   "partNo": "LC1-D253M7",
+   "manufacturer": "Telemecanique",
+   "category": "K",
+   "description": {
+    "tr": "25A 230 V 3 NA Kontaktör"
+   },
+   "specs": "Stock no 25108",
+   "symbol": ""
+  },
+  {
+   "partNo": "LP1-K09103BD",
+   "manufacturer": "Telemecanique",
+   "category": "K",
+   "description": {
+    "tr": "9A 24VDC 1NA Kontaktor",
+    "en": "9A 24VDC 1NO Contactor"
+   },
+   "specs": "Stock no 10722",
+   "symbol": ""
+  },
+  {
+   "partNo": "LY2I4N",
+   "manufacturer": "Omron",
+   "category": "K",
+   "description": {
+    "tr": "220VAC 8 Pinli Genel Amaçli Röle"
+   },
+   "specs": "Stock no 22702",
+   "symbol": ""
+  },
+  {
+   "partNo": "PHE-2966171",
+   "manufacturer": "Phoenix Contact",
+   "category": "K",
+   "description": {
+    "tr": "24VDC PLC Role",
+    "en": "24VDC PLC Relay"
+   },
+   "specs": "Stock no 28411",
+   "symbol": ""
+  },
+  {
+   "partNo": "EKA",
+   "manufacturer": "EKA",
+   "category": "L",
+   "description": {
+    "tr": "2.2kW Monofaze Şok Bobini"
+   },
+   "specs": "Stock no 32853",
+   "symbol": ""
+  },
+  {
+   "partNo": "SURTAŞ",
+   "manufacturer": "SURTAŞ",
+   "category": "L",
+   "description": {
+    "tr": "2.2kW Monofaze Şok Bobini"
+   },
+   "specs": "Stock no 32853",
+   "symbol": ""
+  },
+  {
+   "partNo": "X211",
+   "manufacturer": "Surtas",
+   "category": "L",
+   "description": {
+    "tr": "230VAC 2.2kW Monofaze Sok Bobini"
+   },
+   "specs": "Stock no 28215",
+   "symbol": ""
+  },
+  {
+   "partNo": "HF-KP73",
+   "manufacturer": "Mitsubishi",
+   "category": "M",
+   "description": {
+    "tr": "200V 750W servo motor 2,4Nm 3000 rpm",
+    "en": "0,75kW 220VAC 2,4Nm 3000rpm Servo Motor"
+   },
+   "specs": "Stock no 30306",
+   "symbol": ""
+  },
+  {
+   "partNo": "HF-KP73B",
+   "manufacturer": "Mitsubishi",
+   "category": "M",
+   "description": {
+    "tr": "0,75kW 230VAC 2,4Nm 3000rpm Frenli Servo Motor",
+    "en": "0,75kW 220VAC 2,4Nm 3000rpm Braking Servo Motor"
+   },
+   "specs": "Stock no 30307",
+   "symbol": ""
+  },
+  {
+   "partNo": "HG-JR3534",
+   "manufacturer": "",
+   "category": "M",
+   "description": {
+    "tr": "Servo Motor 3.5 kW"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "HG-JR73",
+   "manufacturer": "",
+   "category": "M",
+   "description": {
+    "tr": "0.75kW-200V"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "HG-KN43",
+   "manufacturer": "",
+   "category": "M",
+   "description": {
+    "tr": "Servo Motor 0.4 kW-200V"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "HG-KN73",
+   "manufacturer": "",
+   "category": "M",
+   "description": {
+    "tr": "Servo Motor 0.75 kW-200V"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "HG-KN73B",
+   "manufacturer": "",
+   "category": "M",
+   "description": {
+    "tr": "Servo Motor 0.75 kW-200V"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "HG-KR43",
+   "manufacturer": "",
+   "category": "M",
+   "description": {
+    "tr": "Frenli Servo Motor 0.4 kW-200V"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "HG-KR73",
+   "manufacturer": "",
+   "category": "M",
+   "description": {
+    "tr": "0.75kW-200V"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "HG-SN152JK",
+   "manufacturer": "",
+   "category": "M",
+   "description": {
+    "tr": "Servo Motor 1,5 kW-400V"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "HG-SR1524",
+   "manufacturer": "",
+   "category": "M",
+   "description": {
+    "tr": "Servo Motor 1.5 kW"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "HMA 42C-ER11",
+   "manufacturer": "Hertz",
+   "category": "M",
+   "description": {
+    "tr": "0,75kW 230VAC 18000rpm 300Hz Motor",
+    "en": "0,75kW 18000rpm 300Hz ServoMotor"
+   },
+   "specs": "Stock no 31356",
+   "symbol": ""
+  },
+  {
+   "partNo": "KPT-24 DG",
+   "manufacturer": "Kawasaki",
+   "category": "M",
+   "description": {
+    "tr": "Havali Freze Motoru"
+   },
+   "specs": "Stock no 20736",
+   "symbol": ""
+  },
+  {
+   "partNo": "PF 2000-PFA 2000",
+   "manufacturer": "Pfannenberg",
+   "category": "M",
+   "description": {
+    "tr": "12×12 Kare Fan ve Filtre Unitesi",
+    "en": "12×12 Square Fan and Filter Unit"
+   },
+   "specs": "Stock no 32852",
+   "symbol": ""
+  },
+  {
+   "partNo": "QS FC 71M2A H",
+   "manufacturer": "Watt",
+   "category": "M",
+   "description": {
+    "tr": "0,37 kW 2800 d/d (Ayaksiz B14 Flansli)"
+   },
+   "specs": "Stock no 10675",
+   "symbol": ""
+  },
+  {
+   "partNo": "QS FC 71M2B H",
+   "manufacturer": "Wat",
+   "category": "M",
+   "description": {
+    "tr": "50-60Hz 0.55kw 400V 2820rpm Motor"
+   },
+   "specs": "Stock no X",
+   "symbol": ""
+  },
+  {
+   "partNo": "QS FC 90S2A H",
+   "manufacturer": "Wat",
+   "category": "M",
+   "description": {
+    "tr": "50-60Hz 1.5kw 400V 2810rpm Motor"
+   },
+   "specs": "Stock no X",
+   "symbol": ""
+  },
+  {
+   "partNo": "R7M-A75030-S1",
+   "manufacturer": "Omron",
+   "category": "M",
+   "description": {
+    "tr": "AC Servo Motor 750W/200V/4.4A"
+   },
+   "specs": "Stock no X",
+   "symbol": ""
+  },
+  {
+   "partNo": "SGMAH-08AAA61D-OY",
+   "manufacturer": "Omron",
+   "category": "M",
+   "description": {
+    "tr": "Servo Motor 750W-200 V-4.4 A"
+   },
+   "specs": "Stock no 18955",
+   "symbol": ""
+  },
+  {
+   "partNo": "SGMAH-08AAA6CD-OY",
+   "manufacturer": "Omron",
+   "category": "M",
+   "description": {
+    "tr": "AC Servo Motor 200V/750W/4,4A/3000rpm"
+   },
+   "specs": "Stock no 18951",
+   "symbol": ""
+  },
+  {
+   "partNo": "SGMSH-20DCA6H-OY",
+   "manufacturer": "Omron",
+   "category": "M",
+   "description": {
+    "tr": "Servo Motor 2000W-400V-6,2A"
+   },
+   "specs": "Stock no 18961",
+   "symbol": ""
+  },
+  {
+   "partNo": "EWS",
+   "manufacturer": "Crouzet",
+   "category": "M1",
+   "description": {
+    "tr": "3*400 V Faz Kontrol Rölesi"
+   },
+   "specs": "Stock no 10904",
+   "symbol": ""
+  },
+  {
+   "partNo": "KZH3 RS",
+   "manufacturer": "Crouzet",
+   "category": "M2",
+   "description": {
+    "tr": "24 V DC Çift El Emniyet Rölesi"
+   },
+   "specs": "Stock no 19879",
+   "symbol": ""
+  },
+  {
+   "partNo": "PMS",
+   "manufacturer": "Pemax",
+   "category": "P",
+   "description": {
+    "tr": "25*100 Yuvarlak Piston(PMS)-Arkasi Düz"
+   },
+   "specs": "Stock no 11935",
+   "symbol": ""
+  },
+  {
+   "partNo": "PMS 25-50",
+   "manufacturer": "",
+   "category": "P",
+   "description": {
+    "tr": "25*50 Hidrolik Keçeli Özel Piston"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "PMT-A",
+   "manufacturer": "Pemax",
+   "category": "P",
+   "description": {
+    "tr": "Ø63*50 Manyetik Piston"
+   },
+   "specs": "Stock no 20570",
+   "symbol": ""
+  },
+  {
+   "partNo": "PNC-Y",
+   "manufacturer": "Pemax",
+   "category": "P",
+   "description": {
+    "tr": "32*215 Standart Piston-Yastiklamali"
+   },
+   "specs": "Stock no 18460",
+   "symbol": ""
+  },
+  {
+   "partNo": "PNC-Y 32-100",
+   "manufacturer": "Pemaks",
+   "category": "P",
+   "description": {
+    "tr": "32*100 Standart Piston-Yastiklamali"
+   },
+   "specs": "Stock no 11941",
+   "symbol": ""
+  },
+  {
+   "partNo": "PNC-Y 32-215",
+   "manufacturer": "Pemaks",
+   "category": "P",
+   "description": {
+    "tr": "32*215 Standart Piston-Yastiklamali"
+   },
+   "specs": "Stock no 18460",
+   "symbol": ""
+  },
+  {
+   "partNo": "PNC-Y 40-50",
+   "manufacturer": "Pemaks",
+   "category": "P",
+   "description": {
+    "tr": "40*50 Standart Piston-Yastiklamali"
+   },
+   "specs": "Stock no 11947",
+   "symbol": ""
+  },
+  {
+   "partNo": "24N2A16A 025",
+   "manufacturer": "",
+   "category": "P4",
+   "description": {
+    "tr": "Ø16*25 Manyetik Piston"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "C200H-OC226-N-NL",
+   "manufacturer": "Omron",
+   "category": "PLC",
+   "description": {
+    "tr": "PLC Çikis Karti"
+   },
+   "specs": "Stock no 18944",
+   "symbol": ""
+  },
+  {
+   "partNo": "CP1L-M40DT-D",
+   "manufacturer": "Omron",
+   "category": "PLC",
+   "description": {
+    "tr": "PLC CPU"
+   },
+   "specs": "Stock no 33059",
+   "symbol": ""
+  },
+  {
+   "partNo": "CPM1L",
+   "manufacturer": "",
+   "category": "PLC",
+   "description": {
+    "tr": "24 I/16 O 220 V AC PLC"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "3LD2504-OTK53",
+   "manufacturer": "Siemens",
+   "category": "Q",
+   "description": {
+    "tr": "63 A Safety Packet Switch Breaker"
+   },
+   "specs": "Stock no 10578",
+   "symbol": ""
+  },
+  {
+   "partNo": "CA10-T104/01 EG",
+   "manufacturer": "Kraus Naimer",
+   "category": "Q",
+   "description": {
+    "tr": "20 A  Trifaze+Notr Ana Salter",
+    "en": "20 A  Trifaze+Notr Circuit Breaker"
+   },
+   "specs": "Stock no 31141",
+   "symbol": ""
+  },
+  {
+   "partNo": "CA20-T104/01 EG",
+   "manufacturer": "Kraus Naimer",
+   "category": "Q",
+   "description": {
+    "tr": "25 A  Trifaze+Nötr Ana Salter"
+   },
+   "specs": "Stock no 31140",
+   "symbol": ""
+  },
+  {
+   "partNo": "PKZMO-4",
+   "manufacturer": "",
+   "category": "Q",
+   "description": {
+    "tr": "2,8-4A Motor Koruma Rolesi"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "VBF-01",
+   "manufacturer": "Telemecanique",
+   "category": "Q",
+   "description": {
+    "tr": "20A Trifaze Paket Salter"
+   },
+   "specs": "Stock no 19235",
+   "symbol": ""
+  },
+  {
+   "partNo": "400W",
+   "manufacturer": "",
+   "category": "R",
+   "description": {
+    "tr": "60 ohm"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "SCU 604 1/8",
+   "manufacturer": "Camozzi",
+   "category": "R",
+   "description": {
+    "tr": "1/8 4/6-Silindir Üstü Hiz Ayar Valfi -T"
+   },
+   "specs": "Stock no 11961",
+   "symbol": ""
+  },
+  {
+   "partNo": "D4DS-K2/D4NS-1AF",
+   "manufacturer": "",
+   "category": "S",
+   "description": {
+    "tr": "1NO-1NC Kapak Switchi"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "PDI",
+   "manufacturer": "",
+   "category": "S",
+   "description": {
+    "tr": "Plastik Pedal Switch"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "XB4-BW 84B5",
+   "manufacturer": "",
+   "category": "S",
+   "description": {
+    "tr": "Yesil-Kirmizi Ikiz Isikli Metal Buton"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "XB4 - BA 21",
+   "manufacturer": "Telemecanique",
+   "category": "SB",
+   "description": {
+    "tr": "1 NA Siyah Metal Buton"
+   },
+   "specs": "Stock no 19456",
+   "symbol": ""
+  },
+  {
+   "partNo": "XB4 - BA 31",
+   "manufacturer": "Telemecanique",
+   "category": "SB",
+   "description": {
+    "tr": "1 NA Yesil Metal Buton"
+   },
+   "specs": "Stock no 19457",
+   "symbol": ""
+  },
+  {
+   "partNo": "XB4 - BA 42",
+   "manufacturer": "Telemecanique",
+   "category": "SB",
+   "description": {
+    "tr": "1 NK Kirmizi Metal Buton"
+   },
+   "specs": "Stock no 19458",
+   "symbol": ""
+  },
+  {
+   "partNo": "XB4 - BS 542",
+   "manufacturer": "Telemecanique",
+   "category": "SB",
+   "description": {
+    "tr": "1 NK Kalici Acil Dur. But. Metal"
+   },
+   "specs": "Stock no 10588",
+   "symbol": ""
+  },
+  {
+   "partNo": "XB4-BD21",
+   "manufacturer": "Telemecanique",
+   "category": "SB",
+   "description": {
+    "tr": "0-1 1 NA Siyah Metal Mandal Buton"
+   },
+   "specs": "Stock no 19462",
+   "symbol": ""
+  },
+  {
+   "partNo": "XB4-BL 845",
+   "manufacturer": "Telemecanique",
+   "category": "SB",
+   "description": {
+    "tr": "Yeşil Kırmızı İkiz Metal Buton"
+   },
+   "specs": "Stock no 19460",
+   "symbol": ""
+  },
+  {
+   "partNo": "XB4-BL 945",
+   "manufacturer": "Telemecanique",
+   "category": "SB",
+   "description": {
+    "tr": "Yesil Kirmizi Ikiz Metal Buton"
+   },
+   "specs": "Stock no 10589",
+   "symbol": ""
+  },
+  {
+   "partNo": "XB4-BS542",
+   "manufacturer": "Telemecanique",
+   "category": "SB",
+   "description": {
+    "tr": "1 NK Metal Kalıcılı Acil Durdurma Butonu"
+   },
+   "specs": "Stock no 19459",
+   "symbol": ""
+  },
+  {
+   "partNo": "CST-22C",
+   "manufacturer": "Camozzi",
+   "category": "SN",
+   "description": {
+    "tr": "Ø16 Piston Manyetik Siviç (Joucomatic 88100142)"
+   },
+   "specs": "Stock no 18940",
+   "symbol": ""
+  },
+  {
+   "partNo": "E3ZLS61",
+   "manufacturer": "Omron",
+   "category": "SN",
+   "description": {
+    "tr": "Odakli Fotosel (NPN)"
+   },
+   "specs": "Stock no 22505",
+   "symbol": ""
+  },
+  {
+   "partNo": "IM12-02BPS-ZW1",
+   "manufacturer": "Omron/Sick",
+   "category": "SN",
+   "description": {
+    "tr": "Proximity Sensör(PNP)"
+   },
+   "specs": "Stock no 22447",
+   "symbol": ""
+  },
+  {
+   "partNo": "IM12-04BNS ZW1",
+   "manufacturer": "Sick",
+   "category": "SN",
+   "description": {
+    "tr": "Proximity Sensör-4mm-Düz kafa (NPN)"
+   },
+   "specs": "Stock no 10723",
+   "symbol": ""
+  },
+  {
+   "partNo": "IM12-04BPS ZW1",
+   "manufacturer": "Sick",
+   "category": "SN",
+   "description": {
+    "tr": "Proximity Sensör(PNP)",
+    "en": "PNP NO M12 4mm Straight Head Ind.Appr.Sen-2m"
+   },
+   "specs": "Stock no 23166",
+   "symbol": ""
+  },
+  {
+   "partNo": "IM12-04BPS-ZW1",
+   "manufacturer": "Omron/Sick",
+   "category": "SN",
+   "description": {
+    "tr": "Proximity Sensör(PNP)"
+   },
+   "specs": "Stock no 23166",
+   "symbol": ""
+  },
+  {
+   "partNo": "IM12-04NPS-ZW1",
+   "manufacturer": "Sick",
+   "category": "SN",
+   "description": {
+    "tr": "Proximity Sensör(PNP)"
+   },
+   "specs": "Stock no 23166",
+   "symbol": ""
+  },
+  {
+   "partNo": "IM1204BPOZW1",
+   "manufacturer": "Sick",
+   "category": "SN",
+   "description": {
+    "tr": "Sensor",
+    "en": "PNP NO M12 4mm Straight Head Ind.Appr.Sen-2m"
+   },
+   "specs": "Stock no 24356",
+   "symbol": ""
+  },
+  {
+   "partNo": "ML17-54/115b/120",
+   "manufacturer": "Pepperl+Fuchs",
+   "category": "SN",
+   "description": {
+    "tr": "PNP NA-NK Reflektorlu Fotoelektrik Sensor-10m",
+    "en": "PNP NO-NC Reflex Photoelectric Sensor-10m"
+   },
+   "specs": "Stock no 32821",
+   "symbol": ""
+  },
+  {
+   "partNo": "NBB-12GM50-E2",
+   "manufacturer": "Pepperl+Fuchs",
+   "category": "SN",
+   "description": {
+    "tr": "PNP NA M12 4mm Duz Kafa End.Yakl.Sen-2m",
+    "en": "PNP NO M12 4mm Straight Head Ind.Appr.Sen-2m"
+   },
+   "specs": "Stock no 23166",
+   "symbol": ""
+  },
+  {
+   "partNo": "NBB4-12GM50-E2 5M",
+   "manufacturer": "PEPPERL+FUCHB",
+   "category": "SN",
+   "description": {
+    "tr": "M12 PNP Düz Endükt.Yak.Sensörü",
+    "en": "PNP NO M12 4mm Straight Head Ind.Appr.Sen-5m"
+   },
+   "specs": "Stock no 33100",
+   "symbol": ""
+  },
+  {
+   "partNo": "NBB4-12GM50-E3-V1",
+   "manufacturer": "Pepperl+Fuchs",
+   "category": "SN",
+   "description": {
+    "tr": "PNP NK M12 4mm Duz Kafa End.Yakl.Sen-soketli"
+   },
+   "specs": "Stock no 37348",
+   "symbol": ""
+  },
+  {
+   "partNo": "RS21",
+   "manufacturer": "Omal",
+   "category": "SN",
+   "description": {
+    "tr": "Magnetic Sensor with 5 m Cable"
+   },
+   "specs": "Stock no 20490",
+   "symbol": ""
+  },
+  {
+   "partNo": "RS2I",
+   "manufacturer": "OMAL",
+   "category": "SN",
+   "description": {
+    "tr": "Manyetik Sensör 5 m Kablolu"
+   },
+   "specs": "Stock no 32702",
+   "symbol": ""
+  },
+  {
+   "partNo": "RZT1 03ZUS KWB",
+   "manufacturer": "Sick",
+   "category": "SN",
+   "description": {
+    "tr": "Manyetik Sensör 5 m Kablolu",
+    "en": "PNP NO Magnetic Sensor-5m"
+   },
+   "specs": "Stock no 19468",
+   "symbol": ""
+  },
+  {
+   "partNo": "RZT1 03ZUS KWD",
+   "manufacturer": "Sick/Omal",
+   "category": "SN",
+   "description": {
+    "tr": "Magnetic Sensor with 2,5 m Cable"
+   },
+   "specs": "Stock no 10607",
+   "symbol": ""
+  },
+  {
+   "partNo": "RZT1 03ZUS KWDS00",
+   "manufacturer": "",
+   "category": "SN",
+   "description": {
+    "tr": "Manyetik Sensor (PNP)"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "RZT1 03ZUS KWDS01",
+   "manufacturer": "Sick",
+   "category": "SN",
+   "description": {
+    "tr": "PNP NA Manyetik Sensor-10m",
+    "en": "PNP NO Magnetic Sensor-10m"
+   },
+   "specs": "Stock no 20490",
+   "symbol": ""
+  },
+  {
+   "partNo": "WT100-N1419",
+   "manufacturer": "Omron/Sick",
+   "category": "SN",
+   "description": {
+    "tr": "Photoelectric Sensor"
+   },
+   "specs": "Stock no 22505",
+   "symbol": ""
+  },
+  {
+   "partNo": "WT150-N162",
+   "manufacturer": "Omron/Sick",
+   "category": "SN",
+   "description": {
+    "tr": "Photoelectric Sensor(NPN)"
+   },
+   "specs": "Stock no 22669",
+   "symbol": ""
+  },
+  {
+   "partNo": "3SE3 200-0XX04/D4NS-1AF",
+   "manufacturer": "Siemens/Omron",
+   "category": "SW",
+   "description": {
+    "tr": "1NO-1NC Door Switch"
+   },
+   "specs": "Stock no 10603",
+   "symbol": ""
+  },
+  {
+   "partNo": "D4NS-1AF",
+   "manufacturer": "Omron",
+   "category": "SW",
+   "description": {
+    "tr": "Switch",
+    "en": "1NO-1NC Safety Switch"
+   },
+   "specs": "Stock no 10603",
+   "symbol": ""
+  },
+  {
+   "partNo": "PN5811/VAP DR",
+   "manufacturer": "Ceme",
+   "category": "SW",
+   "description": {
+    "tr": "Switch",
+    "en": "1/8 NC 0,2-6Bar Pressure Switch"
+   },
+   "specs": "Stock no 11966",
+   "symbol": ""
+  },
+  {
+   "partNo": "PN5811/VAP DR-MR",
+   "manufacturer": "Ceme",
+   "category": "SW",
+   "description": {
+    "tr": "1/8 NC 0,2-10Bar Basinc Sivici",
+    "en": "1/8 NC 0,2-10Bar Pressure Switch"
+   },
+   "specs": "Stock no 11965",
+   "symbol": ""
+  },
+  {
+   "partNo": "VTE18-4P4712",
+   "manufacturer": "Omron/Sick",
+   "category": "SW",
+   "description": {
+    "tr": "Photoelectric Switch"
+   },
+   "specs": "Stock no 10617",
+   "symbol": ""
+  },
+  {
+   "partNo": "Z-15GQ-B",
+   "manufacturer": "Omron",
+   "category": "SW",
+   "description": {
+    "tr": "Mikro Siviç Enversör Kontaklı Pimli"
+   },
+   "specs": "Stock no 10599",
+   "symbol": ""
+  },
+  {
+   "partNo": "Z-15GQ22-B",
+   "manufacturer": "Omron",
+   "category": "SW",
+   "description": {
+    "tr": "Mikro Siviç Enversör Kontaklı Pimli Makaralı"
+   },
+   "specs": "Stock no 10600",
+   "symbol": ""
+  },
+  {
+   "partNo": "PN 5811/VAP-DR-MR",
+   "manufacturer": "Ceme",
+   "category": "SW0.0",
+   "description": {
+    "tr": "1/8 NC - Basinc Switchi (0,2- 10 bar)"
+   },
+   "specs": "Stock no 11965",
+   "symbol": ""
+  },
+  {
+   "partNo": "GT0705-2851",
+   "manufacturer": "Gündüz Trafo",
+   "category": "TR",
+   "description": {
+    "tr": "220V/24V AC 50 VA Transformatör"
+   },
+   "specs": "Stock no 10566",
+   "symbol": ""
+  },
+  {
+   "partNo": "GT0705-2871",
+   "manufacturer": "Gündüz Trafo",
+   "category": "TR",
+   "description": {
+    "tr": "380/220 3 FAZ 5KVA OTO TRAFOSU"
+   },
+   "specs": "Stock no 22665",
+   "symbol": ""
+  },
+  {
+   "partNo": "BT01-1L06-3 K20",
+   "manufacturer": "",
+   "category": "Termokupl",
+   "description": {
+    "tr": "Termokupl"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "C20E-075304A11",
+   "manufacturer": "Sick",
+   "category": "U",
+   "description": {
+    "tr": "Guvenlik Bariyeri-75cm (Alici)",
+    "en": "Safety Light Curtain-75cm (Receiver)"
+   },
+   "specs": "Stock no 35230",
+   "symbol": ""
+  },
+  {
+   "partNo": "C20S-075104A11",
+   "manufacturer": "Sick",
+   "category": "U",
+   "description": {
+    "tr": "Guvenlik Bariyeri-75cm (Verici)",
+    "en": "Safety Light Curtain-75cm (Transmiter)"
+   },
+   "specs": "Stock no 35229",
+   "symbol": ""
+  },
+  {
+   "partNo": "EWS 84 892 299",
+   "manufacturer": "Crouzet",
+   "category": "U",
+   "description": {
+    "tr": "Faz Sirasi Kontrol Rolesi",
+    "en": "Phase Order Relay"
+   },
+   "specs": "Stock no 10904",
+   "symbol": ""
+  },
+  {
+   "partNo": "FFR-E520S-26A-SC1",
+   "manufacturer": "Mitsubishi",
+   "category": "U",
+   "description": {
+    "tr": "230VAC RFI Filtre",
+    "en": "220VAC RFI Filter"
+   },
+   "specs": "Stock no 27722",
+   "symbol": ""
+  },
+  {
+   "partNo": "FX2N-8ER-ES/UL",
+   "manufacturer": "",
+   "category": "U",
+   "description": {
+    "tr": "4 Giriş-4 Çıkış kartı"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "FX2N-8EX-ES/UL",
+   "manufacturer": "Mitsubishi",
+   "category": "U",
+   "description": {
+    "tr": "24VDC 8G Genisleme Modulu",
+    "en": "24VDC 8I Extension Module"
+   },
+   "specs": "Stock no 30302",
+   "symbol": ""
+  },
+  {
+   "partNo": "FX3U-20SSC-H",
+   "manufacturer": "Mitsubishi",
+   "category": "U",
+   "description": {
+    "tr": "2 Eksen Pozisyonlama Modulu",
+    "en": "2 Axis Positioning Module"
+   },
+   "specs": "Stock no 30303",
+   "symbol": ""
+  },
+  {
+   "partNo": "FX3U-32MT/ESS",
+   "manufacturer": "Mitsubishi",
+   "category": "U",
+   "description": {
+    "tr": "230VAC 16G/16Ç PLC",
+    "en": "220VAC 16I/16O PLC"
+   },
+   "specs": "Stock no 30301",
+   "symbol": ""
+  },
+  {
+   "partNo": "GT1150-QLBD",
+   "manufacturer": "",
+   "category": "U",
+   "description": {
+    "tr": "Ekran"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "GT1150HS-QLBD",
+   "manufacturer": "Mitsubishi",
+   "category": "U",
+   "description": {
+    "tr": "24VDC 5,7inc Fonk.Tuslu  Portatif Dokunmatik Ekran",
+    "en": "24VDC 5,7\" Portable Touch Screen (wFunc.But.)"
+   },
+   "specs": "Stock no 27707",
+   "symbol": ""
+  },
+  {
+   "partNo": "GT2107-WTBD",
+   "manufacturer": "",
+   "category": "U",
+   "description": {
+    "tr": "Ekran"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "LMIX 2-000-0.8.0-1-00-L",
+   "manufacturer": "Elgo",
+   "category": "U",
+   "description": {
+    "tr": "24VDC 0,1mm Has.8m Kablolu Dikey Enkoder",
+    "en": "24VDC 0,1mm Resolution 8m Cable Ver.Magn.Sensor"
+   },
+   "specs": "Stock no 31079",
+   "symbol": ""
+  },
+  {
+   "partNo": "UE410-MU",
+   "manufacturer": "Sick",
+   "category": "U",
+   "description": {
+    "tr": "24VDC Guvenlik Rolesi",
+    "en": "24VDC Safety Relay"
+   },
+   "specs": "Stock no 35620",
+   "symbol": ""
+  },
+  {
+   "partNo": "ART10-S-1KVA",
+   "manufacturer": "ARTronic",
+   "category": "UPS",
+   "description": {
+    "tr": "UPS",
+    "en": "1kVA KGK-02007 11 TITANIUM Online UPS"
+   },
+   "specs": "Stock no 23492",
+   "symbol": ""
+  },
+  {
+   "partNo": "KGK-02007 11 TITANIUM",
+   "manufacturer": "",
+   "category": "UPS",
+   "description": {
+    "tr": "1KVA Online UPS"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "15BP8-P200X",
+   "manufacturer": "Accuaire",
+   "category": "X",
+   "description": {
+    "tr": "1/8 40*0-12 Bar Manometre - Pano Tipi",
+    "en": "1/8 40*0-12 Bar Manometer (Panel Type)"
+   },
+   "specs": "Stock no 12054",
+   "symbol": ""
+  },
+  {
+   "partNo": "15PB8-P200X",
+   "manufacturer": "Accuaire",
+   "category": "X",
+   "description": {
+    "tr": "1/8 40*0-12 Bar Manometre - Pano Tipi"
+   },
+   "specs": "Stock no 12054",
+   "symbol": ""
+  },
+  {
+   "partNo": "17006A.C.D",
+   "manufacturer": "Pneumax",
+   "category": "X",
+   "description": {
+    "tr": "1*8 İkili Şartlandırıcı"
+   },
+   "specs": "Stock no 11881",
+   "symbol": ""
+  },
+  {
+   "partNo": "3144 06 06",
+   "manufacturer": "Legris",
+   "category": "X",
+   "description": {
+    "tr": "Air Distributor"
+   },
+   "specs": "Stock no 20351",
+   "symbol": ""
+  },
+  {
+   "partNo": "3G3MV-AB004CTR",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "0.4 Kw 220 V Inverter"
+   },
+   "specs": "Stock no 19055",
+   "symbol": ""
+  },
+  {
+   "partNo": "6590013",
+   "manufacturer": "Legris",
+   "category": "X",
+   "description": {
+    "tr": "Hava Tabancası"
+   },
+   "specs": "Stock no 12073",
+   "symbol": ""
+  },
+  {
+   "partNo": "8A-3 Kw-400V",
+   "manufacturer": "Ergun Elektrik",
+   "category": "X",
+   "description": {
+    "tr": "8A 3KW 400V Giris Koruma Reaktörü"
+   },
+   "specs": "Stock no 21642",
+   "symbol": ""
+  },
+  {
+   "partNo": "8WA1 011-1SF12",
+   "manufacturer": "Siemens",
+   "category": "X",
+   "description": {
+    "tr": "Sigortalı Klemens"
+   },
+   "specs": "Stock no 10734",
+   "symbol": ""
+  },
+  {
+   "partNo": "C200H-AD003",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "PLC Analog Giriş Kartı"
+   },
+   "specs": "Stock no 18945",
+   "symbol": ""
+  },
+  {
+   "partNo": "C200H-OC226N",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "PLC Çıkış Kartı"
+   },
+   "specs": "Stock no 18944",
+   "symbol": ""
+  },
+  {
+   "partNo": "C200HW-PA204S",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "PLC Güç Kaynağı"
+   },
+   "specs": "Stock no 18942",
+   "symbol": ""
+  },
+  {
+   "partNo": "CPM2A-40CDR-A",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "24 G/16 Ç 220 V AC PLC"
+   },
+   "specs": "Stock no 10916",
+   "symbol": ""
+  },
+  {
+   "partNo": "EN 61010-1",
+   "manufacturer": "Novotechnik",
+   "category": "X",
+   "description": {
+    "tr": "LWH 200 - 0.007 Lineer Cetvel"
+   },
+   "specs": "Stock no 19822",
+   "symbol": ""
+  },
+  {
+   "partNo": "F3USN",
+   "manufacturer": "Crouzet",
+   "category": "X",
+   "description": {
+    "tr": "3 Faz-Voltaj Kontrol Rölesi"
+   },
+   "specs": "Stock no 21932",
+   "symbol": ""
+  },
+  {
+   "partNo": "FKV-1/8",
+   "manufacturer": "MAG",
+   "category": "X",
+   "description": {
+    "tr": "Choking Valve"
+   },
+   "specs": "Stock no 19400",
+   "symbol": ""
+  },
+  {
+   "partNo": "H3CR-A",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "0-60 sn 24 V DC Zaman Rolesi",
+    "en": "0-60sec 24VDC Timer"
+   },
+   "specs": "Stock no 10906",
+   "symbol": ""
+  },
+  {
+   "partNo": "H3USN",
+   "manufacturer": "Crouzet",
+   "category": "X",
+   "description": {
+    "tr": "3 Faz-Voltaj Kontrol Rölesi"
+   },
+   "specs": "Stock no 21932",
+   "symbol": ""
+  },
+  {
+   "partNo": "ID 212",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "ID 212 PLC Giriş Kartı"
+   },
+   "specs": "Stock no 19539",
+   "symbol": ""
+  },
+  {
+   "partNo": "KZH2 XS",
+   "manufacturer": "Crouzet",
+   "category": "X",
+   "description": {
+    "tr": "24VDC Çift El Emniyet Rolesi",
+    "en": "24VDC Two Hand Safety Relay"
+   },
+   "specs": "Stock no 19879",
+   "symbol": ""
+  },
+  {
+   "partNo": "M.008-R00",
+   "manufacturer": "Camozzi",
+   "category": "X",
+   "description": {
+    "tr": "1/8 - (0 - 10 Bar)  Regülatör",
+    "en": "1/8 0-10Bar Regulator"
+   },
+   "specs": "Stock no 11916",
+   "symbol": ""
+  },
+  {
+   "partNo": "MC104-D00 L00",
+   "manufacturer": "Camozzi",
+   "category": "X",
+   "description": {
+    "tr": "1/8 Ikili Sartlandirici"
+   },
+   "specs": "Stock no 11881",
+   "symbol": ""
+  },
+  {
+   "partNo": "MC202-D00 L00",
+   "manufacturer": "Camozzi",
+   "category": "X",
+   "description": {
+    "tr": "1/2 - 2 Sartlandirici",
+    "en": "1/2 Air Conditioner"
+   },
+   "specs": "Stock no 19514",
+   "symbol": ""
+  },
+  {
+   "partNo": "MCU 704 1/8",
+   "manufacturer": "Camozzi",
+   "category": "X",
+   "description": {
+    "tr": "1/8 4/6- Speed Adjustment  Valf Above Cylinder -Hand"
+   },
+   "specs": "Stock no 11960",
+   "symbol": ""
+  },
+  {
+   "partNo": "MR-J3ENCBL2M-A2-L",
+   "manufacturer": "Mitsubishi",
+   "category": "X",
+   "description": {
+    "tr": "Enkoder Kablosu-2m-standart tip",
+    "en": "Encoder Cable-2m (Standard Type) (for HF-KP/MP)"
+   },
+   "specs": "Stock no 22508",
+   "symbol": ""
+  },
+  {
+   "partNo": "MRS-08",
+   "manufacturer": "Hoerbiger",
+   "category": "X",
+   "description": {
+    "tr": "1/8 - (0 - 10 Bar)  Regülatör"
+   },
+   "specs": "Stock no 11916",
+   "symbol": ""
+  },
+  {
+   "partNo": "NS5-MQ00-V2",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "Ekran"
+   },
+   "specs": "Stock no 24276",
+   "symbol": ""
+  },
+  {
+   "partNo": "NS8-TV00(B)-V1",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "NS8 Screen"
+   },
+   "specs": "Stock no 10852",
+   "symbol": ""
+  },
+  {
+   "partNo": "NT11-SF121-EV1",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "24V DC Nümerik Ekran"
+   },
+   "specs": "Stock no 10967",
+   "symbol": ""
+  },
+  {
+   "partNo": "R7D-AP08H",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "Servo Sürücü(R7D-AP08H 200V 750 W)"
+   },
+   "specs": "Stock no 10898",
+   "symbol": ""
+  },
+  {
+   "partNo": "R88A-FIW-115-SE",
+   "manufacturer": "Rasmi Electronics",
+   "category": "X",
+   "description": {
+    "tr": "Filtre-200V"
+   },
+   "specs": "Stock no 21501",
+   "symbol": ""
+  },
+  {
+   "partNo": "R88A-FIW4010",
+   "manufacturer": "Rasmi Electronics",
+   "category": "X",
+   "description": {
+    "tr": "Filtre-400V"
+   },
+   "specs": "Stock no 21502",
+   "symbol": ""
+  },
+  {
+   "partNo": "R88A-FIW4010-E",
+   "manufacturer": "Rasmi Electronics",
+   "category": "X",
+   "description": {
+    "tr": "3 Faz RFI Filtre-400V"
+   },
+   "specs": "Stock no 21502",
+   "symbol": ""
+  },
+  {
+   "partNo": "R88A-TC04-E",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "MC 402-E Genişletme Modülü"
+   },
+   "specs": "Stock no 18960",
+   "symbol": ""
+  },
+  {
+   "partNo": "SCS-668-06/6.04.18",
+   "manufacturer": "Camozzi",
+   "category": "X",
+   "description": {
+    "tr": "Automatic Valve",
+    "en": "1/8 \"OR\" Tool"
+   },
+   "specs": "Stock no 11963",
+   "symbol": ""
+  },
+  {
+   "partNo": "SGDH-08AE-S-OY",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "Servo Sürücü-200V"
+   },
+   "specs": "Stock no 18954",
+   "symbol": ""
+  },
+  {
+   "partNo": "SGDH-20DE-OY",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "Servo Sürücü 400 V"
+   },
+   "specs": "Stock no 18947",
+   "symbol": ""
+  },
+  {
+   "partNo": "SK 3323107 / SK 3323207",
+   "manufacturer": "Rittal",
+   "category": "X",
+   "description": {
+    "tr": "12x12 Fan and Filter Units SK"
+   },
+   "specs": "Stock no 10851",
+   "symbol": ""
+  },
+  {
+   "partNo": "TL 5011",
+   "manufacturer": "Osaka",
+   "category": "X",
+   "description": {
+    "tr": "24 V Fluorescent Lamp"
+   },
+   "specs": "Stock no 19352",
+   "symbol": ""
+  },
+  {
+   "partNo": "UE42-2HD",
+   "manufacturer": "Sick",
+   "category": "X",
+   "description": {
+    "tr": "24 V DC Çift El Emniyet Rölesi"
+   },
+   "specs": "Stock no 19879",
+   "symbol": ""
+  },
+  {
+   "partNo": "UE43-2MF2D2",
+   "manufacturer": "Sick",
+   "category": "X",
+   "description": {
+    "tr": "Güvenlik Rölesi"
+   },
+   "specs": "Stock no 23910",
+   "symbol": ""
+  },
+  {
+   "partNo": "XW2B-20J6-1B",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "PLC-Driver Communication Card"
+   },
+   "specs": "Stock no 21428",
+   "symbol": ""
+  },
+  {
+   "partNo": "XW2B-40J6-4A",
+   "manufacturer": "Omron",
+   "category": "X",
+   "description": {
+    "tr": "PLC-Driver Communication Card"
+   },
+   "specs": "Stock no 20465",
+   "symbol": ""
+  },
+  {
+   "partNo": "214/232",
+   "manufacturer": "Pneumax",
+   "category": "Y",
+   "description": {
+    "tr": "3/2 - 1/4 Kalici El Kumanda Valfi"
+   },
+   "specs": "Stock no 19515",
+   "symbol": ""
+  },
+  {
+   "partNo": "228.32.11.1",
+   "manufacturer": "Pneumax",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 3/2 Hava Yay Valf",
+    "en": "1/8 3/2 Air Spring Valve"
+   },
+   "specs": "Stock no 11893",
+   "symbol": ""
+  },
+  {
+   "partNo": "228.32.8/1",
+   "manufacturer": "Pneumax",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 3/2 - Kalıcı El Kumanda Valfi"
+   },
+   "specs": "Stock no 12047",
+   "symbol": ""
+  },
+  {
+   "partNo": "228.52.11.1",
+   "manufacturer": "Pneumax",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 5/2 Hava Yay Valf",
+    "en": "1/8 5/2 Air Spring Valve"
+   },
+   "specs": "Stock no 11895",
+   "symbol": ""
+  },
+  {
+   "partNo": "228.52.11.11",
+   "manufacturer": "Pneumax",
+   "category": "Y",
+   "description": {
+    "tr": "Pneumatic Operated Valve",
+    "en": "1/8 5/2 Air Air Valve"
+   },
+   "specs": "Stock no 11894",
+   "symbol": ""
+  },
+  {
+   "partNo": "228.52.8/1",
+   "manufacturer": "Pneumax",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 5/2 Permanent Manual Command Valve"
+   },
+   "specs": "Stock no 12048",
+   "symbol": ""
+  },
+  {
+   "partNo": "234-965",
+   "manufacturer": "Camozzi",
+   "category": "Y",
+   "description": {
+    "tr": "Ø4 3/2 NC Mafsal Makarali Valf",
+    "en": "Ø4 3/2 NC Joint Pulley Valve"
+   },
+   "specs": "Stock no 12051",
+   "symbol": ""
+  },
+  {
+   "partNo": "305.M1",
+   "manufacturer": "Pneumax",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 3/2 24V DC 5.5W-NC Popet Type Valve(Full)"
+   },
+   "specs": "Stock no 11890",
+   "symbol": ""
+  },
+  {
+   "partNo": "305.M1 20T",
+   "manufacturer": "Pneumax",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 3/2 24V DC-Nc Popet Valf (Komple)"
+   },
+   "specs": "Stock no 11890",
+   "symbol": ""
+  },
+  {
+   "partNo": "305.M1/1",
+   "manufacturer": "Pneumax",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 3/2 24V DC 8W-NO Popet Type Valve (Full)"
+   },
+   "specs": "Stock no 11915",
+   "symbol": ""
+  },
+  {
+   "partNo": "305.M1/1 16T",
+   "manufacturer": "Pneumax",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 3/2 24VDC-NO Popet Valf (Komple)",
+    "en": "1/8 3/2 24V DC-NO Poppet Valve (Full)"
+   },
+   "specs": "Stock no 11915",
+   "symbol": ""
+  },
+  {
+   "partNo": "338- 015-02",
+   "manufacturer": "Camozzi",
+   "category": "Y",
+   "description": {
+    "tr": "Electric Operated Valve",
+    "en": "1/8-3/2 24V DC Single Solenoid Valve"
+   },
+   "specs": "Stock no 19516",
+   "symbol": ""
+  },
+  {
+   "partNo": "338-015-02",
+   "manufacturer": "Camozzi",
+   "category": "Y",
+   "description": {
+    "tr": "3/2\"-1/8\" 24V DC-Selenoid Single Spool Type Valve"
+   },
+   "specs": "Stock no 19516",
+   "symbol": ""
+  },
+  {
+   "partNo": "338-910",
+   "manufacturer": "Camozzi",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 3/2 - Kalici El Kumanda Valfi"
+   },
+   "specs": "Stock no 12047",
+   "symbol": ""
+  },
+  {
+   "partNo": "358-011-02",
+   "manufacturer": "Camozzi",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 5/2 24V DC-Selenoid Çift Bobin Valf"
+   },
+   "specs": "Stock no 11887",
+   "symbol": ""
+  },
+  {
+   "partNo": "358-015-02",
+   "manufacturer": "Camozzi",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 5/2 24V  DC-Selenoid Tek Bobin Valf"
+   },
+   "specs": "Stock no 11886",
+   "symbol": ""
+  },
+  {
+   "partNo": "520 00 001",
+   "manufacturer": "Joucomatic",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 5/2 24V  DC-Selenoid Tek Bobin Valf",
+    "en": "1/8 5/2 24V  DC Single Solenoid Valve"
+   },
+   "specs": "Stock no 11886-A",
+   "symbol": ""
+  },
+  {
+   "partNo": "520 00 005",
+   "manufacturer": "Joucomatic",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 5/2 24V DC-Selenoid Çift Bobin Valf",
+    "en": "1/8 5/2 24V DC Double Solenoid Valve"
+   },
+   "specs": "Stock no 11887-A",
+   "symbol": ""
+  },
+  {
+   "partNo": "52000001",
+   "manufacturer": "Joucomatic",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 5/2 24V  DC-Selenoid Tek Bobin Valf"
+   },
+   "specs": "Stock no 11886",
+   "symbol": ""
+  },
+  {
+   "partNo": "52000005",
+   "manufacturer": "Joucomatic",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 5/2 24V  DC-Selenoid Çift Bobin Valf"
+   },
+   "specs": "Stock no 11887",
+   "symbol": ""
+  },
+  {
+   "partNo": "HEE-D-MIDI-24",
+   "manufacturer": "Festo",
+   "category": "Y",
+   "description": {
+    "tr": "24VDC Elektrikli ON/OFF Valfi"
+   },
+   "specs": "Stock no 36014",
+   "symbol": ""
+  },
+  {
+   "partNo": "Tek Bobin Valf",
+   "manufacturer": "",
+   "category": "Y",
+   "description": {
+    "tr": "1/8-3/2-24VDC\r\nTek Bobin Valf"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "XXX",
+   "manufacturer": "",
+   "category": "Y",
+   "description": {
+    "tr": "1/8 3/2 24V DC Selenoid Tek Bobin Valf"
+   },
+   "specs": "",
+   "symbol": ""
+  },
+  {
+   "partNo": "H3DE-H AC230S",
+   "manufacturer": "Omron",
+   "category": "ZR",
+   "description": {
+    "tr": "220VAC Power OFF-Delay Zaman Rölesi"
+   },
+   "specs": "Stock no 22701",
+   "symbol": ""
+  }
+ ]
+}

@@ -1,0 +1,132 @@
+{
+  "components": [
+    {
+      "partNo": "5SL6316-7",
+      "manufacturer": "Siemens",
+      "category": "Protection",
+      "description": {"en": "Miniature circuit breaker 3P C16", "tr": "Otomatik sigorta 3P C16"},
+      "specs": "400V, 16A, C, 6kA",
+      "symbol": "mcb_3p"
+    },
+    {
+      "partNo": "5SL6106-7",
+      "manufacturer": "Siemens",
+      "category": "Protection",
+      "description": {"en": "Miniature circuit breaker 1P C6", "tr": "Otomatik sigorta 1P C6"},
+      "specs": "230V, 6A, C, 6kA",
+      "symbol": "mcb_1p"
+    },
+    {
+      "partNo": "3RT2015-1BB41",
+      "manufacturer": "Siemens",
+      "category": "Contactors",
+      "description": {"en": "Contactor 3kW, 24VDC coil, 1NO", "tr": "Kontaktör 3kW, 24VDC bobin, 1NA"},
+      "specs": "AC-3 7A, S00",
+      "symbol": "contactor_3p"
+    },
+    {
+      "partNo": "3RU2116-1CB0",
+      "manufacturer": "Siemens",
+      "category": "Protection",
+      "description": {"en": "Thermal overload relay 1.8-2.5A", "tr": "Termik röle 1,8-2,5A"},
+      "specs": "S00, class 10",
+      "symbol": "overload_3p"
+    },
+    {
+      "partNo": "6EP3332-6SB00-0AY0",
+      "manufacturer": "Siemens",
+      "category": "Power",
+      "description": {"en": "Power supply 24VDC 2.5A", "tr": "Güç kaynağı 24VDC 2,5A"},
+      "specs": "SITOP PSU100C, 120/230VAC",
+      "symbol": "power_supply_24v"
+    },
+    {
+      "partNo": "MOTOR-0.75KW-4P",
+      "manufacturer": "Generic",
+      "category": "Motors",
+      "description": {"en": "Asynchronous motor 0.75kW 4-pole", "tr": "Asenkron motor 0,75kW 4 kutuplu"},
+      "specs": "400V, 1.9A, 1400rpm, B3",
+      "symbol": "motor_3ph"
+    },
+    {
+      "partNo": "ESTOP-22-1NC",
+      "manufacturer": "Generic",
+      "category": "Control devices",
+      "description": {"en": "Emergency stop mushroom button 22mm, 1NC", "tr": "Acil stop mantar buton 22mm, 1NK"},
+      "specs": "Twist release",
+      "symbol": "estop_nc"
+    },
+    {
+      "partNo": "PB-22-RED-1NC",
+      "manufacturer": "Generic",
+      "category": "Control devices",
+      "description": {"en": "Push button red 22mm, 1NC", "tr": "Buton kırmızı 22mm, 1NK"},
+      "specs": "",
+      "symbol": "pushbutton_nc"
+    },
+    {
+      "partNo": "PB-22-GREEN-1NO",
+      "manufacturer": "Generic",
+      "category": "Control devices",
+      "description": {"en": "Push button green 22mm, 1NO", "tr": "Buton yeşil 22mm, 1NA"},
+      "specs": "",
+      "symbol": "pushbutton_no"
+    },
+    {
+      "partNo": "LAMP-22-GREEN-24V",
+      "manufacturer": "Generic",
+      "category": "Control devices",
+      "description": {"en": "Signal lamp green 22mm, 24VDC LED", "tr": "Sinyal lambası yeşil 22mm, 24VDC LED"},
+      "specs": "",
+      "symbol": "lamp"
+    },
+    {
+      "partNo": "PROX-M12-PNP-NO",
+      "manufacturer": "Generic",
+      "category": "Sensors",
+      "description": {"en": "Inductive sensor M12, PNP NO, 4mm", "tr": "Endüktif sensör M12, PNP NA, 4mm"},
+      "specs": "10-30VDC, 3-wire",
+      "symbol": "sensor_pnp"
+    },
+    {
+      "partNo": "VALVE-5/2-G1/8-24V",
+      "manufacturer": "Generic",
+      "category": "Pneumatic",
+      "description": {"en": "5/2 solenoid valve G1/8, 24VDC, spring return", "tr": "5/2 solenoid valf G1/8, 24VDC, yay geri dönüşlü"},
+      "specs": "",
+      "symbol": "valve_5_2_sol_spring"
+    },
+    {
+      "partNo": "CYL-D25-S100",
+      "manufacturer": "Generic",
+      "category": "Pneumatic",
+      "description": {"en": "Double-acting cylinder D25 x 100", "tr": "Çift etkili silindir D25 x 100"},
+      "specs": "ISO 6432, magnetic piston",
+      "symbol": "cylinder_double"
+    },
+    {
+      "partNo": "FLOW-G1/8-6",
+      "manufacturer": "Generic",
+      "category": "Pneumatic",
+      "description": {"en": "One-way flow control valve G1/8, 6mm", "tr": "Tek yönlü akış kontrol valfi G1/8, 6mm"},
+      "specs": "",
+      "symbol": "flow_control"
+    },
+    {
+      "partNo": "FRL-G1/4",
+      "manufacturer": "Generic",
+      "category": "Pneumatic",
+      "description": {"en": "Filter regulator G1/4 with gauge", "tr": "Filtre regülatör G1/4 manometreli"},
+      "specs": "0.5-10 bar, 40um",
+      "symbol": "frl_unit"
+    },
+    {
+      "partNo": "SIL-G1/8",
+      "manufacturer": "Generic",
+      "category": "Pneumatic",
+      "description": {"en": "Silencer G1/8", "tr": "Susturucu G1/8"},
+      "specs": "Sintered bronze",
+      "symbol": "silencer"
+    }
+  ]
+}

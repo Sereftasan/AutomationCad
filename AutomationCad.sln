@@ -1,0 +1,22 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 16
+VisualStudioVersion = 16.0.31205.134
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutomationCad", "AutomationCad\AutomationCad.csproj", "{7C1F5D0E-3A44-4B7E-9C55-2F6A8D1E4B90}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7C1F5D0E-3A44-4B7E-9C55-2F6A8D1E4B90}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7C1F5D0E-3A44-4B7E-9C55-2F6A8D1E4B90}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7C1F5D0E-3A44-4B7E-9C55-2F6A8D1E4B90}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7C1F5D0E-3A44-4B7E-9C55-2F6A8D1E4B90}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

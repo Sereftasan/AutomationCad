@@ -1,0 +1,14 @@
+{
+  "id": "silencer",
+  "name": {"en": "Silencer", "tr": "Susturucu"},
+  "category": "Pneumatic/Supply",
+  "tagPrefix": "",
+  "tagPos": [6, -1],
+  "pins": [{"name": "", "x": 0, "y": -5}],
+  "graphics": [
+    {"type": "line", "points": [[0, -5], [0, 0]]},
+    {"type": "rect", "x": -2.5, "y": 0, "w": 5, "h": 6},
+    {"type": "line", "points": [[-2.5, 2], [2.5, 2]]},
+    {"type": "line", "points": [[-2.5, 4], [2.5, 4]]}
+  ]
+}

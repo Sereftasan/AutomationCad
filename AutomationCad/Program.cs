@@ -1,0 +1,54 @@
+﻿using System;
+using System.Windows.Forms;
+using AutomationCad.Core;
+using AutomationCad.Forms;
+
+namespace AutomationCad
+{
+    internal static class Program
+    {
+        [STAThread]
+        private static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            // An unexpected error in one command must not close the program and lose the open drawings:
+            // show it, write it to a log file and keep running.
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += delegate(object s, System.Threading.ThreadExceptionEventArgs e) { Report(e.Exception); };
+            try
+            {
+                App.Init();
+                Theme.Init();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("AutomationCad could not start:\n" + ex.Message, "AutomationCad", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            Application.Run(new MainForm());
+        }
+
+        private static bool reporting;
+
+        private static void Report(Exception ex)
+        {
+            if (reporting) return;                  // a failing repaint would otherwise open one box after another
+            reporting = true;
+            try
+            {
+                string log = "";
+                try
+                {
+                    log = System.IO.Path.Combine(App.DataRoot, "error.log");
+                    System.IO.File.AppendAllText(log, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\r\n" + ex + "\r\n\r\n");
+                }
+                catch (Exception) { log = ""; }
+                MessageBox.Show(L.T("Something went wrong in the last action. Your drawings are still open; save your work.") + "\n\n" + ex.Message +
+                                (log != "" ? "\n\n" + L.T("Details were written to:") + "\n" + log : ""),
+                    "AutomationCad", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally { reporting = false; }
+        }
+    }
+}

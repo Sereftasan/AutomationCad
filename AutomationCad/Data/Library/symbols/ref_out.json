@@ -1,0 +1,13 @@
+{
+  "id": "ref_out",
+  "name": {"en": "Reference: continues on another page", "tr": "Referans: başka sayfada devam eder"},
+  "category": "Electrical/References",
+  "tagPrefix": "",
+  "tagPos": [2, -2.5],
+  "showPinNames": false,
+  "pins": [{"name": "", "x": 0, "y": 0}],
+  "graphics": [
+    {"type": "line", "points": [[0, 0], [7, 0]]},
+    {"type": "line", "points": [[7, -2], [11, 0], [7, 2], [7, -2]]}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "formatVersion": 1,
+  "name": "Sample Machine",
+  "customer": "Sample Customer",
+  "projectNo": "P-0001",
+  "drawnBy": "",
+  "date": "2026-11-14",
+  "revision": "0",
+  "description": "Small example: conveyor motor with start/stop circuit and one pneumatic clamp cylinder.",
+  "languages": ["en", "tr"],
+  "sheet": {"width": 420, "height": 297},
+  "options": [{"id": "COOLING", "name": {"en": "Cooling unit", "tr": "Soğutma ünitesi"}, "color": "#0A84FF", "frame": "dashed"}],
+  "pages": ["001", "002", "003", "004"]
+}
