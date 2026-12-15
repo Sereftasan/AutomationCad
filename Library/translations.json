@@ -1,0 +1,17 @@
+{
+  "AIR_SUPPLY": {"en": "Air supply 6 bar", "tr": "Hava beslemesi 6 bar"},
+  "CLAMP_CYLINDER": {"en": "Clamp cylinder", "tr": "Sıkıştırma silindiri"},
+  "CLAMP_VALVE": {"en": "Clamp cylinder valve", "tr": "Sıkıştırma silindiri valfi"},
+  "CONTROL_VOLTAGE": {"en": "Control voltage 24VDC", "tr": "Kumanda gerilimi 24VDC"},
+  "CONVEYOR_MOTOR": {"en": "Conveyor motor", "tr": "Konveyör motoru"},
+  "CONVEYOR_ON": {"en": "Conveyor on", "tr": "Konveyör çalışıyor"},
+  "COOLING_VALVE": {"en": "Cooling valve", "tr": "Soğutma valfi"},
+  "EMERGENCY_STOP": {"en": "Emergency stop", "tr": "Acil stop"},
+  "FROM_PAGE": {"en": "from page", "tr": "sayfadan"},
+  "MAIN_SUPPLY": {"en": "Main supply 3x400V 50Hz + N + PE", "tr": "Ana besleme 3x400V 50Hz + N + PE"},
+  "MAIN_SWITCH": {"en": "Main breaker", "tr": "Ana şalter"},
+  "PART_PRESENT": {"en": "Part present", "tr": "Parça var"},
+  "START": {"en": "Start", "tr": "Başlat"},
+  "STOP": {"en": "Stop", "tr": "Dur"},
+  "TO_PAGE": {"en": "to page", "tr": "sayfaya"}
+}

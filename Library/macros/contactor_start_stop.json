@@ -1,0 +1,18 @@
+{
+  "id": "contactor_start_stop",
+  "name": {"en": "Contactor with start / stop and self-hold", "tr": "Start / stop ve mühürlemeli kontaktör"},
+  "category": "Control",
+  "description": {"en": "Stop button, start button with the self-hold contact of the contactor, coil. Connect the top wire to 24V and the bottom wire to 0V.", "tr": "Stop butonu, kontaktörün mühürleme kontağı ile start butonu, bobin. Üst teli 24V'a, alt teli 0V'a bağlayın."},
+  "entities": [
+    {"type": "wire", "id": "e1", "points": [[10, 0], [10, 10]]},
+    {"type": "symbol", "id": "e2", "symbol": "pushbutton_nc", "x": 10, "y": 20, "tag": "-S1", "description": "Stop"},
+    {"type": "wire", "id": "e3", "points": [[10, 30], [10, 40]]},
+    {"type": "wire", "id": "e4", "points": [[30, 40], [30, 35], [10, 35]]},
+    {"type": "symbol", "id": "e5", "symbol": "pushbutton_no", "x": 10, "y": 50, "tag": "-S2", "description": "Start"},
+    {"type": "symbol", "id": "e6", "symbol": "contact_no", "x": 30, "y": 50, "tag": "-K1"},
+    {"type": "wire", "id": "e7", "points": [[10, 60], [10, 80]]},
+    {"type": "wire", "id": "e8", "points": [[30, 60], [30, 70], [10, 70]]},
+    {"type": "symbol", "id": "e9", "symbol": "coil", "x": 10, "y": 90, "tag": "-K1"},
+    {"type": "wire", "id": "e10", "points": [[10, 100], [10, 110]]}
+  ]
+}

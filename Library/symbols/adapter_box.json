@@ -1,0 +1,13 @@
+{
+  "id": "adapter_box",
+  "name": {"en": "Power adapter (box)", "tr": "Adaptör (kutu)"},
+  "category": "Electrical/Power",
+  "tagPrefix": "-U",
+  "tagPos": [-12, -6],
+  "pins": [{"name": "L", "x": 17.5, "y": -2.5}, {"name": "N", "x": 17.5, "y": 2.5}],
+  "graphics": [
+    {"type": "rect", "x": -12.5, "y": -5, "w": 25, "h": 10},
+    {"type": "line", "points": [[17.5, -2.5], [12.5, -2.5]]},
+    {"type": "line", "points": [[17.5, 2.5], [12.5, 2.5]]}
+  ]
+}

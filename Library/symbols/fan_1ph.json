@@ -1,0 +1,15 @@
+{
+  "id": "fan_1ph",
+  "name": {"en": "Fan 230VAC", "tr": "Fan 230VAC"},
+  "category": "Electrical/Power",
+  "tagPrefix": "-M",
+  "tagPos": [9, -9],
+  "pins": [{"name": "L", "x": -7.5, "y": -15}, {"name": "PE", "x": 0, "y": -15}, {"name": "N", "x": -7.5, "y": 15}],
+  "graphics": [
+    {"type": "circle", "x": 0, "y": 0, "r": 10},
+    {"type": "line", "points": [[-7.5, -15], [-7.5, -6.6]]},
+    {"type": "line", "points": [[0, -15], [0, -10]]},
+    {"type": "line", "points": [[-7.5, 15], [-7.5, 6.6]]},
+    {"type": "text", "x": 0, "y": 1.5, "text": "FAN", "size": 3, "align": "center"}
+  ]
+}

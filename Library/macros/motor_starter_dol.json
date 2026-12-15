@@ -1,0 +1,24 @@
+{
+  "id": "motor_starter_dol",
+  "name": {"en": "Motor starter, direct on line (3~)", "tr": "Motor yol verme, direkt (3~)"},
+  "category": "Power",
+  "description": {"en": "Motor protection switch, contactor, overload relay and motor; connect the three wires at the top to L1 L2 L3.", "tr": "Motor koruma şalteri, kontaktör, termik ve motor; üstteki üç teli L1 L2 L3'e bağlayın."},
+  "entities": [
+    {"type": "wire", "id": "e1", "points": [[10, 0], [10, 10]]},
+    {"type": "wire", "id": "e2", "points": [[20, 0], [20, 10]]},
+    {"type": "wire", "id": "e3", "points": [[30, 0], [30, 10]]},
+    {"type": "symbol", "id": "e4", "symbol": "mcb_3p", "x": 10, "y": 20, "tag": "-Q1", "description": ""},
+    {"type": "wire", "id": "e5", "points": [[10, 30], [10, 40]]},
+    {"type": "wire", "id": "e6", "points": [[20, 30], [20, 40]]},
+    {"type": "wire", "id": "e7", "points": [[30, 30], [30, 40]]},
+    {"type": "symbol", "id": "e8", "symbol": "contactor_3p", "x": 10, "y": 50, "tag": "-K1"},
+    {"type": "wire", "id": "e9", "points": [[10, 60], [10, 70]]},
+    {"type": "wire", "id": "e10", "points": [[20, 60], [20, 70]]},
+    {"type": "wire", "id": "e11", "points": [[30, 60], [30, 70]]},
+    {"type": "symbol", "id": "e12", "symbol": "overload_3p", "x": 10, "y": 80, "tag": "-F1"},
+    {"type": "wire", "id": "e13", "points": [[10, 90], [10, 100]]},
+    {"type": "wire", "id": "e14", "points": [[20, 90], [20, 100]]},
+    {"type": "wire", "id": "e15", "points": [[30, 90], [30, 100]]},
+    {"type": "symbol", "id": "e16", "symbol": "motor_3ph", "x": 10, "y": 110, "tag": "-M1"}
+  ]
+}

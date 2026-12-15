@@ -4,9 +4,26 @@ CAD program for machine automation drawings (electrical and pneumatic). All proj
 simple JSON text files, so an AI assistant can create and change drawings.
 
 - Open `AutomationCad.sln` in Visual Studio 2019 (or newer) and press F5. Target: .NET Framework 4.8, WinForms, no NuGet packages.
-- On the first start the program copies the starter library and a sample project to `Documents\AutomationCad`.
+- Everything of the program stays in its own folder (`C:\Kaban Files\_Projects\_AutomationCad` on the office PC, this
+  repository): the symbol library is `Library` (in GitHub, so both PCs draw with the same symbols), this PC's settings,
+  error log and the sample project are in `_data` (not in GitHub). The drawings are kept elsewhere - `C:\Kaban Files\Şemalar`,
+  where the Open and New Project dialogs start (Settings > Projects Folder...).
+- An older installation kept its settings and library in `Documents\AutomationCad`: the first start in the program folder
+  takes the settings and any symbol or macro the `Library` does not have from there. Then the Documents folder can be deleted
+  (its drawings first moved where they belong).
 - Look: light (default) or dark theme (**View > Dark Theme** or the moon in the menu row); names under the toolbar icons as an option. Both are kept in `settings.json` (`theme`, `toolbarNames`) with the panel layout.
 - File format: `AutomationCad\Data\Docs\FileFormat.md` (the same text is put into every AI prompt).
+
+## Working on two PCs
+
+This folder is the GitHub repository `Sereftasan/AutomationCad`, kept beside the Automation Suite's
+(`C:\Kaban Files\_Projects\_AutomationCad` and `_AutomationSuit`; on the second PC both under
+`D:\Projects\Visual Studio 2019`). The suite finds AutomationCad and its library next to itself.
+
+1. First time on a PC: Visual Studio > **Git > Clone Repository**, address `https://github.com/Sereftasan/AutomationCad`,
+   path `...\_AutomationCad`, then open `AutomationCad.sln` and build.
+2. Before you start working: **Git > Pull**, so you have the latest changes from the other PC and from Claude.
+3. A symbol or macro you made goes to the other PC after **Git > Commit All** and **Git > Push** (or ask Claude to take it in).
 
 ## Source layout
 
@@ -83,6 +100,6 @@ To change a symbol: select it, **Explode Symbol**, edit the lines, select them a
   with AI, and getting help. **Help > Ask an AI how to do it** makes a prompt with the manual and a summary of the open
   project, so any AI chat can guide the user step by step.
 - Files are saved through a temporary file (`App.WriteText`), so a crash while saving cannot leave a half-written file.
-  An unexpected error is shown and written to `Documents\AutomationCad\error.log`; the program keeps running.
+  An unexpected error is shown and written to `_data\error.log`; the program keeps running.
 - All tables have a quiet filter box under every column caption; it turns blue when it filters
   (text = contains, `=text` exactly, `!text` not, `=` empty, Esc clears).

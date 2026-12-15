@@ -1,0 +1,14 @@
+{
+  "id": "ref_in",
+  "name": {"en": "Reference: comes from another page", "tr": "Referans: başka sayfadan gelir"},
+  "category": "Electrical/References",
+  "tagPrefix": "",
+  "tagPos": [-11, -2.5],
+  "showPinNames": false,
+  "pins": [{"name": "", "x": 0, "y": 0}],
+  "graphics": [
+    {"type": "line", "points": [[0, 0], [-4, 0]]},
+    {"type": "line", "points": [[-8, -2], [-4, 0], [-8, 2], [-8, -2]]},
+    {"type": "line", "points": [[-8, 0], [-11, 0]]}
+  ]
+}

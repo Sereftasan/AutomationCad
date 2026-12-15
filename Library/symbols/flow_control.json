@@ -1,0 +1,16 @@
+{
+  "id": "flow_control",
+  "name": {"en": "One-way flow control valve", "tr": "Tek yönlü akış kontrol valfi"},
+  "category": "Pneumatic/Valves",
+  "tagPrefix": "-RZ",
+  "tagPos": [7, -1],
+  "pins": [{"name": "1", "x": 0, "y": 10}, {"name": "2", "x": 0, "y": -10}],
+  "graphics": [
+    {"type": "rect", "x": -5, "y": -6, "w": 10, "h": 12},
+    {"type": "line", "points": [[0, -10], [0, 10]]},
+    {"type": "arc", "x": -4.5, "y": 0, "r": 3.5, "start": -40, "sweep": 80},
+    {"type": "arc", "x": 4.5, "y": 0, "r": 3.5, "start": 140, "sweep": 80},
+    {"type": "line", "points": [[-4, 4], [4, -4]]},
+    {"type": "line", "points": [[4, -4], [3.08, -2.09], [2.09, -3.08]], "closed": true, "fill": true}
+  ]
+}

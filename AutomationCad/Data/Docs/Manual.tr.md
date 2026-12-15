@@ -165,4 +165,4 @@ Program bir yapay zekâ ile kendiliğinden konuşmaz. Yapay zekânın ihtiyaç d
 
 ## 12. Dosyalar
 
-Proje bir klasördür: `project.json`, `translations.json`, `pages/001.json` ... Kütüphane (semboller, malzeme veritabanı, ortak çeviriler) tüm projelerin paylaştığı ayrı bir klasördür (**Kütüphane > Kütüphane Klasörünü Aç**). **Yardım > Dosya Biçimi Açıklaması** her alanı açıklar; yapay zekâya verilen metin de budur. Dosyaları bir metin düzenleyicide düzenleyebilirsiniz; `F5` yeniden yükler.
+Proje bir klasördür: `project.json`, `translations.json`, `pages/001.json` ... Kütüphane (semboller, malzeme veritabanı, ortak çeviriler) tüm projelerin paylaştığı ayrı bir klasördür: programın klasöründeki `Library` (**Kütüphane > Kütüphane Klasörünü Aç**). Programın ayarları `_data` klasöründedir; çizimleriniz seçtiğiniz yerde durur - Proje Aç ve Yeni Proje pencereleri projeler klasöründe açılır (`C:\Kaban Files\Şemalar`, **Ayarlar > Projeler Klasörü...**). **Yardım > Dosya Biçimi Açıklaması** her alanı açıklar; yapay zekâya verilen metin de budur. Dosyaları bir metin düzenleyicide düzenleyebilirsiniz; `F5` yeniden yükler.

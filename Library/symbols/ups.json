@@ -1,0 +1,16 @@
+{
+  "id": "ups",
+  "name": {"en": "UPS (uninterruptible power supply)", "tr": "UPS (kesintisiz güç kaynağı)"},
+  "category": "Electrical/Power",
+  "tagPrefix": "-U",
+  "tagPos": [-23, -9],
+  "pins": [{"name": "N", "x": -5, "y": -20}, {"name": "L", "x": 15, "y": -20}, {"name": "N'", "x": -15, "y": 20}, {"name": "L'", "x": 15, "y": 20}],
+  "graphics": [
+    {"type": "rect", "x": -25, "y": -15, "w": 50, "h": 30},
+    {"type": "line", "points": [[-5, -20], [-5, -15]]},
+    {"type": "line", "points": [[15, -20], [15, -15]]},
+    {"type": "line", "points": [[-15, 20], [-15, 15]]},
+    {"type": "line", "points": [[15, 20], [15, 15]]},
+    {"type": "text", "x": 0, "y": 1.5, "text": "UPS", "size": 4, "align": "center"}
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "valve_3_2_sol_spring",
+  "name": {"en": "3/2 valve NC, solenoid / spring return", "tr": "3/2 valf NK, solenoid / yay geri dönüşlü"},
+  "category": "Pneumatic/Valves",
+  "tagPrefix": "-QM",
+  "tagPos": [-28, -9],
+  "pins": [
+    {"name": "2", "x": 10, "y": -15, "lx": 10.8, "ly": -11.5},
+    {"name": "1", "x": 5, "y": 15, "lx": 5.8, "ly": 14.5},
+    {"name": "3", "x": 15, "y": 15, "lx": 15.8, "ly": 14.5}
+  ],
+  "graphics": [
+    {"type": "rect", "x": -20, "y": -10, "w": 20, "h": 20},
+    {"type": "rect", "x": 0, "y": -10, "w": 20, "h": 20},
+    {"type": "line", "points": [[10, -10], [15, 10]]},
+    {"type": "line", "points": [[15, 10], [13.5, 7.7], [15.24, 7.26]], "closed": true, "fill": true},
+    {"type": "line", "points": [[5, 10], [5, 7]]},
+    {"type": "line", "points": [[3.5, 7], [6.5, 7]]},
+    {"type": "line", "points": [[-15, 10], [-10, -10]]},
+    {"type": "line", "points": [[-10, -10], [-9.76, -7.26], [-11.5, -7.7]], "closed": true, "fill": true},
+    {"type": "line", "points": [[-5, 10], [-5, 7]]},
+    {"type": "line", "points": [[-6.5, 7], [-3.5, 7]]},
+    {"type": "line", "points": [[10, -15], [10, -10]]},
+    {"type": "line", "points": [[5, 10], [5, 15]]},
+    {"type": "line", "points": [[15, 10], [15, 15]]},
+    {"type": "rect", "x": -28, "y": -4, "w": 8, "h": 8},
+    {"type": "line", "points": [[-28, 4], [-24, -4]]},
+    {"type": "line", "points": [[20, 0], [21.5, -3], [23.5, 3], [25.5, -3], [27.5, 3], [29, 0]]}
+  ]
+}

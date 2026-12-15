@@ -225,7 +225,7 @@ namespace AutomationCad.Forms
                 string last = App.Settings.Str("lastProject");
                 List<string> open = App.GetList("openProjects");
                 if (open.Count == 0 && last != "") open.Add(last);
-                string sample = Path.Combine(App.ProjectsDir, "SampleProject");
+                string sample = App.SampleFolder;
                 if (!open.Any(f => File.Exists(Path.Combine(f, "project.json"))) && File.Exists(Path.Combine(sample, "project.json"))) open.Add(sample);
                 Project activate = null;
                 foreach (string folder in open)
@@ -534,10 +534,9 @@ namespace AutomationCad.Forms
             Tool("symbols", "Symbol", "Symbol", delegate { dock.Activate("symbols"); symbolsPanel.FocusSearch(); }, null, "Open the toolbox: double-click a symbol or drag it onto the page.");
             AddToolButton(CadTool.Trim, "trim", "Trim (cut away parts of lines and wires)", "Trim", "T", "Click the part of a line or wire to cut away, up to the next crossing.");
             Group();
-            Tool("rotate_ccw", "Rotate Counter-clockwise", "Rotate left", delegate { canvas.RotateSelection(false); canvas.Focus(); }, "Shift+R", "Turn the selected parts 90° to the left.");
+            // one rotate and one mirror: the other directions are rarely needed (Edit menu, Shift+R / Shift+M)
             Tool("rotate_cw", "Rotate Clockwise", "Rotate right", delegate { canvas.RotateSelection(true); canvas.Focus(); }, "R", "Turn the selected parts 90° to the right.");
             Tool("mirror", "Mirror Left / Right", "Mirror", delegate { canvas.MirrorSelection(); canvas.Focus(); }, "M", "Mirror the selected parts left and right.");
-            Tool("flip_v", "Flip Upside Down", "Flip", delegate { canvas.FlipSelection(); canvas.Focus(); }, "Shift+M", "Turn the selected parts upside down.");
             Group();
             Tool("delete", "Delete", "Delete", delegate { canvas.DeleteSelection(); canvas.Focus(); }, "Del", "Delete the selected parts.");
             Tool("make_symbol", "Create Symbol from Selection...", "Make symbol", delegate { CreateSymbol(); }, null, "Save the selected lines, wires and texts as a new library symbol.");
@@ -579,6 +578,10 @@ namespace AutomationCad.Forms
 
             // ----- pages panel toolbar
             pagesBar.Items.Clear();
+            namesButton = Small(pagesBar, "names", "Show Page Names", delegate { TogglePageNames(); });
+            namesButton.Checked = showPageNames;
+            namesButton.Overflow = ToolStripItemOverflow.Never;
+            pagesBar.Items.Add(new ToolStripSeparator());
             Small(pagesBar, "add", "Add Page...", delegate { AddPage(); });
             Small(pagesBar, "copy_page", "Copy Page", delegate { CopyPage(); });
             Small(pagesBar, "paste_page", "Paste Page (after the selected page)", delegate { PastePage(); });
@@ -589,9 +592,6 @@ namespace AutomationCad.Forms
             Small(pagesBar, "up", "Move Up", delegate { MovePage(-1); });
             Small(pagesBar, "down", "Move Down", delegate { MovePage(1); });
             Small(pagesBar, "renumber", "Renumber Pages", delegate { RenumberPages(); });
-            pagesBar.Items.Add(new ToolStripSeparator());
-            namesButton = Small(pagesBar, "names", "Show Page Names", delegate { TogglePageNames(); });
-            namesButton.Checked = showPageNames;
 
             BuildStatus();
             optionsPanel.Rebuild();
@@ -620,6 +620,7 @@ namespace AutomationCad.Forms
             ToolStripMenuItem uiTr = new ToolStripMenuItem("Türkçe", null, delegate { SetUiLanguage("tr"); }) { Checked = L.Lang == "tr" };
             settings.DropDownItems.Add(Sub("Program Language", uiEn, uiTr));
             settings.DropDownItems.Add(new ToolStripSeparator());
+            settings.DropDownItems.Add(Item("Projects Folder...", delegate { ChooseProjectsFolder(); }, "folder"));
             settings.DropDownItems.Add(Item("Open Library Folder", delegate { OpenFolder(App.LibraryPath); }, "folder"));
             Theme.Roomy(settings.DropDownItems);
             settings.Margin = new Padding(2, 1, 0, 1);
@@ -1521,6 +1522,17 @@ namespace AutomationCad.Forms
             if (p != null) SetProject(p);
         }
 
+        /// <summary>Where the Open / New Project dialogs start (the drawings folder, C:\Kaban Files\Şemalar by default).</summary>
+        private void ChooseProjectsFolder()
+        {
+            using (FolderBrowserDialog d = new FolderBrowserDialog { Description = L.T("The folder your drawings are kept in (the Open and New Project dialogs start there)"), SelectedPath = App.ProjectsDir })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                App.Settings["projectsFolder"] = d.SelectedPath;
+                App.SaveSettings();
+            }
+        }
+
         private void OpenProjectDialog()
         {
             using (OpenFileDialog d = new OpenFileDialog
@@ -2279,10 +2291,8 @@ namespace AutomationCad.Forms
             m.Items.Add(Item("Paste", delegate { canvas.Paste(); }, null, Keys.None, "Ctrl+V"));
             m.Items.Add(en(Item("Delete", delegate { canvas.DeleteSelection(); }, "delete", Keys.None, "Del"), any));
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(en(Item("Rotate Counter-clockwise", delegate { canvas.RotateSelection(false); }, "rotate_ccw", Keys.None, "Shift+R"), any));
             m.Items.Add(en(Item("Rotate Clockwise", delegate { canvas.RotateSelection(true); }, "rotate_cw", Keys.None, "R"), any));
             m.Items.Add(en(Item("Mirror Left / Right", delegate { canvas.MirrorSelection(); }, "mirror", Keys.None, "M"), any));
-            m.Items.Add(en(Item("Flip Upside Down", delegate { canvas.FlipSelection(); }, "flip_v", Keys.None, "Shift+M"), any));
             m.Items.Add(new ToolStripSeparator());
 
             // option of the selected parts: this is how a part of a page belongs to an option (no second page needed)

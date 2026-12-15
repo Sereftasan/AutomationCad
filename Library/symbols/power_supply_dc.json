@@ -1,0 +1,24 @@
+{
+  "id": "power_supply_dc",
+  "name": {"en": "Power supply / DC-DC converter", "tr": "Güç kaynağı / DC-DC dönüştürücü"},
+  "category": "Electrical/Power",
+  "tagPrefix": "-G",
+  "tagPos": [-4, 13.5],
+  "showPinNames": true,
+  "pins": [
+    {"name": "L", "x": -12.5, "y": -15},
+    {"name": "+", "x": 12.5, "y": -15},
+    {"name": "N", "x": -12.5, "y": 15},
+    {"name": "-", "x": 12.5, "y": 15},
+    {"name": "PE", "x": 2.5, "y": -15}
+  ],
+  "graphics": [
+    {"type": "line", "points": [[2.5, -15], [2.5, -10]], "style": "dashdot"},
+    {"type": "rect", "x": -17.5, "y": -10, "w": 35, "h": 20},
+    {"type": "line", "points": [[-17.5, 10], [17.5, -10]]},
+    {"type": "line", "points": [[-12.5, -15], [-12.5, -10]]},
+    {"type": "line", "points": [[12.5, -15], [12.5, -10]]},
+    {"type": "line", "points": [[-12.5, 15], [-12.5, 10]]},
+    {"type": "line", "points": [[12.5, 15], [12.5, 10]]}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "selector_switch_no",
+  "name": {"en": "Selector switch NO", "tr": "Seçici anahtar NA"},
+  "category": "Electrical/Control devices",
+  "tagPrefix": "-S",
+  "tagPos": [6, -1],
+  "pins": [{"name": "13", "x": 0, "y": -10}, {"name": "14", "x": 0, "y": 10}],
+  "graphics": [
+    {"type": "line", "points": [[0, -10], [0, -5]]},
+    {"type": "line", "points": [[0, 5], [-4, -4]]},
+    {"type": "line", "points": [[0, 5], [0, 10]]},
+    {"type": "line", "points": [[-2.2, 0], [-7, 0]], "style": "dashed", "width": 0.2},
+    {"type": "line", "points": [[-7, -3], [-7, 3]]},
+    {"type": "line", "points": [[-7, -3], [-9, -3]]},
+    {"type": "line", "points": [[-7, 3], [-5, 3]]}
+  ]
+}

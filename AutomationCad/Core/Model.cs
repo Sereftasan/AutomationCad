@@ -1013,12 +1013,33 @@ namespace AutomationCad.Core
             return lib != null && lib.Translations.TryGetValue(key, out t) ? t : null;
         }
         public static string Lang = "en";                       // language of the drawing texts
-        public static string DataRoot = "";                     // Documents\AutomationCad
+        public static string ProgramRoot = "";                  // the program's folder: the one with AutomationCad.sln (C:\Kaban Files\_Projects\_AutomationCad)
+        public static string DataRoot = "";                     // <program folder>\_data: this PC's settings, error log, the sample project (not in GitHub)
         public static string ExeDataDir = "";                   // <exe folder>\Data (defaults shipped with the program)
         public static JsonObject Settings = new JsonObject();
 
+        /// <summary>Where the drawings are kept: AutomationCad never moves them there; dialogs start there.</summary>
+        public const string KabanDrawings = @"C:\Kaban Files\Şemalar";
+
         public static string SettingsFile { get { return Path.Combine(DataRoot, "settings.json"); } }
-        public static string ProjectsDir { get { return Path.Combine(DataRoot, "Projects"); } }
+
+        /// <summary>The folder the Open / New Project dialogs start in: Settings > Projects Folder, else C:\Kaban Files\Şemalar,
+        /// else _data\Projects.</summary>
+        public static string ProjectsDir
+        {
+            get
+            {
+                string p = Settings.Str("projectsFolder");
+                if (p != "" && Directory.Exists(p)) return p;
+                return Directory.Exists(KabanDrawings) ? KabanDrawings : Path.Combine(DataRoot, "Projects");
+            }
+        }
+
+        /// <summary>The sample project (copied from the program's Data on the first start).</summary>
+        public static string SampleFolder { get { return Path.Combine(DataRoot, "Projects", "SampleProject"); } }
+
+        /// <summary>Where the program kept its files before 15.12.2026 (moved from there on the first start).</summary>
+        public static string OldDocumentsRoot { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AutomationCad"); } }
         public static string FormatDocFile { get { return Path.Combine(ExeDataDir, "Docs", "FileFormat.md"); } }
 
         /// <summary>The manual in the program language (English when there is no translation).</summary>
@@ -1036,34 +1057,119 @@ namespace AutomationCad.Core
             get
             {
                 string p = Settings.Str("libraryPath");
-                return p != "" ? p : Path.Combine(DataRoot, "Library");
+                return p != "" ? p : Path.Combine(ProgramRoot, "Library");
             }
         }
 
         public static void Init()
         {
             ExeDataDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data");
-            DataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AutomationCad");
+            ProgramRoot = FindRoot(AppDomain.CurrentDomain.BaseDirectory, "AutomationCad.sln");
+            DataRoot = Path.Combine(ProgramRoot, "_data");
+            bool first = !File.Exists(SettingsFile);
             Directory.CreateDirectory(DataRoot);
+            if (first) MoveSettingsFromDocuments();
             try
             {
                 if (File.Exists(SettingsFile)) Settings = Json.ParseObject(File.ReadAllText(SettingsFile, Encoding.UTF8));
             }
             catch { Settings = new JsonObject(); }
 
-            // First run: copy the starter library and the sample project to the user's documents.
-            string defaultLib = Path.Combine(DataRoot, "Library");
+            // the library is the program folder's Library (in GitHub, the same on every PC); a new folder gets the starter library
+            string defaultLib = Path.Combine(ProgramRoot, "Library");
             if (!Directory.Exists(defaultLib) && Directory.Exists(Path.Combine(ExeDataDir, "Library")))
                 CopyDir(Path.Combine(ExeDataDir, "Library"), defaultLib);
+            if (first) MoveSymbolsFromDocuments(defaultLib);
             SeedNewSymbols(defaultLib);
-            if (!Directory.Exists(ProjectsDir))
+            string samples = Path.Combine(DataRoot, "Projects");
+            if (!Directory.Exists(samples))
             {
-                Directory.CreateDirectory(ProjectsDir);
+                Directory.CreateDirectory(samples);
                 if (Directory.Exists(Path.Combine(ExeDataDir, "Projects")))
-                    CopyDir(Path.Combine(ExeDataDir, "Projects"), ProjectsDir);
+                    CopyDir(Path.Combine(ExeDataDir, "Projects"), samples);
             }
             L.Load(Settings.Str("uiLanguage", "en"));
             ReloadLibrary();
+        }
+
+        /// <summary>The first folder from start upwards that holds the marker file (the solution), else start itself.</summary>
+        public static string FindRoot(string start, string marker)
+        {
+            string dir = start.TrimEnd('\\', '/');
+            for (int up = 0; up < 6 && !string.IsNullOrEmpty(dir); up++)
+            {
+                if (File.Exists(Path.Combine(dir, marker))) return dir;
+                dir = Path.GetDirectoryName(dir);
+            }
+            return start.TrimEnd('\\', '/');
+        }
+
+        /// <summary>
+        /// First start in the program folder: this PC's settings come from Documents\AutomationCad (where they were before),
+        /// without a library path into Documents and with the sample project's new place. Documents\AutomationCad itself is
+        /// left as it is (the drawings there stay where they are; delete the folder by hand once nothing is needed from it).
+        /// </summary>
+        private static void MoveSettingsFromDocuments()
+        {
+            try
+            {
+                string old = OldDocumentsRoot, file = Path.Combine(old, "settings.json");
+                if (!File.Exists(file) || SameFolder(old, DataRoot)) return;
+                JsonObject o = Json.ParseObject(File.ReadAllText(file, Encoding.UTF8));
+                string lib = o.Str("libraryPath");
+                if (lib != "" && IsUnder(lib, old)) o.Remove("libraryPath");
+                string oldSample = Path.Combine(old, "Projects", "SampleProject");
+                foreach (string key in new[] { "recentProjects", "openProjects", "sampleProjects" })
+                {
+                    List<object> l = o.Arr(key);
+                    if (l == null) continue;
+                    o[key] = l.OfType<string>().Select(f => SameFolder(f, oldSample) ? SampleFolder : f).Cast<object>().ToList();
+                }
+                if (SameFolder(o.Str("lastProject"), oldSample)) o["lastProject"] = SampleFolder;
+                WriteText(SettingsFile, Json.Write(o));
+            }
+            catch (Exception) { /* a fresh start without the old settings is fine */ }
+        }
+
+        /// <summary>Symbols and macros of the old Documents library the program folder's library does not have (a symbol made
+        /// on this PC only). Nothing is overwritten.</summary>
+        private static void MoveSymbolsFromDocuments(string lib)
+        {
+            try
+            {
+                string old = Path.Combine(OldDocumentsRoot, "Library");
+                if (!Directory.Exists(old) || SameFolder(old, lib)) return;
+                foreach (string sub in new[] { "symbols", "macros" })
+                {
+                    string src = Path.Combine(old, sub), dst = Path.Combine(lib, sub);
+                    if (!Directory.Exists(src)) continue;
+                    Directory.CreateDirectory(dst);
+                    foreach (string f in Directory.GetFiles(src, "*.json"))
+                    {
+                        string target = Path.Combine(dst, Path.GetFileName(f));
+                        if (!File.Exists(target)) File.Copy(f, target);
+                    }
+                }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        private static bool SameFolder(string a, string b)
+        {
+            if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return false;
+            try { return string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase); }
+            catch (Exception) { return false; }
+        }
+
+        private static bool IsUnder(string path, string folder)
+        {
+            try
+            {
+                string p = Path.GetFullPath(path).TrimEnd('\\', '/') + Path.DirectorySeparatorChar, f = Path.GetFullPath(folder).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+                return p.StartsWith(f, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception) { return false; }
         }
 
         public static void ReloadLibrary()

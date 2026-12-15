@@ -2,3 +2,9 @@ bin/
 obj/
 .vs/
 *.user
+# this PC's settings, error log and the sample project
+_data/
+# drawings and backups are not program files
+Projeler/
+_backup/
+Library/_backup/

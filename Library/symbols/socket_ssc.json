@@ -1,0 +1,43 @@
+{
+  "id": "socket_ssc",
+  "name": {"en": "FX5-SSC simple motion module I/O connector", "tr": "FX5-SSC basit hareket modülü I/O soketi"},
+  "category": "Electrical/PLC",
+  "tagPrefix": "-U",
+  "tagPos": [0, -9],
+  "showPinNames": false,
+  "pins": [
+    {"name": "26", "x": 0, "y": 0},
+    {"name": "13", "x": 0, "y": 10},
+    {"name": "11", "x": 0, "y": 20},
+    {"name": "24", "x": 0, "y": 30},
+    {"name": "12", "x": 0, "y": 40},
+    {"name": "25", "x": 0, "y": 50},
+    {"name": "4", "x": 0, "y": 60},
+    {"name": "5", "x": 0, "y": 70},
+    {"name": "17", "x": 0, "y": 80},
+    {"name": "18", "x": 0, "y": 90}
+  ],
+  "graphics": [
+    {"type": "rect", "x": 0, "y": -7.5, "w": 42.5, "h": 105},
+    {"type": "circle", "x": 0, "y": 0, "r": 0.8, "fill": true},
+    {"type": "text", "x": 5, "y": 1.5, "text": "26  (COM)", "size": 3},
+    {"type": "circle", "x": 0, "y": 10, "r": 0.8, "fill": true},
+    {"type": "text", "x": 5, "y": 11.5, "text": "13  (COM)", "size": 3},
+    {"type": "circle", "x": 0, "y": 20, "r": 0.8, "fill": true},
+    {"type": "text", "x": 5, "y": 21.5, "text": "11  (DI1)", "size": 3},
+    {"type": "circle", "x": 0, "y": 30, "r": 0.8, "fill": true},
+    {"type": "text", "x": 5, "y": 31.5, "text": "24  (DI2)", "size": 3},
+    {"type": "circle", "x": 0, "y": 40, "r": 0.8, "fill": true},
+    {"type": "text", "x": 5, "y": 41.5, "text": "12  (DI3)", "size": 3},
+    {"type": "circle", "x": 0, "y": 50, "r": 0.8, "fill": true},
+    {"type": "text", "x": 5, "y": 51.5, "text": "25  (DI4)", "size": 3},
+    {"type": "circle", "x": 0, "y": 60, "r": 0.8, "fill": true},
+    {"type": "text", "x": 5, "y": 61.5, "text": "4  (HAH)A+", "size": 3},
+    {"type": "circle", "x": 0, "y": 70, "r": 0.8, "fill": true},
+    {"type": "text", "x": 5, "y": 71.5, "text": "5  (HAL)A-", "size": 3},
+    {"type": "circle", "x": 0, "y": 80, "r": 0.8, "fill": true},
+    {"type": "text", "x": 5, "y": 81.5, "text": "17  (HBH)B+", "size": 3},
+    {"type": "circle", "x": 0, "y": 90, "r": 0.8, "fill": true},
+    {"type": "text", "x": 5, "y": 91.5, "text": "18  (HBL)B-", "size": 3}
+  ]
+}

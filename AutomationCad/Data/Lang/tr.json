@@ -761,5 +761,7 @@
   "Zoom in": "Yakınlaştır",
   "Zoom out": "Uzaklaştır",
   "{0} parts selected": "{0} parça seçili",
-  "{0} selected": "{0} seçili"
+  "{0} selected": "{0} seçili",
+  "Projects Folder...": "Projeler Klasörü...",
+  "The folder your drawings are kept in (the Open and New Project dialogs start there)": "Çizimlerinizin tutulduğu klasör (Proje Aç ve Yeni Proje pencereleri orada açılır)"
 }

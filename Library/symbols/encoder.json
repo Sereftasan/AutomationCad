@@ -1,0 +1,13 @@
+{
+  "id": "encoder",
+  "name": {"en": "Encoder", "tr": "Enkoder"},
+  "category": "Electrical/Sensors",
+  "tagPrefix": "",
+  "tagPos": [6, 1],
+  "showPinNames": false,
+  "pins": [{"name": "", "x": 0, "y": -10}],
+  "graphics": [
+    {"type": "circle", "x": 0, "y": 0, "r": 5},
+    {"type": "line", "points": [[0, -10], [0, -5]]}
+  ]
+}

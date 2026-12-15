@@ -1,0 +1,303 @@
+{
+  "components": [
+    {
+      "partNo": "5SL6316-7",
+      "manufacturer": "Siemens",
+      "category": "Protection",
+      "description": {"en": "Miniature circuit breaker 3P C16", "tr": "Otomatik sigorta 3P C16"},
+      "specs": "400V, 16A, C, 6kA",
+      "symbol": "mcb_3p"
+    },
+    {
+      "partNo": "5SL6106-7",
+      "manufacturer": "Siemens",
+      "category": "Protection",
+      "description": {"en": "Miniature circuit breaker 1P C6", "tr": "Otomatik sigorta 1P C6"},
+      "specs": "230V, 6A, C, 6kA",
+      "symbol": "mcb_1p"
+    },
+    {
+      "partNo": "3RT2015-1BB41",
+      "manufacturer": "Siemens",
+      "category": "Contactors",
+      "description": {"en": "Contactor 3kW, 24VDC coil, 1NO", "tr": "Kontaktör 3kW, 24VDC bobin, 1NA"},
+      "specs": "AC-3 7A, S00",
+      "symbol": "contactor_3p"
+    },
+    {
+      "partNo": "3RU2116-1CB0",
+      "manufacturer": "Siemens",
+      "category": "Protection",
+      "description": {"en": "Thermal overload relay 1.8-2.5A", "tr": "Termik röle 1,8-2,5A"},
+      "specs": "S00, class 10",
+      "symbol": "overload_3p"
+    },
+    {
+      "partNo": "6EP3332-6SB00-0AY0",
+      "manufacturer": "Siemens",
+      "category": "Power",
+      "description": {"en": "Power supply 24VDC 2.5A", "tr": "Güç kaynağı 24VDC 2,5A"},
+      "specs": "SITOP PSU100C, 120/230VAC",
+      "symbol": "power_supply_24v"
+    },
+    {
+      "partNo": "MOTOR-0.75KW-4P",
+      "manufacturer": "Generic",
+      "category": "Motors",
+      "description": {"en": "Asynchronous motor 0.75kW 4-pole", "tr": "Asenkron motor 0,75kW 4 kutuplu"},
+      "specs": "400V, 1.9A, 1400rpm, B3",
+      "symbol": "motor_3ph"
+    },
+    {
+      "partNo": "ESTOP-22-1NC",
+      "manufacturer": "Generic",
+      "category": "Control devices",
+      "description": {"en": "Emergency stop mushroom button 22mm, 1NC", "tr": "Acil stop mantar buton 22mm, 1NK"},
+      "specs": "Twist release",
+      "symbol": "estop_nc"
+    },
+    {
+      "partNo": "PB-22-RED-1NC",
+      "manufacturer": "Generic",
+      "category": "Control devices",
+      "description": {"en": "Push button red 22mm, 1NC", "tr": "Buton kırmızı 22mm, 1NK"},
+      "specs": "",
+      "symbol": "pushbutton_nc"
+    },
+    {
+      "partNo": "PB-22-GREEN-1NO",
+      "manufacturer": "Generic",
+      "category": "Control devices",
+      "description": {"en": "Push button green 22mm, 1NO", "tr": "Buton yeşil 22mm, 1NA"},
+      "specs": "",
+      "symbol": "pushbutton_no"
+    },
+    {
+      "partNo": "LAMP-22-GREEN-24V",
+      "manufacturer": "Generic",
+      "category": "Control devices",
+      "description": {"en": "Signal lamp green 22mm, 24VDC LED", "tr": "Sinyal lambası yeşil 22mm, 24VDC LED"},
+      "specs": "",
+      "symbol": "lamp"
+    },
+    {
+      "partNo": "PROX-M12-PNP-NO",
+      "manufacturer": "Generic",
+      "category": "Sensors",
+      "description": {"en": "Inductive sensor M12, PNP NO, 4mm", "tr": "Endüktif sensör M12, PNP NA, 4mm"},
+      "specs": "10-30VDC, 3-wire",
+      "symbol": "sensor_pnp"
+    },
+    {
+      "partNo": "VALVE-5/2-G1/8-24V",
+      "manufacturer": "Generic",
+      "category": "Pneumatic",
+      "description": {"en": "5/2 solenoid valve G1/8, 24VDC, spring return", "tr": "5/2 solenoid valf G1/8, 24VDC, yay geri dönüşlü"},
+      "specs": "",
+      "symbol": "valve_5_2_sol_spring"
+    },
+    {
+      "partNo": "CYL-D25-S100",
+      "manufacturer": "Generic",
+      "category": "Pneumatic",
+      "description": {"en": "Double-acting cylinder D25 x 100", "tr": "Çift etkili silindir D25 x 100"},
+      "specs": "ISO 6432, magnetic piston",
+      "symbol": "cylinder_double"
+    },
+    {
+      "partNo": "FLOW-G1/8-6",
+      "manufacturer": "Generic",
+      "category": "Pneumatic",
+      "description": {"en": "One-way flow control valve G1/8, 6mm", "tr": "Tek yönlü akış kontrol valfi G1/8, 6mm"},
+      "specs": "",
+      "symbol": "flow_control"
+    },
+    {
+      "partNo": "FRL-G1/4",
+      "manufacturer": "Generic",
+      "category": "Pneumatic",
+      "description": {"en": "Filter regulator G1/4 with gauge", "tr": "Filtre regülatör G1/4 manometreli"},
+      "specs": "0.5-10 bar, 40um",
+      "symbol": "frl_unit"
+    },
+    {
+      "partNo": "SIL-G1/8",
+      "manufacturer": "Generic",
+      "category": "Pneumatic",
+      "description": {"en": "Silencer G1/8", "tr": "Susturucu G1/8"},
+      "specs": "Sintered bronze",
+      "symbol": "silencer"
+    },
+    {
+      "partNo": "H3USN",
+      "manufacturer": "Generic",
+      "category": "Protection",
+      "description": {"en": "Phase monitoring relay 3P+N", "tr": "Faz koruma rölesi 3P+N"},
+      "specs": "Faz-Nötr 220V, Üst/Alt V %10, T1/T2 0.3s",
+      "symbol": "phase_monitor"
+    },
+    {
+      "partNo": "CS-AR-05",
+      "manufacturer": "Pizzato",
+      "category": "Safety relays",
+      "description": {"en": "Safety relay for emergency stop and guards, 2 channels", "tr": "Acil stop ve kapı emniyet rölesi, 2 kanal"},
+      "specs": "24VAC/DC",
+      "symbol": "safety_relay_8"
+    },
+    {
+      "partNo": "MR-JE-200BF",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "Drives",
+      "description": {"en": "Servo amplifier MR-JE-B 2 kW, SSCNET III/H", "tr": "Servo sürücü MR-JE-B 2 kW, SSCNET III/H"},
+      "specs": "",
+      "symbol": "servo_amp_mrje"
+    },
+    {
+      "partNo": "MR-JE-70BF",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "Drives",
+      "description": {"en": "Servo amplifier MR-JE-B 0.75 kW, SSCNET III/H", "tr": "Servo sürücü MR-JE-B 0.75 kW, SSCNET III/H"},
+      "specs": "",
+      "symbol": "servo_amp_mrje"
+    },
+    {
+      "partNo": "MR-JE-40BF",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "Drives",
+      "description": {"en": "Servo amplifier MR-JE-B 0.4 kW, SSCNET III/H", "tr": "Servo sürücü MR-JE-B 0.4 kW, SSCNET III/H"},
+      "specs": "",
+      "symbol": "servo_amp_mrje"
+    },
+    {
+      "partNo": "HG-SN152JK",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "Motors",
+      "description": {"en": "Servo motor 1.5 kW", "tr": "Servo motor 1,5 kW"},
+      "specs": "Servo Motor 1,5 kW-400V",
+      "symbol": "motor_3ph"
+    },
+    {
+      "partNo": "HG-KN43",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "Motors",
+      "description": {"en": "Servo motor 0.4 kW", "tr": "Servo motor 0,4 kW"},
+      "specs": "Servo Motor 0.4 kW-200V",
+      "symbol": "motor_3ph"
+    },
+    {
+      "partNo": "HG-KN73",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "Motors",
+      "description": {"en": "Servo motor 0.75 kW", "tr": "Servo motor 0,75 kW"},
+      "specs": "Servo Motor 0.75 kW-200V",
+      "symbol": "motor_3ph"
+    },
+    {
+      "partNo": "HG-KN73B",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "Motors",
+      "description": {"en": "Servo motor 0.75 kW with brake", "tr": "Servo motor 0,75 kW frenli"},
+      "specs": "Servo Motor 0.75 kW-200V",
+      "symbol": "motor_3ph"
+    },
+    {
+      "partNo": "FR-D720S-025-EC",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "Drives",
+      "description": {"en": "Inverter 1-phase 200V 0.4 kW", "tr": "İnvertör 1 faz 200V 0,4 kW"},
+      "specs": "FR-D700 series",
+      "symbol": "inverter_frd720"
+    },
+    {
+      "partNo": "FR-D720-070SC-EC",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "Drives",
+      "description": {"en": "Inverter 200V 1.5 kW", "tr": "İnvertör 200V 1,5 kW"},
+      "specs": "FR-D700 series",
+      "symbol": "inverter_frd720"
+    },
+    {
+      "partNo": "FX5U-64MT/ESS",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "PLC",
+      "description": {
+        "en": "PLC CPU FX5U, 32 inputs / 32 transistor outputs (source), 100-240VAC supply",
+        "tr": "PLC CPU FX5U, 32 giriş / 32 transistör çıkış (source), 100-240VAC besleme"
+      },
+      "specs": "FX5U-64MT/ESS",
+      "symbol": "plc_fx5u_cpu"
+    },
+    {
+      "partNo": "FX5-16EYT/ESS",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "PLC",
+      "description": {"en": "PLC output module 16 transistor outputs (source)", "tr": "PLC çıkış modülü 16 transistör çıkış (source)"},
+      "specs": "FX5-16EYT/ESS",
+      "symbol": "plc_module"
+    },
+    {
+      "partNo": "FX5-16EX/ES",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "PLC",
+      "description": {"en": "PLC input module 16 inputs 24VDC (sink/source)", "tr": "PLC giriş modülü 16 giriş 24VDC (sink/source)"},
+      "specs": "FX5-16EX/ES",
+      "symbol": "plc_module"
+    },
+    {
+      "partNo": "FX5-4AD-ADP",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "PLC",
+      "description": {"en": "PLC analog input adapter 4 channels", "tr": "PLC analog giriş adaptörü 4 kanal"},
+      "specs": "FX5-4AD-ADP",
+      "symbol": "plc_4ad_adp"
+    },
+    {
+      "partNo": "SDAT-MHS-M100-1L-SA-E-0.3-M8",
+      "manufacturer": "Festo",
+      "category": "Sensors",
+      "description": {"en": "Position transmitter 100 mm, analog output", "tr": "Pozisyon vericisi 100 mm, analog çıkış"},
+      "specs": "SDAT-MHS-M100",
+      "symbol": "sensor_analog"
+    },
+    {
+      "partNo": "SDAT-MHS-M50-1L-SA-E-0.3-M8",
+      "manufacturer": "Festo",
+      "category": "Sensors",
+      "description": {"en": "Position transmitter 50 mm, analog output", "tr": "Pozisyon vericisi 50 mm, analog çıkış"},
+      "specs": "SDAT-MHS-M50",
+      "symbol": "sensor_analog"
+    },
+    {
+      "partNo": "FR-D720S-070-EC",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "Drives",
+      "description": {"en": "Inverter 1-phase 200V 1.5 kW", "tr": "İnvertör 1 faz 200V 1,5 kW"},
+      "specs": "FR-D700 series",
+      "symbol": "inverter_frd720"
+    },
+    {
+      "partNo": "FR-D720S-0100-EC",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "Drives",
+      "description": {"en": "Inverter 1-phase 200V 2.2 kW", "tr": "İnvertör 1 faz 200V 2,2 kW"},
+      "specs": "FR-D700 series",
+      "symbol": "inverter_frd720"
+    },
+    {
+      "partNo": "FX5-80SSC-S",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "PLC",
+      "description": {"en": "Simple motion module 8 axes SSCNET III/H", "tr": "Basit hareket modülü 8 eksen SSCNET III/H"},
+      "specs": "FX5-80SSC-S",
+      "symbol": "socket_ssc"
+    },
+    {
+      "partNo": "FX5-40SSC-S",
+      "manufacturer": "Mitsubishi Electric",
+      "category": "PLC",
+      "description": {"en": "Simple motion module 4 axes SSCNET III/H", "tr": "Basit hareket modülü 4 eksen SSCNET III/H"},
+      "specs": "FX5-40SSC-S",
+      "symbol": "socket_ssc"
+    }
+  ]
+}

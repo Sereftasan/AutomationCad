@@ -1,0 +1,19 @@
+{
+  "id": "sensor_2w",
+  "name": {"en": "Sensor 2-wire (cylinder / position)", "tr": "Sensör 2 telli (silindir / pozisyon)"},
+  "category": "Electrical/Sensors",
+  "tagPrefix": "-SN",
+  "tagPos": [0, 8],
+  "showPinNames": false,
+  "pins": [{"name": "1", "x": 0, "y": -10}, {"name": "2", "x": 0, "y": 10}],
+  "graphics": [
+    {"type": "rect", "x": -5, "y": -4, "w": 15, "h": 8},
+    {"type": "line", "points": [[-2.5, -4], [-2.5, 4]]},
+    {"type": "line", "points": [[0, -10], [0, -4]]},
+    {"type": "line", "points": [[0, 4], [0, 10]]},
+    {"type": "line", "points": [[-4.5, -2.5], [-3, -1]]},
+    {"type": "line", "points": [[-4.5, 0], [-3, 1.5]]},
+    {"type": "line", "points": [[-3.5, -1], [-3, -1], [-3, -1.5]]},
+    {"type": "line", "points": [[-3.5, 1.5], [-3, 1.5], [-3, 1]]}
+  ]
+}

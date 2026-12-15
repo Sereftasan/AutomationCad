@@ -1,0 +1,36 @@
+{
+  "id": "plc_4ad_adp",
+  "name": {"en": "PLC analog input adapter 4 channels (FX5-4AD-ADP)", "tr": "PLC analog giriş adaptörü 4 kanal (FX5-4AD-ADP)"},
+  "category": "Electrical/PLC",
+  "tagPrefix": "-U",
+  "tagPos": [0, -7],
+  "showPinNames": false,
+  "pins": [
+    {"name": "I1+", "x": 15, "y": 0},
+    {"name": "COM1", "x": 0, "y": 10},
+    {"name": "I2+", "x": 15, "y": 20},
+    {"name": "COM2", "x": 0, "y": 30},
+    {"name": "I3+", "x": 15, "y": 40},
+    {"name": "COM3", "x": 0, "y": 50},
+    {"name": "I4+", "x": 15, "y": 60},
+    {"name": "COM4", "x": 0, "y": 70}
+  ],
+  "graphics": [
+    {"type": "rect", "x": 0, "y": -5, "w": 15, "h": 10},
+    {"type": "text", "x": 7.5, "y": 1.2, "text": "I1+", "size": 2.5, "align": "center"},
+    {"type": "rect", "x": 0, "y": 5, "w": 15, "h": 10},
+    {"type": "text", "x": 7.5, "y": 11.2, "text": "COM1", "size": 2.5, "align": "center"},
+    {"type": "rect", "x": 0, "y": 15, "w": 15, "h": 10},
+    {"type": "text", "x": 7.5, "y": 21.2, "text": "I2+", "size": 2.5, "align": "center"},
+    {"type": "rect", "x": 0, "y": 25, "w": 15, "h": 10},
+    {"type": "text", "x": 7.5, "y": 31.2, "text": "COM2", "size": 2.5, "align": "center"},
+    {"type": "rect", "x": 0, "y": 35, "w": 15, "h": 10},
+    {"type": "text", "x": 7.5, "y": 41.2, "text": "I3+", "size": 2.5, "align": "center"},
+    {"type": "rect", "x": 0, "y": 45, "w": 15, "h": 10},
+    {"type": "text", "x": 7.5, "y": 51.2, "text": "COM3", "size": 2.5, "align": "center"},
+    {"type": "rect", "x": 0, "y": 55, "w": 15, "h": 10},
+    {"type": "text", "x": 7.5, "y": 61.2, "text": "I4+", "size": 2.5, "align": "center"},
+    {"type": "rect", "x": 0, "y": 65, "w": 15, "h": 10},
+    {"type": "text", "x": 7.5, "y": 71.2, "text": "COM4", "size": 2.5, "align": "center"}
+  ]
+}

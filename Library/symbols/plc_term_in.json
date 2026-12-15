@@ -1,0 +1,13 @@
+{
+  "id": "plc_term_in",
+  "name": {"en": "PLC supply/common terminal (pin at top)", "tr": "PLC besleme/ortak klemensi (pin üstte)"},
+  "category": "Electrical/PLC",
+  "tagPrefix": "",
+  "tagPos": [1.5, 4],
+  "showPinNames": false,
+  "pins": [{"name": "", "x": 0, "y": -5}],
+  "graphics": [
+    {"type": "circle", "x": 0, "y": 0, "r": 1},
+    {"type": "line", "points": [[0, -1], [0, -5]]}
+  ]
+}

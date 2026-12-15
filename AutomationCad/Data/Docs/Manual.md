@@ -165,4 +165,4 @@ The program does not talk to an AI by itself. It writes a **prompt** (a text wit
 
 ## 12. Files
 
-A project is a folder: `project.json`, `translations.json`, `pages/001.json` ... The library (symbols, component database, shared translations) is a separate folder shared by all projects (**Library > Open Library Folder**). **Help > File Format Description** explains every field; it is the same text the AI gets. You may edit the files in a text editor; `F5` reloads them.
+A project is a folder: `project.json`, `translations.json`, `pages/001.json` ... The library (symbols, component database, shared translations) is a separate folder shared by all projects: `Library` in the program's folder (**Library > Open Library Folder**). The program's settings are in its `_data` folder; your drawings are kept where you choose - the Open and New Project dialogs start in the projects folder (`C:\Kaban Files\Şemalar`, **Settings > Projects Folder...**). **Help > File Format Description** explains every field; it is the same text the AI gets. You may edit the files in a text editor; `F5` reloads them.

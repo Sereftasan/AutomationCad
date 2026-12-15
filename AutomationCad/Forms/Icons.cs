@@ -40,9 +40,7 @@ namespace AutomationCad.Forms
         /// <summary>Icons drawn in a colour of their own (in both themes).</summary>
         private static readonly Dictionary<string, Color> colored = new Dictionary<string, Color>
         {
-            { "open", Theme.Amber }, { "folder", Theme.Amber },
-            { "save", Theme.Blue }, { "save_all", Theme.Blue }, { "xref", Theme.Blue },
-            { "symbols", Theme.Orange }, { "make_symbol", Theme.Orange }, { "wire_numbers", Theme.Orange },
+            // colour only where it tells what the button does (23.11.2026: grey line drawings without fills)
             { "verify", Theme.Green },
             { "ai_request", Theme.Purple }, { "ai_import", Theme.Purple }, { "ai_help", Theme.Purple },
         };

@@ -1,0 +1,14 @@
+{
+  "id": "frl_unit",
+  "name": {"en": "Service unit (filter-regulator)", "tr": "Şartlandırıcı (filtre-regülatör)"},
+  "category": "Pneumatic/Supply",
+  "tagPrefix": "-AZ",
+  "tagPos": [-10, -8],
+  "pins": [{"name": "1", "x": -15, "y": 0, "lx": -14.5, "ly": -1}, {"name": "2", "x": 15, "y": 0, "lx": 12.5, "ly": -1}],
+  "graphics": [
+    {"type": "rect", "x": -10, "y": -6, "w": 20, "h": 12, "style": "dashdot"},
+    {"type": "line", "points": [[0, -4], [4, 0], [0, 4], [-4, 0]], "closed": true},
+    {"type": "line", "points": [[-15, 0], [-4, 0]]},
+    {"type": "line", "points": [[4, 0], [15, 0]]}
+  ]
+}
