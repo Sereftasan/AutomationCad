@@ -12,6 +12,8 @@ simple JSON text files, so an AI assistant can create and change drawings.
   takes the settings and any symbol or macro the `Library` does not have from there. Then the Documents folder can be deleted
   (its drawings first moved where they belong).
 - Look: light (default) or dark theme (**View > Dark Theme** or the moon in the menu row); names under the toolbar icons as an option. Both are kept in `settings.json` (`theme`, `toolbarNames`) with the panel layout.
+- Command line: `AutomationCad.exe "<project folder>" --page 012 --select e5` (page and part may be left out). An AutomationCad
+  that is open already shows it in its window. The Automation Suite opens drawings this way.
 - File format: `AutomationCad\Data\Docs\FileFormat.md` (the same text is put into every AI prompt).
 
 ## Working on two PCs

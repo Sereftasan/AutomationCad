@@ -226,7 +226,7 @@ namespace AutomationCad.Forms
                 List<string> open = App.GetList("openProjects");
                 if (open.Count == 0 && last != "") open.Add(last);
                 string sample = App.SampleFolder;
-                if (!open.Any(f => File.Exists(Path.Combine(f, "project.json"))) && File.Exists(Path.Combine(sample, "project.json"))) open.Add(sample);
+                if (StartRequest == null && !open.Any(f => File.Exists(Path.Combine(f, "project.json"))) && File.Exists(Path.Combine(sample, "project.json"))) open.Add(sample);
                 Project activate = null;
                 foreach (string folder in open)
                 {
@@ -241,6 +241,12 @@ namespace AutomationCad.Forms
                 UpdateZoom();
                 if (App.Lib.Warnings.Count > 0)
                     Ui.Error(this, L.T("Some library files could not be read:") + "\n\n" + string.Join("\n", App.Lib.Warnings.Take(15)));
+                if (StartRequest != null) Open(StartRequest);
+                OpenRequest.Listen(delegate(OpenRequest r)
+                {
+                    try { BeginInvoke(new Action(delegate { Open(r); })); }
+                    catch (InvalidOperationException) { /* the window is closing */ }
+                });
             };
             FormClosing += delegate(object s, FormClosingEventArgs e)
             {
@@ -1511,6 +1517,52 @@ namespace AutomationCad.Forms
             projects.Add(p);
             Activate(p, null);
             canvas.ZoomFit();
+        }
+
+        /// <summary>What the program was started with (a project, a page, a part), shown once the window is there.</summary>
+        internal OpenRequest StartRequest;
+
+        private OpenRequest waiting;
+
+        /// <summary>Shows what another program (the Automation Suite) asks for: the project, its page and the part on it.</summary>
+        private void Open(OpenRequest r)
+        {
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            Activate();
+            if (Application.OpenForms.Cast<Form>().Any(f => f.Modal && f.Visible))
+            {
+                // a dialog is open: it is finished first (the newest request counts)
+                bool already = waiting != null;
+                waiting = r;
+                if (already) return;
+                SetStatus(L.T("The drawing is opened when this window is closed."));
+                Timer t = new Timer { Interval = 300 };
+                t.Tick += delegate
+                {
+                    if (Application.OpenForms.Cast<Form>().Any(f => f.Modal && f.Visible)) return;
+                    t.Dispose();
+                    OpenRequest w = waiting;
+                    waiting = null;
+                    if (!IsDisposed && w != null) Open(w);
+                };
+                t.Start();
+                return;
+            }
+            if (!File.Exists(Path.Combine(r.Folder, "project.json")))
+            {
+                Ui.Error(this, L.T("There is no AutomationCad project in this folder:") + "\n" + r.Folder);
+                return;
+            }
+            OpenProject(r.Folder);
+            Project p = projects.FirstOrDefault(x => SameFolder(x.Folder, r.Folder));
+            if (p == null) return;                      // it could not be read: LoadProject said why
+            if (!string.IsNullOrEmpty(r.Page))
+            {
+                Page pg = p.Pages.FirstOrDefault(x => string.Equals(x.Id, r.Page, StringComparison.OrdinalIgnoreCase));
+                if (pg == null) SetStatus(string.Format(L.T("{0} has no page {1}."), p.Name, r.Page));
+                else GoToIssue(new Issue { PageId = pg.Id, EntityId = r.Entity ?? "" });
+            }
+            SaveOpenList();
         }
 
         /// <summary>Opens a project next to the ones already open (or shows it, when it is open already).</summary>

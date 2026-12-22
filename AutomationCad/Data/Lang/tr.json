@@ -763,5 +763,8 @@
   "{0} parts selected": "{0} parça seçili",
   "{0} selected": "{0} seçili",
   "Projects Folder...": "Projeler Klasörü...",
-  "The folder your drawings are kept in (the Open and New Project dialogs start there)": "Çizimlerinizin tutulduğu klasör (Proje Aç ve Yeni Proje pencereleri orada açılır)"
+  "The folder your drawings are kept in (the Open and New Project dialogs start there)": "Çizimlerinizin tutulduğu klasör (Proje Aç ve Yeni Proje pencereleri orada açılır)",
+  "The drawing is opened when this window is closed.": "Çizim bu pencere kapanınca açılır.",
+  "There is no AutomationCad project in this folder:": "Bu klasörde AutomationCad projesi yok:",
+  "{0} has no page {1}.": "{0} projesinde {1} sayfası yok."
 }

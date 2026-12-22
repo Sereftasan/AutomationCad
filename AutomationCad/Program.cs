@@ -8,7 +8,7 @@ namespace AutomationCad
     internal static class Program
     {
         [STAThread]
-        private static void Main()
+        private static void Main(string[] args)
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -16,6 +16,9 @@ namespace AutomationCad
             // show it, write it to a log file and keep running.
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += delegate(object s, System.Threading.ThreadExceptionEventArgs e) { Report(e.Exception); };
+            // "project folder" --page 012 --select e5: an AutomationCad that is open shows it, else this one does
+            OpenRequest request = OpenRequest.Parse(args);
+            if (request != null && request.HandOver()) return;
             try
             {
                 App.Init();
@@ -26,7 +29,7 @@ namespace AutomationCad
                 MessageBox.Show("AutomationCad could not start:\n" + ex.Message, "AutomationCad", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
-            Application.Run(new MainForm());
+            Application.Run(new MainForm { StartRequest = request });
         }
 
         private static bool reporting;
