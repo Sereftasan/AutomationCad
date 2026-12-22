@@ -590,7 +590,7 @@ namespace AutomationCad.Forms
         private readonly DataGridView grid = new DataGridView();
         private readonly TextBox plcTag = new TextBox(), partNo = new TextBox(), strip = new TextBox(), plus = new TextBox(), minus = new TextBox();
         private readonly ComboBox perPage = new ComboBox(), inSym = new ComboBox(), outSym = new ComboBox();
-        private readonly CheckBox octal = new CheckBox(), wireNo = new CheckBox();
+        private readonly CheckBox octal = new CheckBox(), wireNo = new CheckBox(), cards = new CheckBox();
         private readonly Label count = new Label();
 
         public PlcIoForm(Project p)
@@ -658,6 +658,15 @@ namespace AutomationCad.Forms
             wireNo.Text = L.T("Address as wire number");
             wireNo.Checked = true;
             wireNo.AutoSize = true;
+            cards.Text = L.T("Whole PLC cards, as on Kaban's sheets (FX5-16EX / FX5-16EYT, 16 points a page)");
+            cards.Checked = App.Lib.FindSymbol("plc_fx5_16ex_es") != null && App.Lib.FindSymbol("plc_fx5_16eyt_ess_b") != null;
+            cards.Visible = cards.Checked;
+            cards.AutoSize = true;
+            cards.MaximumSize = new Size(300, 0);
+            EventHandler byCard = delegate { perPage.Enabled = strip.Enabled = !cards.Checked; };
+            cards.CheckedChanged += byCard;
+            byCard(null, null);
+            set.Controls.Add(cards); set.SetColumnSpan(cards, 2);
             Row(set, L.T("PLC tag:"), plcTag);
             Row(set, L.T("PLC part number:"), partNo);
             Row(set, L.T("Addresses per page:"), perPage);
@@ -724,6 +733,9 @@ namespace AutomationCad.Forms
 
         private static string PlcTagSuggestion(Project p)
         {
+            // the card after the last one: U31 -> U32
+            string card = p.Pages.SelectMany(g => g.Entities.OfType<SymbolEntity>()).Where(x => x.Symbol.StartsWith("plc_fx5", StringComparison.OrdinalIgnoreCase) && x.Tag != "").Select(x => x.Tag).OrderBy(Reports.Natural).LastOrDefault();
+            if (card != null) return WireTools.NextLabel(card, null);
             Device plc = DeviceTools.Build(p).FirstOrDefault(d => d.Parts.Any(x => x.Symbol.Symbol == "plc_module"));
             return plc != null ? plc.Tag : p.NextTag("-A");
         }
@@ -799,7 +811,7 @@ namespace AutomationCad.Forms
             {
                 PlcTag = plcTag.Text.Trim(), PartNo = partNo.Text.Trim(), PerPage = perPage.SelectedIndex == 1 ? 16 : 8,
                 Octal = octal.Checked, TerminalStrip = strip.Text.Trim().TrimEnd(':'), Plus = plus.Text.Trim(), Minus = minus.Text.Trim(),
-                AddressAsWireNumber = wireNo.Checked, Lang = App.Lang,
+                AddressAsWireNumber = wireNo.Checked, Cards = cards.Checked, Lang = App.Lang,
                 InputSymbol = inSym.SelectedItem is SymItem ? ((SymItem)inSym.SelectedItem).Id : "contact_no",
                 OutputSymbol = outSym.SelectedItem is SymItem ? ((SymItem)outSym.SelectedItem).Id : "coil"
             };

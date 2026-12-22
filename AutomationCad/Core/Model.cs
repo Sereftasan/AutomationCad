@@ -31,6 +31,7 @@ namespace AutomationCad.Core
         public bool TagBold = true;
         public bool ShowPinNames = true;
         public bool Unique;                    // true: the tag (terminal / connector number) may exist only once per option combination
+        public Dictionary<string, LocText> FieldNames = new Dictionary<string, LocText>();   // plain names of its texts for the property list: SW1 = "Rotary switch SW1"
         public List<PinDef> Pins = new List<PinDef>();
         public List<Entity> Graphics = new List<Entity>();
         public string FilePath = "";
@@ -79,6 +80,8 @@ namespace AutomationCad.Core
             d.TagBold = o.Bool("tagBold", true);
             // Terminals and connector pins: their number may exist only once (per option combination).
             d.Unique = o.Has("unique") ? o.Bool("unique") : d.Category.IndexOf("Connection", StringComparison.OrdinalIgnoreCase) >= 0;
+            JsonObject fn = o.Obj("fieldNames");
+            if (fn != null) foreach (string k in fn.Keys) d.FieldNames[k] = LocText.FromJson(fn[k]);
             List<object> tp = o.Arr("tagPos");
             if (tp != null && tp.Count >= 2 && tp[0] is double && tp[1] is double)
             {
@@ -428,6 +431,9 @@ namespace AutomationCad.Core
         [Category("Project")] public string Date { get; set; }
         [Category("Project")] public string Revision { get; set; }
         [Category("Project")] public string Description { get; set; }
+        [Category("Project"), DisplayName("Title Block Text"), Description("The same description in the title block of every page, e.g. Elektrik Devre Baglanti Semasi; the pages' own names then only stand in the page list. Empty = each page's name.")]
+        public string SheetTitleText { get { return SheetTitle.Get(App.Lang); } set { SheetTitle.Set(App.Lang, value ?? ""); } }
+        [Browsable(false)] public LocText SheetTitle { get; set; }
 
         [Category("Project"), DisplayName("Languages"), Description("Comma separated language codes, e.g. en,tr")]
         public string LanguagesText
@@ -461,6 +467,7 @@ namespace AutomationCad.Core
         public Project()
         {
             Folder = ""; Name = ""; Customer = ""; ProjectNo = ""; DrawnBy = ""; Date = ""; Revision = ""; Description = ""; CheckedBy = ""; Machine = ""; DrawingNo = "";
+            SheetTitle = new LocText();
             SheetWidth = 420; SheetHeight = 297;
             Languages = new List<string> { "en", "tr" };
             Pages = new List<Page>();
@@ -506,6 +513,7 @@ namespace AutomationCad.Core
             o["date"] = Date;
             o["revision"] = Revision;
             o["description"] = Description;
+            if (SheetTitle.Get(App.Lang) != "") o["sheetTitle"] = SheetTitle.ToJson();
             o["languages"] = Languages.Cast<object>().ToList();
             JsonObject sheet = new JsonObject();
             sheet["width"] = (double)SheetWidth;
@@ -551,6 +559,7 @@ namespace AutomationCad.Core
             p.Date = o.Str("date");
             p.Revision = o.Str("revision");
             p.Description = o.Str("description");
+            if (o.Has("sheetTitle")) p.SheetTitle = LocText.FromJson(o["sheetTitle"]);
             List<object> langs = o.Arr("languages");
             if (langs != null && langs.Count > 0) p.Languages = langs.OfType<string>().ToList();
             if (p.Languages.Count == 0) p.Languages.Add("en");

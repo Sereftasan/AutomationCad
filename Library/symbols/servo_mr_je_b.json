@@ -7,12 +7,34 @@
  "category": "Kaban/Drives",
  "tagPrefix": "-E",
  "tagPos": [
-  30.65,
-  7.6
+  36.4,
+  6.8
  ],
- "tagSize": 6,
+ "tagSize": 5,
  "tagBold": false,
  "showPinNames": false,
+ "fieldNames": {
+  "model": {
+   "en": "Model",
+   "tr": "Model"
+  },
+  "axis": {
+   "en": "Axis (text on the drive)",
+   "tr": "Eksen (sürücüdeki yazı)"
+  },
+  "encoder cable": {
+   "en": "Encoder cable",
+   "tr": "Enkoder kablosu"
+  },
+  "SW1": {
+   "en": "Rotary switch SW1 (axis address)",
+   "tr": "SW1 döner anahtar (eksen adresi)"
+  },
+  "P": {
+   "en": "Terminal P (P or P+)",
+   "tr": "P klemensi (P veya P+)"
+  }
+ },
  "pins": [
   {
    "name": "L1",
@@ -1004,5 +1026,6 @@
    "size": 3,
    "field": "P"
   }
- ]
+ ],
+ "tagAlign": "right"
 }

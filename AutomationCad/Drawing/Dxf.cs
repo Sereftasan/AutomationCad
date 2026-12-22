@@ -356,18 +356,8 @@ namespace AutomationCad.Drawing
 
         private void WireLabel(WireEntity wire, int color)
         {
-            int best = 0;
-            float bestLen = -1;
-            for (int i = 0; i + 1 < wire.Points.Count; i++)
-            {
-                float len = Geo.Dist(wire.Points[i], wire.Points[i + 1]);
-                if (len > bestLen) { bestLen = len; best = i; }
-            }
-            PointF p1 = wire.Points[best], p2 = wire.Points[best + 1];
-            float mx = (p1.X + p2.X) / 2, my = (p1.Y + p2.Y) / 2;
-            bool vertical = Math.Abs(p2.X - p1.X) < Math.Abs(p2.Y - p1.Y);
-            if (vertical) Text("WIRES", color, wire.Label, mx + 1, my, 2.5f, HAlign.Left, VAlign.Middle, 0);
-            else Text("WIRES", color, wire.Label, mx, my - 0.5f, 2.5f, HAlign.Center, VAlign.Bottom, 0);
+            TextEntity t = wire.LabelText();
+            if (t != null) Text("WIRES", color, t.Text, t.X, t.Y, t.Size, t.Align, t.VAlign, t.Rot);
         }
 
         private void WriteSymbol(SymbolEntity s, int color)

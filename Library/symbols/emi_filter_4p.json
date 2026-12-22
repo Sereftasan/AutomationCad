@@ -13,6 +13,12 @@
  "tagSize": 4,
  "tagBold": false,
  "showPinNames": false,
+ "fieldNames": {
+  "model": {
+   "en": "Model",
+   "tr": "Model"
+  }
+ },
  "pins": [
   {
    "name": "L1",

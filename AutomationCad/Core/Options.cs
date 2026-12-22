@@ -165,6 +165,13 @@ namespace AutomationCad.Core
             return new IssueFix { Text = text, Apply = apply, Safe = safe };
         }
 
+        /// <summary>A symbol that is a whole device by itself (a motor, a drive, a sensor), not a part of one like a contact, a coil or a PLC card's half.</summary>
+        private static bool IsWholeDevice(SymbolEntity s)
+        {
+            string c = s.Def == null ? "" : s.Def.Category;
+            return new[] { "/Motors", "/Drives", "/Loads", "/Sensors", "/Signalling", "/Power" }.Any(x => c.EndsWith(x, StringComparison.OrdinalIgnoreCase));
+        }
+
         public static List<Issue> Run(Project prj, Library lib)
         {
             List<Issue> issues = new List<Issue>();
@@ -345,6 +352,13 @@ namespace AutomationCad.Core
                     }
                 }
 
+                int loose = WireClean.LoosePieces(pg);
+                if (loose > 0)
+                {
+                    Issue issue = add(false, pg, null, string.Format(L.T("{0} piece(s) of wires are plain lines (corners of a converted drawing): the wires are not whole."), loose));
+                    issue.Fixes.Add(Fix(L.T("Make them whole wires"), delegate { WireClean.Run(page, true); page.Modified = true; }, true));
+                }
+
                 // potentials (wires connected to each other) without any wire number; wires marked "no number needed" do not count
                 int unnumbered = WireTools.Nets(pageWires, (x, y) => prj.Consistent(OptionExpr.Parse(OptionExpr.And(x.Opt, y.Opt))))
                     .Count(net => net.All(x => string.IsNullOrEmpty(x.Label)) && net.Any(x => !x.NoNumber));
@@ -411,6 +425,31 @@ namespace AutomationCad.Core
                             issue.Fixes.Add(Fix(string.Format(L.T("Use '{0}' for both"), b.Symbol.Component), delegate { x.Symbol.Component = y.Symbol.Component; x.Page.Modified = true; }, false));
                         }
                     }
+            }
+
+            // ----- arrows to another page that lead nowhere
+            Dictionary<string, List<Xref.Place>> places = Xref.Build(prj);
+            foreach (Item x in symbols)
+            {
+                if (!Xref.IsReference(x.Symbol) || Xref.NameOf(x.Symbol) == "" || !prj.Visible(x.Symbol.Opt) || !prj.ShowAllOptions && !prj.PageActive(x.Page)) continue;
+                if (Xref.Shown(places, x.Symbol, x.Page).Count > 0) continue;
+                add(false, x.Page, x.Symbol, string.Format(L.T("The arrow '{0}' leads nowhere: nothing in the project has this name."), Xref.NameOf(x.Symbol)));
+            }
+
+            // ----- one tag for two different devices (a servo motor and an inverter's motor both M15)
+            foreach (IGrouping<string, Item> g in symbols.Where(x => !string.IsNullOrEmpty(x.Symbol.Tag) && IsWholeDevice(x.Symbol)).GroupBy(x => x.Symbol.Tag.TrimStart('-'), StringComparer.OrdinalIgnoreCase))
+            {
+                Item a = g.First();
+                foreach (Item other in g.Skip(1))
+                {
+                    if (other.Page == a.Page && other.Symbol.Symbol == a.Symbol.Symbol && Geo.Dist(new System.Drawing.PointF(a.Symbol.X, a.Symbol.Y), new System.Drawing.PointF(other.Symbol.X, other.Symbol.Y)) < 1) continue;
+                    if (!prj.Consistent(OptionExpr.Parse(OptionExpr.And(a.Expr, other.Expr)))) continue;
+                    Item b = other;
+                    Issue issue = add(false, b.Page, b.Symbol, string.Format(L.T("Tag '{0}' is on two devices: {1} (page {2}) and {3} (page {4})."), b.Symbol.Tag,
+                        a.Symbol.Def.Name.Get(L.Lang), Xref.Short(a.Page.Id), b.Symbol.Def.Name.Get(L.Lang), Xref.Short(b.Page.Id)));
+                    string next = WireTools.NextLabel(b.Symbol.Tag, allTags.Contains);
+                    if (next != "") issue.Fixes.Add(Fix(string.Format(L.T("Call this one '{0}' (the next free tag)"), next), delegate { allTags.Add(next); b.Symbol.Tag = next; b.Page.Modified = true; }, false));
+                }
             }
 
             // ----- connections that exist in the complete drawing but are lost in some option combination

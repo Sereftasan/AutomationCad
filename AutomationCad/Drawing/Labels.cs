@@ -142,8 +142,9 @@ namespace AutomationCad.Drawing
             if (index != null)
                 foreach (SymbolEntity s in shown.OfType<SymbolEntity>())
                 {
-                    if (string.IsNullOrEmpty(s.Tag) || s.Def == null) continue;
+                    if (s.Def == null || Xref.NameOf(s) == "" && !Xref.IsReference(s)) continue;
                     List<Xref.Place> l = Xref.Shown(index, s, page);
+                    if (l.Count == 0) { Xref.Place typed = Xref.TypedPlace(prj, s); if (typed != null) l.Add(typed); }
                     if (l.Count > 0) refs[s] = l;
                 }
             long print = Fingerprint(prj, shown, refs);
@@ -265,7 +266,7 @@ namespace AutomationCad.Drawing
             }
 
             Dictionary<SymbolEntity, SymbolLabel> labels = new Dictionary<SymbolEntity, SymbolLabel>();
-            List<SymbolEntity> symbols = shown.OfType<SymbolEntity>().Where(s => s.Def != null && (!string.IsNullOrEmpty(s.Tag) || !string.IsNullOrEmpty(s.Description))).ToList();
+            List<SymbolEntity> symbols = shown.OfType<SymbolEntity>().Where(s => s.Def != null && (!string.IsNullOrEmpty(s.Tag) || !string.IsNullOrEmpty(s.Description) || refs.ContainsKey(s))).ToList();
             RectangleF sheet = Renderer.DrawingArea(prj);
             // those put by hand first, then the terminals and arrows (they have few places), then the rest
             foreach (SymbolEntity s in symbols.OrderBy(s => s.TagAt != null ? 0 : IsTerminal(s) || Xref.IsReference(s) ? 1 : 2))
@@ -349,7 +350,7 @@ namespace AutomationCad.Drawing
             }
 
             float size = def.TagSize, tagW = TextSize.Width(s.Tag, size, def.TagBold), tagH = string.IsNullOrEmpty(s.Tag) ? 0 : size * 1.15f;
-            int descLines = string.IsNullOrEmpty(s.Description) ? 0 : s.Description.Split('\n').Length;
+            int descLines = string.IsNullOrEmpty(s.Description) || Xref.IsTypedPlace(s) ? 0 : s.Description.Split('\n').Length;
             float descW = descLines == 0 ? 0 : TextSize.Width(s.Description, DescSize, false), descH = descLines == 0 ? 0 : 0.4f + descLines * DescSize * 1.15f;
             float w = Math.Max(tagW, descW), h = tagH + descH;
             RectangleF at;
@@ -403,7 +404,7 @@ namespace AutomationCad.Drawing
             float ax = align == HAlign.Left ? at.Left : align == HAlign.Center ? at.Left + w / 2 : at.Right;
             if (tagH > 0) l.Texts.Add(Text(s.Tag, ax, at.Top + tagH, size, def.TagBold, align, VAlign.Bottom));
             if (descLines > 0) l.Texts.Add(Text(s.Description, ax, at.Top + tagH + 0.4f, DescSize, false, align, VAlign.Top));
-            l.TagBox = l.Texts[0].Box;
+            l.TagBox = l.Texts.Count > 0 ? l.Texts[0].Box : new RectangleF(at.Left, at.Top, 0, 0);
             l.Anchor = new PointF(l.TagBox.Left - s.X, l.TagBox.Bottom - s.Y);
             return l;
         }
@@ -507,17 +508,8 @@ namespace AutomationCad.Drawing
 
         private static RectangleF WireLabelBox(WireEntity wire)
         {
-            int best = 0;
-            float len = -1;
-            for (int i = 0; i + 1 < wire.Points.Count; i++)
-            {
-                float d = Geo.Dist(wire.Points[i], wire.Points[i + 1]);
-                if (d > len) { len = d; best = i; }
-            }
-            if (wire.Points.Count < 2) return RectangleF.Empty;
-            PointF a = wire.Points[best], b = wire.Points[best + 1];
-            float w = TextSize.Width(wire.Label, 2.5f, false), h = 2.9f, mx = (a.X + b.X) / 2, my = (a.Y + b.Y) / 2;
-            return Math.Abs(b.X - a.X) < Math.Abs(b.Y - a.Y) ? new RectangleF(mx + 1, my - h / 2, w, h) : new RectangleF(mx - w / 2, my - 0.5f - h, w, h);
+            TextEntity t = wire.LabelText();
+            return t == null ? RectangleF.Empty : TextBox(t);
         }
     }
 }

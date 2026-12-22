@@ -34,6 +34,7 @@ namespace AutomationCad.Core
         public static Dictionary<string, List<Place>> Build(Project p)
         {
             Dictionary<string, List<Place>> index = new Dictionary<string, List<Place>>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<SymbolEntity, string> names = new Dictionary<SymbolEntity, string>();
             SheetMiddle = p.SheetWidth / 2f;
             foreach (Page pg in p.Pages)
             {
@@ -41,20 +42,71 @@ namespace AutomationCad.Core
                 foreach (Entity e in pg.Entities)
                 {
                     SymbolEntity s = e as SymbolEntity;
-                    if (s == null || string.IsNullOrEmpty(s.Tag) || !p.Visible(s.Opt)) continue;
+                    if (s == null || !p.Visible(s.Opt)) continue;
+                    string name = s.Tag;
+                    if (string.IsNullOrEmpty(name))
+                    {
+                        // an arrow without a tag of its own stands for the number of the wire it is on
+                        if (!IsReference(s) || (name = WireNumberAt(pg, s, p)) == "") continue;
+                        names[s] = name;
+                    }
                     List<Place> list;
-                    if (!index.TryGetValue(s.Tag, out list)) index[s.Tag] = list = new List<Place>();
+                    if (!index.TryGetValue(name, out list)) index[name] = list = new List<Place>();
                     list.Add(new Place { Page = pg, Symbol = s, Column = ColumnOf(p, s.X) });
                 }
             }
+            byWire = names;
             return index;
+        }
+
+        private static Dictionary<SymbolEntity, string> byWire = new Dictionary<SymbolEntity, string>();
+
+        /// <summary>The name a symbol is looked up by: its tag, for an arrow without one the number of its wire (set by Build).</summary>
+        public static string NameOf(SymbolEntity s)
+        {
+            string n;
+            return s == null ? "" : !string.IsNullOrEmpty(s.Tag) ? s.Tag : byWire.TryGetValue(s, out n) ? n : "";
+        }
+
+        private static string WireNumberAt(Page pg, SymbolEntity s, Project p)
+        {
+            List<PointF> pins = s.PinPositions();
+            WireEntity first = null;
+            foreach (WireEntity w in pg.Entities.OfType<WireEntity>())
+            {
+                if (w.Points.Count < 2 || !p.Visible(w.Opt) || !pins.Any(q => w.Hit(q, 0.05f))) continue;
+                if (w.Label != "") return w.Label;
+                if (first == null) first = w;
+            }
+            // the number may stand on the next piece of the same line
+            if (first != null)
+                foreach (WireEntity w in pg.Entities.OfType<WireEntity>())
+                    if (w.Label != "" && w.Points.Count >= 2 && p.Visible(w.Opt) && (w.Hit(first.Points[0], 0.05f) || w.Hit(first.Points[first.Points.Count - 1], 0.05f)
+                        || first.Hit(w.Points[0], 0.05f) || first.Hit(w.Points[w.Points.Count - 1], 0.05f))) return w.Label;
+            return "";
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex Typed = new System.Text.RegularExpressions.Regex(@"^\s*(\d+)\.(\d+)\s*$");
+
+        /// <summary>Whether an arrow's description is only a page.column typed by hand: the program works that out itself.</summary>
+        public static bool IsTypedPlace(SymbolEntity s) { return s != null && IsReference(s) && Typed.IsMatch(s.Description ?? ""); }
+
+        /// <summary>The place typed at an arrow by hand, for an arrow whose other end the program does not find.</summary>
+        public static Place TypedPlace(Project p, SymbolEntity s)
+        {
+            if (p == null || !IsTypedPlace(s)) return null;
+            System.Text.RegularExpressions.Match m = Typed.Match(s.Description);
+            Page pg = p.Pages.FirstOrDefault(x => x.LoadError == null && Short(x.Id) == Short(m.Groups[1].Value));
+            int column = Math.Min(9, int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture));
+            SymbolEntity there = pg == null ? null : pg.Entities.OfType<SymbolEntity>().Where(x => x != s && p.Visible(x.Opt)).OrderBy(x => Math.Abs(ColumnOf(p, x.X) - column) + (IsReference(x) ? 0 : 0.5)).FirstOrDefault();
+            return there == null ? null : new Place { Page = pg, Symbol = there, Column = column };
         }
 
         /// <summary>The other parts of the device of this symbol, in page order.</summary>
         public static List<Place> Others(Dictionary<string, List<Place>> index, SymbolEntity s)
         {
             List<Place> list;
-            if (s == null || string.IsNullOrEmpty(s.Tag) || !index.TryGetValue(s.Tag, out list) || list.Count < 2) return new List<Place>();
+            if (NameOf(s) == "" || !index.TryGetValue(NameOf(s), out list) || list.Count < 2) return new List<Place>();
             return list.Where(x => x.Symbol != s).ToList();
         }
 
@@ -71,7 +123,7 @@ namespace AutomationCad.Core
         public static Place Continuation(Dictionary<string, List<Place>> index, SymbolEntity s, Page own)
         {
             List<Place> list;
-            if (s == null || string.IsNullOrEmpty(s.Tag) || !index.TryGetValue(s.Tag, out list)) return null;
+            if (NameOf(s) == "" || !index.TryGetValue(NameOf(s), out list)) return null;
             int me = list.FindIndex(x => x.Symbol == s);
             if (me < 0) return null;
             SymbolDef d = s.Def;
@@ -86,6 +138,21 @@ namespace AutomationCad.Core
             return r ?? list.FirstOrDefault(x => x.Symbol != s);
         }
 
+        /// <summary>An arrow named after a device and its socket ("E5 CN1A", an optical cable): where that device is.</summary>
+        public static Place DevicePlace(Dictionary<string, List<Place>> index, SymbolEntity s)
+        {
+            string n = NameOf(s);
+            int cut = n.IndexOf(' ');
+            List<Place> list;
+            if (cut <= 0) return null;
+            string device = n.Substring(0, cut), socket = n.Substring(cut + 1).Trim();
+            if (!index.TryGetValue(device, out list) && !index.TryGetValue("-" + device, out list)) return null;
+            List<Place> there = list.Where(x => x.Symbol != s && !IsReference(x.Symbol)).ToList();
+            // the device must have that socket: an inverter called E12 is not where the optical cable to "E12 CN1A" goes
+            return there.FirstOrDefault(x => x.Symbol.Def != null && (x.Symbol.Def.Graphics.OfType<TextEntity>().Any(t => string.Equals(t.Text, socket, StringComparison.OrdinalIgnoreCase)) || x.Symbol.Def.Pins.Any(p => string.Equals(p.Name, socket, StringComparison.OrdinalIgnoreCase))))
+                ?? (socket.StartsWith("CN", StringComparison.OrdinalIgnoreCase) ? null : there.FirstOrDefault());
+        }
+
         /// <summary>Half the sheet width of the project whose references are built (set by Build).</summary>
         private static float SheetMiddle = 210f;
 
@@ -94,11 +161,11 @@ namespace AutomationCad.Core
         public static List<Place> Shown(Dictionary<string, List<Place>> index, SymbolEntity s, Page own)
         {
             List<Place> others = Others(index, s);
-            if (others.Count == 0) return others;
+            if (others.Count == 0 && !IsReference(s)) return others;
             if (IsReference(s))
             {
                 // a potential that continues on another page: only the page where it continues
-                Place to = Continuation(index, s, own);
+                Place to = Continuation(index, s, own) ?? DevicePlace(index, s);
                 return to == null ? new List<Place>() : new List<Place> { to };
             }
             // the parts of one device are different symbols (coil and contacts); the same symbol with the same tag is

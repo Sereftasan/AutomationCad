@@ -887,5 +887,17 @@
   "Text height in mm.": "Yazı yüksekliği, mm.",
   "The columns as they were at first": "Sütunları ilk durumuna getir",
   "The device the parameters belong to, e.g. E7 (shown before the title).": "Parametrelerin ait olduğu cihaz, örn. E7 (başlığın önünde gösterilir).",
-  "The machine in the title block, e.g. ZC 2020-FA 2020-FA 3020. Empty = the project name.": "Antetteki makina, örn. ZC 2020-FA 2020-FA 3020. Boş = proje adı."
+  "The machine in the title block, e.g. ZC 2020-FA 2020-FA 3020. Empty = the project name.": "Antetteki makina, örn. ZC 2020-FA 2020-FA 3020. Boş = proje adı.",
+  "The wires are whole already: nothing to tidy.": "Teller zaten bütün: düzenlenecek bir şey yok.",
+  "{0} page(s): {1} corner pieces became part of their wires ({2} wires are now {3}), {4} number texts now belong to their wire. The drawing looks the same.": "{0} sayfa: {1} köşe parçası kendi teline katıldı ({2} tel şimdi {3}), {4} numara yazısı artık teline ait. Çizim aynı görünür.",
+  "Left as texts, because the wire has another number already (page: text (number)):": "Telin zaten başka bir numarası olduğu için yazı olarak bırakıldı (sayfa: yazı (numara)):",
+  "Keep it? (Ctrl+Z on a page takes it back there.)": "Böyle kalsın mı? (Bir sayfada Ctrl+Z orada geri alır.)",
+  "{0} piece(s) of wires are plain lines (corners of a converted drawing): the wires are not whole.": "{0} tel parçası düz çizgi (dönüştürülmüş bir çizimin köşeleri): teller bütün değil.",
+  "Make them whole wires": "Bütün teller yap",
+  "The arrow '{0}' leads nowhere: nothing in the project has this name.": "'{0}' oku hiçbir yere gitmiyor: projede bu adda bir şey yok.",
+  "Tag '{0}' is on two devices: {1} (page {2}) and {3} (page {4}).": "'{0}' etiketi iki cihazda var: {1} (sayfa {2}) ve {3} (sayfa {4}).",
+  "Call this one '{0}' (the next free tag)": "Buna '{0}' de (sıradaki boş etiket)",
+  "(empty)": "(boş)",
+  "Whole PLC cards, as on Kaban's sheets (FX5-16EX / FX5-16EYT, 16 points a page)": "Bütün PLC kartları, Kaban sayfalarındaki gibi (FX5-16EX / FX5-16EYT, sayfa başına 16 nokta)",
+  "Tidy Wires (corners, numbers)...": "Telleri Düzenle (köşeler, numaralar)..."
 }

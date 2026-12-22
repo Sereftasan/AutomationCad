@@ -137,7 +137,7 @@ namespace AutomationCad.Core
                     mine.AddRange(theirs.Skip(1));
                     w.Points.Clear();
                     w.Points.AddRange(WireStretch.Normalize(mine));
-                    if (w.Label == "") w.Label = o.Label;
+                    if (w.Label == "") { w.Label = o.Label; w.LabelAt = o.LabelAt; }
                     w.NoNumber = w.NoNumber && o.NoNumber;
                     page.Entities.Remove(o);
                     removed.Add(o);

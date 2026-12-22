@@ -10,6 +10,20 @@
   -4.3,
   11.9
  ],
+ "fieldNames": {
+  "U": {
+   "en": "Wire at U",
+   "tr": "U ucundaki tel"
+  },
+  "V": {
+   "en": "Wire at V",
+   "tr": "V ucundaki tel"
+  },
+  "W": {
+   "en": "Wire at W",
+   "tr": "W ucundaki tel"
+  }
+ },
  "pins": [
   {
    "name": "U",
@@ -314,6 +328,45 @@
    "text": "W",
    "size": 2,
    "field": "W"
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     4.41
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     5,
+     0
+    ],
+    [
+     5,
+     2.5
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     4.41
+    ]
+   ]
   }
  ],
  "showPinNames": false,

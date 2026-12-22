@@ -468,6 +468,7 @@ namespace AutomationCad.Core
         public string Plus = "24V", Minus = "0V";
         public bool AddressAsWireNumber = true;
         public string Lang = "tr";
+        public bool Cards = true;                     // a whole card per page (FX5-16EX, FX5-16EYT) when the addresses are X / Y in octal
     }
 
     public static class PlcIo
@@ -620,6 +621,7 @@ namespace AutomationCad.Core
         public static List<Page> Generate(Project p, Library lib, List<IoRow> rows, IoSettings s)
         {
             FillAddresses(rows, s.Octal);
+            if (s.Cards && CanUseCards(lib, rows)) return GenerateCards(p, lib, rows, s);
             List<Page> pages = new List<Page>();
             Dictionary<string, int> tagMax = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             int terminal = s.TerminalStrip != "" ? Retagger.NextTerminal(p, s.TerminalStrip + ":") : 0;
@@ -705,6 +707,87 @@ namespace AutomationCad.Core
                     if (output) Rail(pg, OutZero, Math.Max(right, 120), s.Minus);
                     pages.Add(pg);
                 }
+            }
+            return pages;
+        }
+
+        // ------------------------------------------------------------ whole cards, as on Kaban's sheets
+        private const string InCard = "plc_fx5_16ex_es", OutCard = "plc_fx5_16eyt_ess_b";
+
+        /// <summary>Whether the points can be drawn on the library's FX5 cards: X / Y addresses counted in octal.</summary>
+        public static bool CanUseCards(Library lib, List<IoRow> rows)
+        {
+            return lib.FindSymbol(InCard) != null && lib.FindSymbol(OutCard) != null && rows.Count > 0 && rows.All(r => Regex.IsMatch(r.Address, "^[XxYy][0-7]{1,4}$"));
+        }
+
+        /// <summary>A page for each card of 16 points: the card as one component with the function of each terminal, the sensors or
+        /// relays on it, the supply lines with their references.</summary>
+        private static List<Page> GenerateCards(Project p, Library lib, List<IoRow> rows, IoSettings s)
+        {
+            List<Page> pages = new List<Page>();
+            Dictionary<string, int> tagMax = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> tags = new HashSet<string>(p.Pages.SelectMany(g => g.Entities.OfType<SymbolEntity>()).Select(x => x.Tag ?? ""), StringComparer.OrdinalIgnoreCase);
+            string cardTag = s.PlcTag;
+            foreach (var card in rows.GroupBy(r => new { r.IsOutput, No = Convert.ToInt32(r.Address.Substring(1), 8) / 16 }).OrderBy(g => g.Key.IsOutput).ThenBy(g => g.Key.No))
+            {
+                bool output = card.Key.IsOutput;
+                Page pg = new Page { Type = "electrical", Modified = true };
+                Func<int, string> address = i => (output ? "Y" : "X") + Convert.ToString(card.Key.No * 16 + i, 8);
+                pg.Title.Set("tr", (output ? "PLC çıkışları " : "PLC girişleri ") + cardTag.TrimStart('-') + " " + address(0) + " - " + address(15));
+                pg.Title.Set("en", (output ? "PLC outputs " : "PLC inputs ") + cardTag.TrimStart('-') + " " + address(0) + " - " + address(15));
+                SymbolEntity c = new SymbolEntity { Symbol = output ? OutCard : InCard, X = 45, Y = output ? 95.5f : 190, Tag = cardTag, Component = s.PartNo != "" ? s.PartNo : output ? "FX5-16EYT/ESS" : "FX5-16EX/ES" };
+                SymbolDef def = c.Def ?? lib.FindSymbol(c.Symbol);
+                Add(pg, c);
+                Func<string, PointF> pin = n => { PinDef d = def.Pins.First(x => x.Name == n); return c.ToPage(d.X, d.Y); };
+                // the supply lines: at the top for inputs, at the bottom for outputs
+                float yPlus = output ? 230 : 20, yMinus = output ? 225 : 25;
+                foreach (var line in new[] { new { Y = yMinus, Name = s.Minus }, new { Y = yPlus, Name = s.Plus } })
+                {
+                    Add(pg, Wire(Pts(25, line.Y, 395.5f, line.Y), line.Name));
+                    Add(pg, new SymbolEntity { Symbol = lib.FindSymbol("ref_in_s") != null ? "ref_in_s" : "ref_in", X = 25, Y = line.Y, Tag = line.Name });
+                    Add(pg, new SymbolEntity { Symbol = lib.FindSymbol("ref_continue") != null ? "ref_continue" : "ref_out", X = 395.5f, Y = line.Y, Tag = line.Name });
+                }
+                if (output) foreach (string v in new[] { "+V0", "+V1" }) { PointF q = pin(v); Add(pg, Wire(Pts(q.X, q.Y, q.X, yPlus), "")); }
+                else { PointF q = pin("S/S"); Add(pg, Wire(Pts(q.X, q.Y, q.X, yMinus), "")); }
+                foreach (IoRow r in card.OrderBy(x => Convert.ToInt32(x.Address.Substring(1), 8)))
+                {
+                    int i = Convert.ToInt32(r.Address.Substring(1), 8) % 16;
+                    string terminal = output ? "Y" + Convert.ToString(i, 8) : "X" + Convert.ToString(i, 8).PadLeft(2, '0');
+                    if (r.Description != "") c.SetField(terminal, Wrap(r.Description, 22, 3), "");
+                    PointF at = pin(terminal);
+                    string id = SymbolFor(lib, r, s);
+                    if (r.Symbol == "")
+                    {
+                        // Kaban's own symbols for the usual parts
+                        string own = !output && Regex.IsMatch(r.Tag, "^-?SN\\d", RegexOptions.IgnoreCase) ? "sensor_magnetic_pnp" : id == "coil" ? "relay_coil_24vdc" : id == "sensor_pnp" ? "sensor_proximity_pnp" : id;
+                        if (lib.FindSymbol(own) != null) id = own;
+                    }
+                    SymbolDef dd = lib.FindSymbol(id);
+                    if (dd == null || dd.Pins.Count < 2) continue;
+                    string wireNo = s.AddressAsWireNumber ? r.Address : "";
+                    PinDef first = dd.Pins[0], last = dd.Pins.Count == 3 ? dd.Pins[2] : dd.Pins[1];
+                    SymbolEntity dev = new SymbolEntity { Symbol = id, Tag = r.Tag != "" ? r.Tag : NextTag(p, dd.TagPrefix, tagMax) };
+                    PinDef towards = output ? first : last;
+                    dev.X = at.X - towards.X;
+                    dev.Y = output ? 160 - first.Y : 76.25f - first.Y;
+                    Add(pg, dev);
+                    PointF a = dev.ToPage(first.X, first.Y), b = dev.ToPage(last.X, last.Y);
+                    if (output)
+                    {
+                        Add(pg, Wire(Pts(at.X, at.Y, a.X, a.Y), wireNo));
+                        Add(pg, Wire(Pts(b.X, b.Y, b.X, yMinus), ""));
+                    }
+                    else
+                    {
+                        Add(pg, Wire(Pts(a.X, yPlus, a.X, a.Y), ""));
+                        if (dd.Pins.Count == 3) { PointF m = dev.ToPage(dd.Pins[1].X, dd.Pins[1].Y); Add(pg, Wire(Pts(m.X, yMinus, m.X, m.Y), "")); }
+                        Add(pg, Wire(Pts(b.X, b.Y, at.X, at.Y), wireNo));
+                    }
+                }
+                pages.Add(pg);
+                tags.Add(cardTag);
+                string nextTag = WireTools.NextLabel(cardTag, tags.Contains);
+                if (nextTag != "") cardTag = nextTag;
             }
             return pages;
         }

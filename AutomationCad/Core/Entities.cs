@@ -318,6 +318,38 @@ namespace AutomationCad.Core
         [Category("Wire"), Description("Wire number / hose label shown next to the wire.")]
         public string Label { get; set; }
 
+        /// <summary>Where the number stands when it has a place of its own (moved by hand, or taken from a converted drawing): page
+        /// position, size, direction. It moves with the wire. Null: at the middle of the longest part.</summary>
+        [Browsable(false)]
+        public TextEntity LabelAt { get; set; }
+
+        /// <summary>The number as a text on the page, null when the wire has none.</summary>
+        public TextEntity LabelText()
+        {
+            if (string.IsNullOrEmpty(Label) || Points.Count < 2) return null;
+            if (LabelAt != null && Points.Count >= 2)
+            {
+                RectangleF b = Geo.BoundsOf(Points);
+                if (Hit(new PointF(LabelAt.X, LabelAt.Y), 12)) return new TextEntity { X = LabelAt.X, Y = LabelAt.Y, Size = LabelAt.Size, Rot = LabelAt.Rot, Align = LabelAt.Align, VAlign = LabelAt.VAlign, Text = Label };
+            }
+            int best = 0;
+            float len = -1;
+            for (int i = 0; i + 1 < Points.Count; i++)
+            {
+                float d = Geo.Dist(Points[i], Points[i + 1]);
+                if (d > len) { len = d; best = i; }
+            }
+            PointF p = Points[best], q = Points[best + 1];
+            float mx = (p.X + q.X) / 2, my = (p.Y + q.Y) / 2;
+            bool vertical = Math.Abs(q.X - p.X) < Math.Abs(q.Y - p.Y);
+            return vertical ? new TextEntity { X = mx + 1, Y = my, Size = 2.5f, Align = HAlign.Left, VAlign = VAlign.Middle, Text = Label }
+                            : new TextEntity { X = mx, Y = my - 0.5f, Size = 2.5f, Align = HAlign.Center, VAlign = VAlign.Bottom, Text = Label };
+        }
+
+        public override void Move(float dx, float dy) { base.Move(dx, dy); if (LabelAt != null) LabelAt.Move(dx, dy); }
+        public override void RotateAround(float cx, float cy) { base.RotateAround(cx, cy); LabelAt = null; }
+        public override void MirrorAround(float cx) { base.MirrorAround(cx); LabelAt = null; }
+
         [Category("Wire"), DisplayName("No number needed"), Description("True for short wires that do not get a wire number; the wire numbering tool then leaves them out.")]
         public bool NoNumber { get; set; }
 
@@ -330,8 +362,30 @@ namespace AutomationCad.Core
         public string Core { get { return core ?? ""; } set { core = value ?? ""; } }
         private string core = "";
 
-        protected override void Write(JsonObject o) { base.Write(o); o.SetIf("label", Label); o.SetIf("nonum", NoNumber); o.SetIf("cable", Cable); o.SetIf("core", Core); }
-        protected override void Read(JsonObject o) { base.Read(o); Label = o.Str("label"); NoNumber = o.Bool("nonum"); Cable = o.Str("cable"); Core = o.Str("core"); }
+        protected override void Write(JsonObject o) { base.Write(o); o.SetIf("label", Label); WriteLabelAt(o); o.SetIf("nonum", NoNumber); o.SetIf("cable", Cable); o.SetIf("core", Core); }
+        protected override void Read(JsonObject o) { base.Read(o); Label = o.Str("label"); NoNumber = o.Bool("nonum"); Cable = o.Str("cable"); Core = o.Str("core"); ReadLabelAt(o); }
+
+        private void WriteLabelAt(JsonObject o)
+        {
+            if (LabelAt == null || string.IsNullOrEmpty(Label)) return;
+            JsonObject a = new JsonObject();
+            a["x"] = Math.Round((double)LabelAt.X, 2); a["y"] = Math.Round((double)LabelAt.Y, 2);
+            a["size"] = (double)LabelAt.Size;
+            a.SetIf("rot", LabelAt.Rot, 0);
+            if (LabelAt.Align != HAlign.Left) a["align"] = LabelAt.Align.ToString().ToLowerInvariant();
+            if (LabelAt.VAlign != VAlign.Bottom) a["valign"] = LabelAt.VAlign.ToString().ToLowerInvariant();
+            o["labelAt"] = a;
+        }
+
+        private void ReadLabelAt(JsonObject o)
+        {
+            JsonObject a = o.Obj("labelAt");
+            LabelAt = a == null ? null : new TextEntity
+            {
+                X = a.F("x"), Y = a.F("y"), Size = a.F("size", 2.5f), Rot = (int)a.F("rot"),
+                Align = Geo.ParseEnum(a.Str("align"), HAlign.Left), VAlign = Geo.ParseEnum(a.Str("valign"), VAlign.Bottom)
+            };
+        }
     }
 
     /// <summary>Plain graphic polyline / polygon (no electrical meaning).</summary>
@@ -599,7 +653,7 @@ namespace AutomationCad.Core
     }
 
     /// <summary>A symbol from the library placed on a page.</summary>
-    public class SymbolEntity : Entity
+    public partial class SymbolEntity : Entity
     {
         public SymbolEntity() { Symbol = ""; Tag = ""; Component = ""; Description = ""; Fields = new List<TextEntity>(); }
 
@@ -665,10 +719,10 @@ namespace AutomationCad.Core
         [Category("Geometry")] public float X { get; set; }
         [Category("Geometry")] public float Y { get; set; }
 
-        [Category("Geometry"), Description("Rotation in degrees, clockwise: 0, 90, 180 or 270.")]
+        [Category("Geometry"), DisplayName("Turned on the page (°)"), Description("How the symbol is turned on the page, clockwise: 0, 90, 180 or 270. (A drive's rotary switch is in \"Component values\".)")]
         public int Rot { get; set; }
 
-        [Category("Geometry"), Description("Mirror left/right (applied before rotation).")]
+        [Category("Geometry"), DisplayName("Mirrored on the page"), Description("Mirror left/right (applied before rotation).")]
         public bool Mirror { get; set; }
 
         [Browsable(false)]

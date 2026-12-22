@@ -13,6 +13,16 @@
  "tagSize": 6,
  "tagBold": false,
  "showPinNames": false,
+ "fieldNames": {
+  "model": {
+   "en": "Model",
+   "tr": "Model"
+  },
+  "function": {
+   "en": "Function",
+   "tr": "Görevi"
+  }
+ },
  "pins": [
   {
    "name": "L1",

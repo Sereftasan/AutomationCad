@@ -232,19 +232,8 @@ namespace AutomationCad.Drawing
 
         private static void DrawWireLabel(Graphics g, WireEntity wire, Color color)
         {
-            // Label sits at the middle of the longest segment.
-            int best = 0;
-            float bestLen = -1;
-            for (int i = 0; i + 1 < wire.Points.Count; i++)
-            {
-                float len = Geo.Dist(wire.Points[i], wire.Points[i + 1]);
-                if (len > bestLen) { bestLen = len; best = i; }
-            }
-            PointF p1 = wire.Points[best], p2 = wire.Points[best + 1];
-            float mx = (p1.X + p2.X) / 2, my = (p1.Y + p2.Y) / 2;
-            bool vertical = Math.Abs(p2.X - p1.X) < Math.Abs(p2.Y - p1.Y);
-            if (vertical) DrawText(g, wire.Label, mx + 1, my, 2.5f, HAlign.Left, VAlign.Middle, 0, false, color);
-            else DrawText(g, wire.Label, mx, my - 0.5f, 2.5f, HAlign.Center, VAlign.Bottom, 0, false, color);
+            TextEntity t = wire.LabelText();
+            if (t != null) DrawText(g, t.Text, t.X, t.Y, t.Size, t.Align, t.VAlign, t.Rot, false, color);
         }
 
         /// <summary>Where the cable mark of a wire is drawn: a quarter along its longest segment (the wire number sits in the middle).</summary>
@@ -589,7 +578,7 @@ namespace AutomationCad.Drawing
                 if (two) text(value, left, bottom - 1.6f, fit(value, 3.2f, room, 1.8f), HAlign.Left, VAlign.Bottom, false);
                 else text(value, left + lw, mid, fit(value, 3.2f, room - lw, 1.8f), HAlign.Left, VAlign.Middle, false);
             };
-            string title = page.Title.Get(App.Lang).Replace("\r", "").Replace("\n", " ");
+            string title = (prj.SheetTitle.Get(App.Lang) != "" ? prj.SheetTitle : page.Title).Get(App.Lang).Replace("\r", "").Replace("\n", " ");
             string number = prj.DrawingNo != "" ? prj.DrawingNo : prj.ProjectNo;
             cell(Lbl("Machine", "Makina Kodu"), prj.Machine != "" ? prj.Machine : prj.Name, 65, 145, y0, ym, false);
             cell(Lbl("Description", "Açıklama"), title != "" ? title : prj.Description, 65, 145, ym, y1, false);

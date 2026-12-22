@@ -393,6 +393,7 @@ namespace AutomationCad.Forms
                 Item("Export Shown Combination as Project...", delegate { ExportCombination(); }, "export"),
                 new ToolStripSeparator(),
                 Item("Wire Numbers...", delegate { ShowWireNumbers(); }, "wire_numbers"),
+                Item("Tidy Wires (corners, numbers)...", delegate { TidyWires(); }, "potential"),
                 Item("Devices...", delegate { ShowDevices(); }, "devices", Keys.Control | Keys.D),
                 Item("Renumber Devices...", delegate { RenumberDevices(); }, "renumber"),
                 Item("Cables...", delegate { EditCables(); }, "cable"),
@@ -2275,6 +2276,36 @@ namespace AutomationCad.Forms
         // =================================================================
         //  Wire numbers, history, right-click menu
         // =================================================================
+        /// <summary>The wires of converted drawings: corner pieces become part of their wires, number texts belong to them.</summary>
+        private void TidyWires()
+        {
+            if (project == null) return;
+            WireClean.Result all = new WireClean.Result();
+            List<KeyValuePair<Page, string>> before = new List<KeyValuePair<Page, string>>();
+            foreach (Page pg in project.Pages.Where(p => p.LoadError == null && p.Generated == "" && p.Type != "pneumatic"))
+            {
+                string was = Json.WriteCompact(pg.ToJson());
+                WireClean.Result r = WireClean.Run(pg, true);
+                if (Json.WriteCompact(pg.ToJson()) != was) before.Add(new KeyValuePair<Page, string>(pg, was));
+                all.Add(r);
+            }
+            if (before.Count == 0) { Ui.Info(this, L.T("The wires are whole already: nothing to tidy.")); return; }
+            string text = string.Format(L.T("{0} page(s): {1} corner pieces became part of their wires ({2} wires are now {3}), {4} number texts now belong to their wire. The drawing looks the same."), before.Count, all.LinesToWires, all.WiresBefore, all.WiresAfter, all.Numbers);
+            if (all.Doubts.Count > 0) text += "\n\n" + L.T("Left as texts, because the wire has another number already (page: text (number)):") + "\n" + string.Join("\n", all.Doubts.Take(12));
+            bool keep = Ui.Confirm(this, text + "\n\n" + L.T("Keep it? (Ctrl+Z on a page takes it back there.)"));
+            foreach (KeyValuePair<Page, string> b in before)
+            {
+                if (!keep) { b.Key.LoadJson(Json.ParseObject(b.Value), true); continue; }
+                b.Key.PushUndo(b.Value);
+                b.Key.Redo.Clear();
+                b.Key.Snapshot = Json.WriteCompact(b.Key.ToJson());
+                b.Key.Modified = true;
+            }
+            RefreshPages(canvas.Page);
+            UpdateTitle();
+            canvas.Invalidate();
+        }
+
         private void ShowWireNumbers()
         {
             if (project == null) return;

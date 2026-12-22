@@ -41,6 +41,7 @@
   "date": "2026-11-14",
   "revision": "0",
   "description": "Free text",
+  "sheetTitle": {"tr": "Elektrik Devre Baglanti Semasi"},
   "languages": ["en", "tr"],
   "sheet": {"width": 420, "height": 297},
   "options": [
@@ -54,6 +55,8 @@
   "pages": ["001", "002", "003"]
 }
 ```
+
+`sheetTitle` (optional) is the description in the title block of every page; without it each page shows its own title there.
 
 `pages` is the page order. Every entry needs the file `pages/<entry>.json`. The first language is the main language. `cables` (optional) lists the multi-core cables: `tag`, `type` (text), `partNo` (component database), `cores` (number of cores), `length` (text); wires name their cable and core (see wire).
 
@@ -129,7 +132,8 @@ Pin position on the page = symbol `x`,`y` + pin offset. With `mirror` the pin of
 | Field | Meaning |
 |---|---|
 | `points` | list of [x,y] corner points (required, at least 2). Use only horizontal and vertical segments |
-| `label` | wire number / potential name shown at the wire, e.g. `"24V"`, `"L1"` |
+| `label` | wire number / potential name shown at the wire, e.g. `"24V"`, `"L1"`. Always write the number here, never as a separate text |
+| `labelAt` | optional: where the number stands when not at the middle of the longest part: `{"x": 56, "y": 137, "size": 4, "rot": 90, "align": "center"}` (page position; it moves with the wire) |
 | `nonum` | `true` = this (short) wire does not need a number; the wire numbering tool leaves it out |
 | `cable` | tag of the cable the wire runs in (defined in the `cables` list of project.json), e.g. `"-W1"` |
 | `core` | core of that cable: number or colour, e.g. `"1"`, `"BN"`, `"GNYE"`. A core is used for one connection only |
@@ -220,8 +224,9 @@ How to model the typical cases:
 - Optional `"showPinNames": false` hides the pin names.
 - Project symbols: a symbol file in the `symbols` folder of a project is used like a library symbol, but only in that project (projects converted from Caddy++ keep their symbols there, with ids `cd_...`). A library symbol with the same id comes first. When a page that uses another project's symbol is saved, the program copies that symbol into the project's own folder.
 - Reference arrows (`ref_out`, `ref_in`, or any symbol whose category contains `Reference`) show only the page where the potential continues: an outgoing arrow (ref_out, or an arrow in the right half of the sheet) shows the next place with the same tag, an incoming one the previous place.
+- An arrow without a tag stands for the `label` of the wire it is on, so do not type the page.column of the other end: the program works it out. An arrow tagged `"E5 CN1A"` leads to device E5.
 - Optional `"tagSize"` (text height of the tag in mm, default 3) and `"tagBold"` (default true).
-- **Fields**: a text in `graphics` with `"field": "X20"` is a place each placed component fills in itself (the function of a PLC input, a drive's model). Its own `text` is the default shown when the component gives none.
+- **Fields**: a text in `graphics` with `"field": "X20"` is a place each placed component fills in itself (the function of a PLC input, a drive's model). Its own `text` is the default shown when the component gives none. Optional `"fieldNames": {"SW1": {"en": "Rotary switch SW1", "tr": "SW1 döner anahtar"}}` gives the fields plain names for the property list.
 - Optional `"unique": true` for terminals and connector pins: the tag (terminal number) of such a symbol may exist only once per option combination. Symbols in a category that contains `Connection` are unique by default; `"unique": false` switches that off.
 
 ### Circuit macros: library/macros/<id>.json

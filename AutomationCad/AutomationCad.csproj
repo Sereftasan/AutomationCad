@@ -50,6 +50,8 @@
     <Compile Include="Core\Options.cs" />
     <Compile Include="Core\WireTools.cs" />
     <Compile Include="Core\WireEdit.cs" />
+    <Compile Include="Core\WireClean.cs" />
+    <Compile Include="Core\SymbolValues.cs" />
     <Compile Include="Core\PageClip.cs" />
     <Compile Include="Core\Reports.cs" />
     <Compile Include="Core\ComponentImport.cs" />
