@@ -145,6 +145,19 @@ namespace AutomationCad.Core
         public string Message = "";
         public readonly List<IssueFix> Fixes = new List<IssueFix>();
         public IssueFix Primary { get { return Fixes.Count > 0 ? Fixes[0] : null; } }
+
+        /// <summary>Put aside in this revision of the project (another revision shows it again).</summary>
+        public bool Waits(Project p) { string r; return p.Aside.Count > 0 && p.Aside.TryGetValue(Key, out r) && r == p.Revision; }
+
+        /// <summary>What an issue is remembered by when it is put aside for the next revision: its place and the names in it (the same in every language).</summary>
+        public string Key
+        {
+            get
+            {
+                return PageId + "|" + EntityId + "|" + string.Join(" ", System.Text.RegularExpressions.Regex.Matches(Message, @"[A-Z][A-Z0-9_\-.:/]*\d[A-Z0-9_\-.:/]*").Cast<System.Text.RegularExpressions.Match>()
+                    .Select(m => m.Value).Distinct().OrderBy(x => x, StringComparer.Ordinal));
+            }
+        }
     }
 
     /// <summary>Checks a project, taking the options into account (what can exist together, what loses its connection).</summary>
@@ -164,6 +177,9 @@ namespace AutomationCad.Core
         {
             return new IssueFix { Text = text, Apply = apply, Safe = safe };
         }
+
+        /// <summary>A symbol without a tag in words: its name in the library, not its file name.</summary>
+        private static string NameOf(SymbolEntity s) { string n = s.Def == null ? "" : s.Def.Name.Get(L.Lang); return n != "" ? n : s.Symbol; }
 
         /// <summary>A symbol that is a whole device by itself (a motor, a drive, a sensor), not a part of one like a contact, a coil or a PLC card's half.</summary>
         private static bool IsWholeDevice(SymbolEntity s)
@@ -224,6 +240,7 @@ namespace AutomationCad.Core
             bool orderReported = false;
             Dictionary<string, KeyValuePair<Page, List<SymbolEntity>>> unknownParts = new Dictionary<string, KeyValuePair<Page, List<SymbolEntity>>>(StringComparer.OrdinalIgnoreCase);
             Dictionary<SymbolEntity, Page> pageOf = new Dictionary<SymbolEntity, Page>();
+            Dictionary<Page, int> numberless = new Dictionary<Page, int>();
             foreach (Page pg in prj.Pages)
             {
                 Page page = pg;
@@ -343,7 +360,7 @@ namespace AutomationCad.Core
                             if (hits[i + 1] - hits[i] > 0.01f && body.Contains(WireTools.PointAt(wire.Points, (hits[i] + hits[i + 1]) / 2))) through = true;
                         if (!through) continue;
                         SymbolEntity target = sym;
-                        Issue issue = add(false, pg, wire, string.Format(L.T("A wire runs straight through {0} instead of ending on its pins."), sym.Tag != "" ? sym.Tag : sym.Symbol));
+                        Issue issue = add(false, pg, wire, string.Format(L.T("A wire runs straight through {0} instead of ending on its pins."), sym.Tag != "" ? sym.Tag : NameOf(sym)));
                         issue.Fixes.Add(Fix(L.T("Cut the wire at the pins"), delegate
                         {
                             WireTools.BreakUnderSymbol(page, target, x => prj.Consistent(OptionExpr.Parse(OptionExpr.And(x.Opt, target.Opt))));
@@ -362,11 +379,14 @@ namespace AutomationCad.Core
                 // potentials (wires connected to each other) without any wire number; wires marked "no number needed" do not count
                 int unnumbered = WireTools.Nets(pageWires, (x, y) => prj.Consistent(OptionExpr.Parse(OptionExpr.And(x.Opt, y.Opt))))
                     .Count(net => net.All(x => string.IsNullOrEmpty(x.Label)) && net.Any(x => !x.NoNumber));
-                if (unnumbered > 0)
-                {
-                    Issue issue = add(false, pg, null, string.Format(L.T("{0} potential(s) have no wire number."), unnumbered));
-                    issue.Fixes.Add(new IssueFix { Text = L.T("Open wire numbering..."), Command = "wire-numbers" });
-                }
+                if (unnumbered > 0) numberless[pg] = unnumbered;
+            }
+            // a drawing that numbers only some of its wires gets one line for all its pages, not one for each
+            foreach (KeyValuePair<Page, int> n in numberless.Count > 5 ? numberless.Take(1) : numberless)
+            {
+                Issue issue = numberless.Count > 5 ? add(false, null, null, string.Format(L.T("{0} potential(s) on {1} pages have no wire number."), numberless.Values.Sum(), numberless.Count))
+                    : add(false, n.Key, null, string.Format(L.T("{0} potential(s) have no wire number."), n.Value));
+                issue.Fixes.Add(new IssueFix { Text = L.T("Open wire numbering..."), Command = "wire-numbers" });
             }
             foreach (KeyValuePair<string, KeyValuePair<Page, List<SymbolEntity>>> u in unknownParts)
             {

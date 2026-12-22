@@ -60,11 +60,15 @@
     <Compile Include="Core\Tools.cs" />
     <Compile Include="Core\Usage.cs" />
     <Compile Include="Core\OpenRequest.cs" />
+    <Compile Include="Core\MachineLink.cs" />
+    <Compile Include="Core\IoMap.cs" />
     <Compile Include="Drawing\CadCanvas.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Drawing\Dxf.cs" />
     <Compile Include="Drawing\Renderer.cs" />
+    <Compile Include="Drawing\Surface.cs" />
+    <Compile Include="Drawing\Pdf.cs" />
     <Compile Include="Drawing\Labels.cs" />
     <Compile Include="Drawing\SlimScrollBar.cs">
       <SubType>Component</SubType>
@@ -89,6 +93,9 @@
     </Compile>
     <Compile Include="Forms\Icons.cs" />
     <Compile Include="Forms\SmartGrid.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\IoPanel.cs">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Forms\PrintForms.cs">

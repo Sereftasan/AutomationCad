@@ -192,7 +192,7 @@ namespace AutomationCad.Forms
             Project p = GetProject == null ? null : GetProject();
             if (p == null || p != shown || problems == null || problems.IsDisposed) return;
             List<Issue> issues;
-            try { issues = Verifier.Run(p, App.Lib); } catch (Exception) { return; }          // the Problems page says what went wrong
+            try { issues = Verifier.Run(p, App.Lib).Where(i => !i.Waits(p)).ToList(); } catch (Exception) { return; }          // the Problems page says what went wrong
             int errors = issues.Count(i => i.Error), warnings = issues.Count - errors;
             problems.Set(issues.Count.ToString(), L.T("problems"), string.Format(L.T("{0} errors, {1} warnings"), errors, warnings), errors > 0 ? Theme.Bad : warnings > 0 ? Theme.Warn : Theme.Good);
             if (Checked != null) Checked(errors, warnings);

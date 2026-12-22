@@ -43,7 +43,7 @@ Program her etiketi sembolün yanında, çizgi ve yazı olmayan bir yere koyar. 
 6. **Yazılar**: Yazı aracı, tıklayın, yazın. Çevrilmesi gereken yazılar için bunun yerine Çeviriler panelinden bir anahtarı sayfaya sürükleyin (bölüm 5).
 7. **Tel numaraları**: **Araçlar > Tel Numaraları...** numarası olmayan tüm potansiyelleri listeler ve numara önerir. İstediklerinizi işaretleyip Uygula'ya basın.
 8. **Kontrol**: **Araçlar > Projeyi Doğrula** (`F8`) sorunları (açık tel uçları, çift etiketler, eksik çeviriler ...) düzeltme düğmeleriyle birlikte listeler.
-9. **Yazdırma**: **Dosya > Baskı Önizleme...** sayfaları yazdırılacakları gibi gösterir (yazıcı gerektirmez); **Yazdır...** yazdırır. PDF almak için "Microsoft Print to PDF" yazıcısını seçin. **Dosya > Malzeme Listesini Dışa Aktar (CSV)...** parça listesini yazar.
+9. **Yazdırma ve PDF**: **Dosya > Yazdır...** (`Ctrl+P`) sayfaları yazdırılacakları gibi gösterir. Sağda sayfaları seçin (tümü, gösterilen ya da `1-5, 12`), sonra **PDF olarak kaydet...** veya **Yazdır**. PDF'i programın kendisi yazar, yazıcı gerekmez: gerçek sayfa boyutu, keskin çizgiler, aranabilir yazılar, yer imi olarak sayfalar ve tıklanabilen sayfa referansları. Yazdırmak için yazıcıyı, A3 veya A4'ü, kopya sayısını, siyah beyazı ve kağıda sığdırmayı ya da 1:1'i seçin. **Dosya > PDF olarak kaydet...** tüm sayfaları bir kerede yazar. Gösterilen opsiyon kombinasyonu yazdırılır. **Dosya > Malzeme Listesini Dışa Aktar (CSV)...** parça listesini yazar.
 10. `Ctrl+S` ile **kaydedin**. Her kayıt ayrıca bir sürüm saklar (bölüm 9).
 
 ## 3. Çizim ve düzenleme
@@ -102,6 +102,9 @@ Tek proje bir makinenin tüm varyantlarını içerir. Opsiyon, makinede olabilen
 - Bu araç pencereleri çizimin üzerinde durur. Sağ üstlerindeki düğmeler onları sola, çizimin altına veya sağa sabitler.
 - **Bul ve Değiştir** (`Ctrl+F`, Düzen menüsü): bir yazıyı, etiketi, açıklamayı, parça numarasını veya tel numarasını tüm sayfalarda (veya yalnızca bu sayfada) bulur. Bir satırı seçmek parçayı gösterir. **Değiştir** seçili satırları veya tümünü değiştirir; `Ctrl+Z` sayfa sayfa geri alır. Çevrilmiş bir yazı projenin çevirilerinde değiştirilir.
 - **Cihazlar** (`Ctrl+D`, Araçlar menüsü): her cihaz açıklaması, parça numarası, üreticisi ve yerleriyle (sayfa.sütun). Etiketi, açıklamayı veya parça numarasını doğrudan tabloda değiştirin: yeni etiket cihazın tüm parçalarına (bobin ve kontaklar) verilir. Bir parçasına gitmek için satıra sağ tıklayın.
+- **Giriş / Çıkışlar** (soldaki sayfa): çizimin tüm PLC giriş ve çıkışları tek tabloda; adresi, sayfa.sütunu, cihazı, parça numarası, tel numarası ve her dilde görev metniyle. Sayfa yerine buraya yazın: yeni cihaz adı tüm parçalarına gider, metin veya tel numarası sayfaya yazılır, **boş bir klemense yazılan cihaz oraya çizilir** (yanındaki gibi: aynı malzeme, klemens ve besleme hatları). Cihaz hücresini boşaltmak onu sayfadan kaldırır. Satıra çift tıklamak sayfada gösterir; sayfada `Ctrl+Z` geri alır.
+- **PLC ve HMI'dan gelen değişiklikler**: Automation Suite makineyi okuduysa aynı tablo PLC etiketlerini ve çizimin son karşılaştırılmasından beri değişenleri gösterir: yeni giriş, başka adrese taşınan etiket, silinen etiket, yeni cihaz adı veya metin. **Tüm değişiklikleri çiz** onları çizer (yalnız bazıları için satırları seçin); **Çizim doğru** çizimi olduğu gibi bırakır ve bir daha sormaz. Soldaki listede sayfanın adının yanındaki sayı bunları sayar. Satıra sağ tık: **Automation Suite'te göster**.
+- **Sonraki revizyonu bekleyen sorunlar**: çizim üretimdeki makineyle aynı kalmalıysa **Projeyi Doğrula** listesinde sorunu seçip **Sonraki revizyonu beklesin**'e basın. Projede saklanır ve proje başka bir revizyon numarası alınca yeniden gösterilir.
 - **Cihazları Yeniden Numarala** (Araçlar menüsü veya Cihazlar penceresi): çizim sırasıyla yeni etiketler; ya her harf için bir sayaç (-K1, -K2 ...) ya da sayfa + sayaç (-K3.1, -K3.2 ...). Harfleri seçin; klemensler ve referans okları değişmez. Pencere her değişikliği yapılmadan önce gösterir.
 - **Potansiyelin Tamamını Seç** (`Ctrl+Shift+P` veya tele sağ tık): ona bağlı tüm telleri seçer; numarasını, bağladığı cihaz uçlarını ve aynı potansiyelin devam ettiği diğer sayfaları (aynı tel numarası veya referans oku) söyler. Sağ tık menüsü o sayfalara götürür.
 - **Telleri Düzenle (köşeler, numaralar)...** (Araçlar menüsü): Caddy++'tan veya PDF'ten dönüştürülmüş çizimler için. Orada her köşe ayrı küçük bir çizgi, tel numarası da yalnızca bir yazıdır; sonra tel, pinden pine köşeli tek bir çizgidir ve numarası ona aittir. Çizim aynı görünür. Sonucu görür ve kalıp kalmayacağına karar verirsiniz. **Projeyi Doğrula** (`F8`) buna ihtiyacı olan sayfaları bildirir.
@@ -152,7 +155,9 @@ Program bir yapay zekâ ile kendiliğinden konuşmaz. Yapay zekânın ihtiyaç d
 - Yapay zekâdan varsayımlarını listelemesini isteyin; prompt bunu zaten ister. Okuyun.
 - Yanıt yarıda kesilirse sohbete "devam et" yazın ve tüm parçaları birlikte içe aktarma penceresine yapıştırın.
 - İçe aktarma hata bildirirse hata satırlarını sohbete kopyalayın ve yapay zekâdan o dosyaları düzeltmesini isteyin.
-- Büyük projeler: yapay zekânın her şeyi görmesi için "Açık proje (tüm sayfalar)" işaretli kalsın; promptu kısaltmak için "Sembol dosyalarının tamamı" işaretini kaldırın.
+- Büyük projeler: "Açık proje, sayfaları" yanına değişikliğin ilgili olduğu sayfaları yazın (`1-5, 12`); yapay zekâ bunları tam, diğerlerini cihazlarının listesi olarak alır.
+- **Makinenin giriş / çıkışları**: Automation Suite çizimin makinesini tanıyorsa işaretlidir; yapay zekâ PLC etiketlerini ve HMI metinlerini alır, hangilerinin çizilmediğini görür.
+- Çizim açıkken dosyalarını başka bir program (suite, yapay zekâ) yazarsa, pencereye döndüğünüzde program çizimi yeniden okur.
 
 ### 10.4 Programın nasıl kullanılacağını yapay zekâya sorma
 

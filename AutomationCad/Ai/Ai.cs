@@ -22,6 +22,8 @@ namespace AutomationCad.Ai
         public bool IncludeCurrentProject = true;
         public List<string> SampleFolders = new List<string>();
         public List<string> Attachments = new List<string>();
+        public List<string> Pages = new List<string>();     // the pages sent whole (empty: all); the others as one line each
+        public MachineLink Machine;                     // the machine's inputs and outputs from the PLC program and the HMI (null: none)
     }
 
     /// <summary>Builds the complete prompt text the user gives to an AI assistant.</summary>
@@ -76,6 +78,9 @@ namespace AutomationCad.Ai
             sb.AppendLine("- Give every text in all project languages where the format allows it (page titles, translations).");
             sb.AppendLine("- Machine options: one project contains all variants. Never copy a project or a page just to make a variant; use the \"opt\" field as described under \"Options\". Keep the existing \"opt\" values of parts you do not change. New options must be added to the \"options\" list of project.json.");
             sb.AppendLine("- Every option combination must be a complete drawing: no open wire ends, no duplicate terminal numbers, no device with two different components.");
+            sb.AppendLine("- Every part is ONE symbol of the library (a drive, a motor, a PLC card, a relay, a sensor): never draw a device from lines and loose texts. Its own texts (a terminal's function, a model) go into the symbol's \"fields\".");
+            sb.AppendLine("- A wire is one entity with corners from pin to pin; its number is its \"label\". A line that goes on to another page ends in an arrow symbol with the potential's name as its tag; the program writes the page and column itself.");
+            sb.AppendLine("- Page numbers stay as they are (the machine's HMI points to page and column): a new page between two others gets a letter (012A).");
             sb.AppendLine("- Follow the layout habits, tag naming and page structure of the sample projects as closely as you can.");
             sb.AppendLine("- The files must be strict, valid JSON (no comments, no trailing commas).");
             sb.AppendLine("- If something essential is unclear, make a reasonable engineering assumption and state it in the summary instead of asking.");
@@ -149,7 +154,35 @@ namespace AutomationCad.Ai
                 sb.AppendLine();
                 sb.AppendLine("This is the project you have to change.");
                 sb.AppendLine();
-                AppendProject(sb, current.Folder);
+                AppendProject(sb, current.Folder, opt.Pages);
+                if (opt.Pages.Count > 0)
+                {
+                    sb.AppendLine("The other pages of the project (ask for one when you need it whole):");
+                    sb.AppendLine();
+                    foreach (Page pg in current.Pages.Where(p => !opt.Pages.Contains(p.Id) && p.Generated == ""))
+                        sb.AppendLine("- " + pg.Id + " " + pg.Title.Get("en") + ": " + string.Join(" ", pg.Entities.OfType<SymbolEntity>().Where(s => !string.IsNullOrEmpty(s.Tag) && s.Tag.IndexOf(':') < 0 && !Xref.IsReference(s)).Select(s => s.Tag).Distinct().Take(60)));
+                    sb.AppendLine();
+                }
+            }
+
+            if (opt.Machine != null)
+            {
+                sb.AppendLine("## The machine's inputs and outputs (PLC program and HMI, read by the Automation Suite " + opt.Machine.Synced + ")");
+                sb.AppendLine();
+                sb.AppendLine("The PLC program owns the address and the label; the drawing must show every labelled input and output.");
+                sb.AppendLine();
+                sb.AppendLine("```csv");
+                sb.AppendLine("Plc;Address;PLC label;PLC comment;Device;HMI text;Drawn at;Drawn device");
+                Dictionary<string, IoLine> drawn = new Dictionary<string, IoLine>();
+                if (!opt.NewProject && current != null) foreach (IoLine l in IoMap.Build(current, opt.Machine)) drawn[l.Key] = l;
+                foreach (MachineSignal s in opt.Machine.Signals)
+                {
+                    IoLine l;
+                    drawn.TryGetValue(s.Key, out l);
+                    sb.AppendLine(string.Join(";", new[] { s.Plc.ToString(), s.Address, s.Label, s.Comment, s.Device, s.Text("en"), l == null ? "" : l.Page.Id + (l.Free ? " (free)" : ""), l == null || l.Device == null ? "" : l.Device.Tag }.Select(x => x.Replace(";", ",").Replace("\n", " "))));
+                }
+                sb.AppendLine("```");
+                sb.AppendLine();
             }
 
             if (opt.Attachments.Count > 0)
@@ -185,13 +218,13 @@ namespace AutomationCad.Ai
             return sb.ToString();
         }
 
-        private static void AppendProject(StringBuilder sb, string folder)
+        private static void AppendProject(StringBuilder sb, string folder, List<string> only = null)
         {
             AppendFile(sb, "project.json", Path.Combine(folder, "project.json"));
             if (File.Exists(Path.Combine(folder, "translations.json"))) AppendFile(sb, "translations.json", Path.Combine(folder, "translations.json"));
             string pages = Path.Combine(folder, "pages");
             if (!Directory.Exists(pages)) return;
-            foreach (string file in Directory.GetFiles(pages, "*.json").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+            foreach (string file in Directory.GetFiles(pages, "*.json").OrderBy(f => f, StringComparer.OrdinalIgnoreCase).Where(f => only == null || only.Count == 0 || only.Contains(Path.GetFileNameWithoutExtension(f), StringComparer.OrdinalIgnoreCase)))
                 AppendFile(sb, "pages/" + Path.GetFileName(file), file);
         }
 

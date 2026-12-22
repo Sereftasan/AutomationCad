@@ -74,6 +74,16 @@ namespace AutomationCad.Drawing
         /// </summary>
         public static bool DarkScreen;
 
+        /// <summary>Set while a page is printed or written as PDF in black and white: every colour as a dark grey that still prints well.</summary>
+        public static bool Mono;
+
+        private static Color Grey(Color c)
+        {
+            int v = (c.R * 299 + c.G * 587 + c.B * 114) / 1000;
+            if (v < 200) v = v < 40 ? 0 : v / 3;                 // a pale line would be lost on a black and white printer
+            return Color.FromArgb(c.A, v, v, v);
+        }
+
         /// <summary>The colour a drawing colour gets on the dark screen sheet.</summary>
         public static Color DarkColor(Color c)
         {
@@ -108,7 +118,7 @@ namespace AutomationCad.Drawing
 
         public static Pen GetPen(Color c, float width, LineStyle style)
         {
-            if (DarkScreen) c = DarkColor(c);
+            if (DarkScreen) c = DarkColor(c); else if (Mono) c = Grey(c);
             PenKey key = new PenKey { Color = c.ToArgb(), Width = (int)Math.Round(width * 1000f), Style = (int)style };
             Pen p;
             if (pens.TryGetValue(key, out p)) return p;
@@ -125,7 +135,7 @@ namespace AutomationCad.Drawing
 
         public static SolidBrush GetBrush(Color c)
         {
-            if (DarkScreen) c = DarkColor(c);
+            if (DarkScreen) c = DarkColor(c); else if (Mono) c = Grey(c);
             SolidBrush b;
             if (!brushes.TryGetValue(c.ToArgb(), out b)) brushes[c.ToArgb()] = b = new SolidBrush(c);
             return b;
@@ -141,7 +151,7 @@ namespace AutomationCad.Drawing
         }
 
         // ---------------------------------------------------------------- text
-        public static void DrawText(Graphics g, string text, float x, float y, float size, HAlign align, VAlign valign,
+        public static void DrawText(Surface g, string text, float x, float y, float size, HAlign align, VAlign valign,
             float rot, bool bold, Color color)
         {
             if (string.IsNullOrEmpty(text) || size <= 0) return;
@@ -152,7 +162,7 @@ namespace AutomationCad.Drawing
             float total = lines.Length * lineH;
             float top = valign == VAlign.Top ? 0 : valign == VAlign.Middle ? -total / 2 : -total;
 
-            GraphicsState state = g.Save();
+            object state = g.Save();
             g.TranslateTransform(x, y);
             if (rot != 0) g.RotateTransform(-rot);
             for (int i = 0; i < lines.Length; i++)
@@ -160,7 +170,7 @@ namespace AutomationCad.Drawing
                 float lx = 0;
                 if (align != HAlign.Left)
                 {
-                    float w = g.MeasureString(lines[i], font, new PointF(0, 0), textFormat).Width;
+                    float w = g.TextWidth(lines[i], font, textFormat);
                     lx = align == HAlign.Center ? -w / 2 : -w;
                 }
                 g.DrawString(lines[i], font, brush, lx, top + i * lineH, textFormat);
@@ -169,7 +179,7 @@ namespace AutomationCad.Drawing
         }
 
         // ---------------------------------------------------------------- entities
-        public static void DrawEntity(Graphics g, Entity e, bool selected, float defWidth, Color defColor)
+        public static void DrawEntity(Surface g, Entity e, bool selected, float defWidth, Color defColor)
         {
             Color color = selected ? SelectColor : ParseColor(e.Color, defColor);
 
@@ -230,7 +240,7 @@ namespace AutomationCad.Drawing
                 g.DrawArc(pen, a.X - a.R, a.Y - a.R, 2 * a.R, 2 * a.R, a.Start, a.Sweep);
         }
 
-        private static void DrawWireLabel(Graphics g, WireEntity wire, Color color)
+        private static void DrawWireLabel(Surface g, WireEntity wire, Color color)
         {
             TextEntity t = wire.LabelText();
             if (t != null) DrawText(g, t.Text, t.X, t.Y, t.Size, t.Align, t.VAlign, t.Rot, false, color);
@@ -254,7 +264,7 @@ namespace AutomationCad.Drawing
         public static string CableText(WireEntity wire) { return wire.Cable + (wire.Core != "" ? ":" + wire.Core : ""); }
 
         /// <summary>Cable mark: a short slanted stroke across the wire with cable and core, e.g. -W1:BK.</summary>
-        private static void DrawCableMark(Graphics g, WireEntity wire, Color color)
+        private static void DrawCableMark(Surface g, WireEntity wire, Color color)
         {
             PointF at; bool vertical;
             CableMarkPlace(wire, out at, out vertical);
@@ -264,7 +274,7 @@ namespace AutomationCad.Drawing
             else DrawText(g, CableText(wire), at.X, at.Y + 1.2f, 2f, HAlign.Center, VAlign.Top, 0, false, color);
         }
 
-        public static void DrawSymbol(Graphics g, SymbolEntity s, Color color)
+        public static void DrawSymbol(Surface g, SymbolEntity s, Color color)
         {
             SymbolDef def = s.Def;
             if (def == null)
@@ -275,7 +285,7 @@ namespace AutomationCad.Drawing
                 return;
             }
 
-            GraphicsState state = g.Save();
+            object state = g.Save();
             g.TranslateTransform(s.X, s.Y);
             if (s.Rot != 0) g.RotateTransform(s.Rot);
             if (s.Mirror) g.ScaleTransform(-1, 1);
@@ -306,10 +316,10 @@ namespace AutomationCad.Drawing
                 return;
             }
             foreach (LabelText t in label.Texts) DrawLabel(g, t, color);
-            foreach (LabelText t in label.References) DrawLabel(g, t, color == Color.Black ? XrefColor : color);
+            foreach (LabelText t in label.References) { DrawLabel(g, t, color == Color.Black ? XrefColor : color); g.Link(t.Box, t.Link); }
         }
 
-        public static void DrawLabel(Graphics g, LabelText t, Color color) { DrawText(g, t.Text, t.At.X, t.At.Y, t.Size, t.Align, t.VAlign, t.Rot, t.Bold, color); }
+        public static void DrawLabel(Surface g, LabelText t, Color color) { DrawText(g, t.Text, t.At.X, t.At.Y, t.Size, t.Align, t.VAlign, t.Rot, t.Bold, color); }
 
         /// <summary>Show the automatic cross-references (View menu).</summary>
         public static bool ShowXrefs = true;
@@ -349,7 +359,7 @@ namespace AutomationCad.Drawing
         }
 
         /// <summary>Draws a complete page (used for printing; the canvas draws the same parts itself).</summary>
-        public static void DrawPage(Graphics g, Project prj, Page page, ICollection<Entity> selected)
+        public static void DrawPage(Surface g, Project prj, Page page, ICollection<Entity> selected)
         {
             DrawSheet(g, prj, page);
             if (page.LoadError != null)
@@ -362,7 +372,7 @@ namespace AutomationCad.Drawing
         }
 
         /// <summary>Draws the entities of the shown option combination. showHidden: the others are drawn pale (option edit mode).</summary>
-        public static void DrawEntities(Graphics g, Project prj, Page page, ICollection<Entity> selected, bool showHidden)
+        public static void DrawEntities(Surface g, Project prj, Page page, ICollection<Entity> selected, bool showHidden)
         {
             Color pageColor = OptionColor(prj, page.Opt, Color.Black);
             labels = LabelsOf(prj, page);
@@ -373,7 +383,7 @@ namespace AutomationCad.Drawing
 
         private static bool OnlyWithout(Entity e) { return (e.Opt ?? "").StartsWith("!") && e.Opt.IndexOfAny(new[] { '&', '|', '+', ',', ' ' }) < 0; }
 
-        private static void DrawEntitiesCore(Graphics g, Project prj, Page page, ICollection<Entity> selected, bool showHidden, Color pageColor)
+        private static void DrawEntitiesCore(Surface g, Project prj, Page page, ICollection<Entity> selected, bool showHidden, Color pageColor)
         {
             if (selected != null && selected.Count > 8 && !(selected is HashSet<Entity>)) selected = new HashSet<Entity>(selected);   // quick "is it selected?"
             // all options shown together: what is there only without an option (a bridge in place of a switch) lies pale under the rest
@@ -392,7 +402,7 @@ namespace AutomationCad.Drawing
         }
 
         /// <summary>Frames around the parts of each option, in the line style of the option, with the option id as a label.</summary>
-        public static void DrawOptionFrames(Graphics g, Project prj, Page page)
+        public static void DrawOptionFrames(Surface g, Project prj, Page page)
         {
             foreach (OptionDef opt in prj.Options)
             {
@@ -622,7 +632,7 @@ namespace AutomationCad.Drawing
             return logo;
         }
 
-        public static void DrawSheet(Graphics g, Project prj, Page page)
+        public static void DrawSheet(Surface g, Project prj, Page page)
         {
             float w = prj.SheetWidth, h = prj.SheetHeight, m = Margin;
             g.FillRectangle(GetBrush(Color.White), 0, 0, w, h);

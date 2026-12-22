@@ -20,6 +20,7 @@ namespace AutomationCad.Forms
         private readonly FlowLayoutPanel fixButtons = new FlowLayoutPanel();
         private readonly Button applyAll;
         private List<Issue> issues = new List<Issue>();
+        private readonly CheckBox showAside = new CheckBox { AutoSize = true, Margin = new Padding(12, 9, 3, 3), Visible = false };
 
         public Func<List<Issue>> Check;
         public Action<Issue> GoTo;
@@ -85,7 +86,8 @@ namespace AutomationCad.Forms
             applyAll = Ui.Btn(L.T("Apply all safe fixes"), delegate { ApplyAllSafe(); }, 190);
             Theme.Style(applyAll, true);
             Button close = Ui.Btn(L.T("Close"), delegate { if (CloseRequested != null) CloseRequested(); }, 100);
-            Ui.Add(this, Ui.Row(DockStyle.Bottom, again, applyAll, close, summary), DockStyle.Bottom);
+            showAside.CheckedChanged += delegate { Run(); };
+            Ui.Add(this, Ui.Row(DockStyle.Bottom, again, applyAll, close, showAside, summary), DockStyle.Bottom);
             Ui.Add(this, bottom, DockStyle.Bottom);
             Ui.Add(this, table, DockStyle.Fill);
         }
@@ -99,6 +101,11 @@ namespace AutomationCad.Forms
         {
             Issue selected = table.Grid.CurrentRow != null ? table.Grid.CurrentRow.Tag as Issue : null;
             issues = Check != null ? Check() : new List<Issue>();
+            Project prj = GetProject != null ? GetProject() : null;
+            int aside = prj == null ? 0 : issues.Count(i => IsAside(prj, i));
+            showAside.Visible = aside > 0;
+            showAside.Text = string.Format(L.T("Show the {0} that wait for the next revision"), aside);
+            if (aside > 0 && !showAside.Checked) issues = issues.Where(i => !IsAside(prj, i)).ToList();
             DataGridView g = table.Grid;
             g.Rows.Clear();
             Image err = Icons.Get("error", 16), warn = Icons.Get("warning", 16);
@@ -108,7 +115,8 @@ namespace AutomationCad.Forms
                 int r = g.Rows.Add(i.Error ? err : warn, i.Error ? L.T("Error") : L.T("Warning"), i.PageId, i.Message,
                     f == null ? "" : (f.Safe ? "✓ " : "") + f.Text + (i.Fixes.Count > 1 ? "  (+" + (i.Fixes.Count - 1) + ")" : ""));
                 g.Rows[r].Tag = i;
-                if (i.Error) g.Rows[r].DefaultCellStyle.ForeColor = Theme.ErrorColor;
+                if (prj != null && IsAside(prj, i)) g.Rows[r].DefaultCellStyle.ForeColor = Theme.SubText;
+                else if (i.Error) g.Rows[r].DefaultCellStyle.ForeColor = Theme.ErrorColor;
             }
             table.ApplyFilter();
             // keep the selection on the same kind of problem
@@ -153,7 +161,22 @@ namespace AutomationCad.Forms
             go.Padding = new Padding(8, 0, 8, 0);
             go.Enabled = i.PageId != "";
             fixButtons.Controls.Add(go);
+            Project prj = GetProject != null ? GetProject() : null;
+            if (prj == null) return;
+            bool aside = IsAside(prj, i);
+            Button wait = Ui.Btn(aside ? L.T("Show it again") : L.T("Wait for the next revision"), delegate
+            {
+                if (aside) prj.Aside.Remove(i.Key); else prj.Aside[i.Key] = prj.Revision;
+                prj.Modified = true;
+                if (Changed != null) Changed();
+                Run();
+            }, 0);
+            wait.AutoSize = true;
+            wait.Padding = new Padding(8, 0, 8, 0);
+            fixButtons.Controls.Add(wait);
         }
+
+        private static bool IsAside(Project p, Issue i) { return i.Waits(p); }
 
         private void Apply(IssueFix f)
         {

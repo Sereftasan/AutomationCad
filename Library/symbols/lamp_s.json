@@ -1,0 +1,90 @@
+{
+ "id": "lamp_s",
+ "name": {
+  "en": "Lamp, small",
+  "tr": "Lamba, küçük"
+ },
+ "category": "Kaban/Signalling",
+ "tagPrefix": "H",
+ "tagPos": [
+  -4.3,
+  6.9
+ ],
+ "pins": [
+  {
+   "name": "1",
+   "x": 0,
+   "y": 0,
+   "lx": 0.2,
+   "ly": 2.3
+  },
+  {
+   "name": "2",
+   "x": 0,
+   "y": 10,
+   "lx": 0.2,
+   "ly": 11.6
+  }
+ ],
+ "graphics": [
+  {
+   "type": "circle",
+   "x": 0,
+   "y": 5,
+   "r": 2.5
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     2.5
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     10
+    ],
+    [
+     0,
+     7.5
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     -1.77,
+     3.23
+    ],
+    [
+     1.77,
+     6.77
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     -1.77,
+     6.77
+    ],
+    [
+     1.77,
+     3.23
+    ]
+   ]
+  }
+ ],
+ "tagAlign": "right"
+}

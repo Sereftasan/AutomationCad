@@ -22,7 +22,9 @@ namespace AutomationCad.Forms
         private readonly CheckBox incFormat = new CheckBox();
         private readonly CheckBox incComponents = new CheckBox();
         private readonly CheckBox incTranslations = new CheckBox();
-        private readonly CheckBox incProject = new CheckBox();
+        private readonly CheckBox incProject = new CheckBox(), incMachine = new CheckBox();
+        private readonly TextBox pagesBox = new TextBox();
+        private readonly MachineLink machine;
         private readonly ComboBox symbolDetail = new ComboBox();
         private readonly ListBox attachments = new ListBox();
         private readonly ListBox samples = new ListBox();
@@ -31,6 +33,7 @@ namespace AutomationCad.Forms
         public AiRequestForm(Project current)
         {
             project = current;
+            machine = current == null ? null : MachineLink.Of(current.Folder);
             Theme.Apply(this);
             Text = L.T("AI Request");
             StartPosition = FormStartPosition.CenterParent;
@@ -60,24 +63,31 @@ namespace AutomationCad.Forms
             gMode.Controls.Add(modeChange);
             gMode.Controls.Add(modeNew);
 
-            GroupBox gInc = new GroupBox { Text = L.T("Include in the prompt"), Height = 160 };
+            GroupBox gInc = new GroupBox { Text = L.T("Include in the prompt"), Height = 212 };
             incFormat.Text = L.T("File format description");
             incComponents.Text = L.T("Component database");
             incTranslations.Text = L.T("Translations");
-            incProject.Text = L.T("Open project (all pages)");
+            incProject.Text = L.T("Open project, its pages:");
+            incMachine.Text = machine == null ? L.T("Inputs and outputs of the PLC and the HMI (open the machine in the suite once)") : string.Format(L.T("Inputs and outputs of {0} (PLC program, HMI)"), machine.Name);
+            incMachine.Enabled = incMachine.Checked = machine != null;
             incFormat.Checked = incComponents.Checked = incTranslations.Checked = incProject.Checked = true;
             incProject.Enabled = modeChange.Checked;
             incFormat.SetBounds(12, 20, 370, 22);
             incComponents.SetBounds(12, 44, 370, 22);
             incTranslations.SetBounds(12, 68, 370, 22);
-            incProject.SetBounds(12, 92, 370, 22);
+            incProject.SetBounds(12, 92, 180, 22);
+            pagesBox.SetBounds(196, 91, 186, 24);
+            new ToolTip().SetToolTip(pagesBox, L.T("Empty: all pages. For example 1-5, 12: only these pages whole, the others as a list (a shorter request)."));
+            Label pagesHint = new Label { Text = L.T("empty = all, or 1-5, 12"), ForeColor = Theme.SubText, TextAlign = ContentAlignment.TopLeft };
+            pagesHint.SetBounds(196, 118, 186, 20);
+            incMachine.SetBounds(12, 140, 370, 22);
             Label lSym = new Label { Text = L.T("Symbol library:"), TextAlign = ContentAlignment.MiddleLeft };
-            lSym.SetBounds(12, 122, 130, 24);
+            lSym.SetBounds(12, 172, 130, 24);
             symbolDetail.DropDownStyle = ComboBoxStyle.DropDownList;
             symbolDetail.Items.AddRange(new object[] { L.T("Not included"), L.T("Summary (ids and pins)"), L.T("Full symbol files") });
             symbolDetail.SelectedIndex = 1;
-            symbolDetail.SetBounds(146, 122, 236, 24);
-            gInc.Controls.AddRange(new Control[] { incFormat, incComponents, incTranslations, incProject, lSym, symbolDetail });
+            symbolDetail.SetBounds(146, 172, 236, 24);
+            gInc.Controls.AddRange(new Control[] { incFormat, incComponents, incTranslations, incProject, pagesBox, pagesHint, incMachine, lSym, symbolDetail });
 
             GroupBox gAtt = new GroupBox { Text = L.T("Related documents (I/O lists, specifications, ...)"), Height = 170 };
             attachments.IntegralHeight = false;
@@ -173,6 +183,13 @@ namespace AutomationCad.Forms
                 SampleFolders = samples.Items.Cast<string>().ToList(),
                 Attachments = attachments.Items.Cast<string>().ToList()
             };
+            if (incMachine.Checked) opt.Machine = machine;
+            if (!opt.NewProject && project != null && pagesBox.Text.Trim() != "")
+            {
+                List<Page> some = PrintJob.Range(project.Pages, pagesBox.Text);
+                if (some == null) { Ui.Error(this, L.T("Type the pages as they are numbered on the sheets, for example 1-5, 12.")); pagesBox.Focus(); return; }
+                opt.Pages = some.Select(p => p.Id).ToList();
+            }
             // A project that is also the open project is not repeated as a sample.
             if (!opt.NewProject && project != null)
                 opt.SampleFolders = opt.SampleFolders.Where(s => !string.Equals(s.TrimEnd('\\'), project.Folder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)).ToList();

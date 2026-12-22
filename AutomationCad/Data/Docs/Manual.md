@@ -43,7 +43,7 @@ The **Parameters** button (or **Tools > Parameter table...**) makes a table for 
 6. **Texts**: Text tool, click, type. For texts that must be translated, drag a key from the Translations panel onto the page instead (see chapter 5).
 7. **Wire numbers**: **Tools > Wire Numbers...** lists all potentials without a number and proposes numbers. Tick the ones you want and press Apply.
 8. **Check**: **Tools > Verify Project** (`F8`) lists problems (open wire ends, double tags, missing translations ...) with buttons that correct them.
-9. **Print**: **File > Print Preview...** shows the pages as they will be printed (it needs no printer); **Print...** prints them. To get a PDF, choose the printer "Microsoft Print to PDF". **File > Export Bill of Materials (CSV)...** writes the parts list.
+9. **Print and PDF**: **File > Print...** (`Ctrl+P`) shows the pages as they will be printed. At the right choose the pages (all, the one shown, or `1-5, 12`), then **Save as PDF...** or **Print**. The PDF is written by the program itself, no printer is needed: real sheet size, sharp lines, texts that can be searched, the pages as bookmarks, and page references that can be clicked. For printing choose the printer, A3 or A4, the copies, black and white, and fitted to the paper or 1:1. **File > Save as PDF...** writes all pages at once. The shown option combination is what is printed. **File > Export Bill of Materials (CSV)...** writes the parts list.
 10. **Save** with `Ctrl+S`. Every save also keeps a version (chapter 9).
 
 ## 3. Drawing and editing
@@ -102,6 +102,9 @@ One project holds all variants of a machine. An option is something a machine ca
 - These tool windows float over the drawing. The buttons at their top right dock them to the left, under the drawing or to the right.
 - **Find and Replace** (`Ctrl+F`, Edit menu): finds a text, tag, description, part number or wire number on all pages (or only on this page). Selecting a line shows the part. **Replace** changes the selected lines or all of them; `Ctrl+Z` undoes it page by page. A translated text is changed in the project's translations.
 - **Devices** (`Ctrl+D`, Tools menu): every device with its description, part number, manufacturer and places (page.column). Change a tag, description or part number right in the table: a new tag goes to all parts of the device (coil and contacts). Right-click a line to go to one of its parts.
+- **Inputs / Outputs** (page at the left): every PLC input and output of the drawing in one table with its address, page.column, device, part number, wire number and function text in every language. Type there instead of on the sheets: a new device name goes to all its parts, a text or a wire number is written on the sheet, and **a device typed at a free terminal is drawn there** like the one beside it (same component, terminal and supply lines). Emptying the device takes it off the sheet. Double-click a line to see it on the sheet; `Ctrl+Z` on the page undoes it.
+- **Changes from the PLC and the HMI**: when the Automation Suite has read the machine, the same table shows the PLC labels and what changed there since the drawing was last compared: a new input, a label that moved to another address, one that is gone, a new device name or text. **Draw all the changes** draws them (select lines to draw only those); **The drawing is right** keeps the drawing and does not ask again. The number beside the page's name in the list at the left counts them. Right-click a line: **Show in the Automation Suite**.
+- **Problems that wait for the next revision**: when the drawing must stay as the machine in production is, select a problem in **Verify Project** and press **Wait for the next revision**. It is kept in the project and shown again when the project gets another revision number.
 - **Renumber Devices** (Tools menu or the Devices window): new tags in drawing order, either one counter per letter (-K1, -K2 ...) or page + counter (-K3.1, -K3.2 ...). Choose the letters; terminals and reference arrows are left alone. The window shows every change before it is made.
 - **Select the Whole Potential** (`Ctrl+Shift+P`, or right-click a wire): selects all wires connected to it and tells its number, the device pins it connects and the other pages where the same potential continues (same wire number or reference arrow). The right-click menu jumps to those pages.
 - **Tidy Wires (corners, numbers)...** (Tools menu): for drawings converted from Caddy++ or a PDF. There every corner is a small line of its own and a wire number only a text; afterwards a wire is one line with corners from pin to pin, and its number belongs to it. The drawing looks the same. You see the result and decide whether to keep it. **Verify Project** (`F8`) reports pages that need it.
@@ -152,7 +155,9 @@ The program does not talk to an AI by itself. It writes a **prompt** (a text wit
 - Ask the AI to list its assumptions; the prompt already does. Read them.
 - If the answer is cut off, write "continue" in the chat and paste all parts together into the import window.
 - If the import reports errors, copy the error lines back into the chat and ask the AI to correct those files.
-- Large projects: keep "Open project (all pages)" ticked so the AI sees everything; untick "Full symbol files" to make the prompt shorter.
+- Large projects: type the pages the change is about (`1-5, 12`) beside "Open project, its pages"; the AI gets those whole and the others as a list of their devices.
+- **Inputs and outputs of the machine**: ticked when the Automation Suite knows the drawing's machine; the AI then has the PLC labels and the HMI's texts and sees which are not drawn.
+- When another program (the suite, an AI) writes the drawing's files while it is open, the program reads it again when you come back to its window.
 
 ### 10.4 Asking an AI how to use the program
 

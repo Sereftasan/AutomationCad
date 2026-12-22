@@ -457,6 +457,13 @@ namespace AutomationCad.Core
         /// <summary>Cables of the project (tag, type, number of cores); wires name their cable and core.</summary>
         [Browsable(false)] public List<CableDef> Cables { get; private set; }
 
+        /// <summary>Problems that wait for the next revision (the drawing must stay as the machine in production is): the
+        /// problem's key and the revision it was put aside in. When the project gets another revision they are shown again.</summary>
+        [Browsable(false)] public Dictionary<string, string> Aside { get; private set; }
+
+        /// <summary>What the PLC and the HMI had when the drawing was last compared with them (io_state.json); null until it is needed.</summary>
+        [Browsable(false)] public IoState IoState { get; set; }
+
         // View state (not saved): which options are shown, which one is being edited.
         [Browsable(false)] public HashSet<string> ActiveOptions { get; private set; }
         [Browsable(false)] public string EditOption { get; set; }
@@ -474,6 +481,7 @@ namespace AutomationCad.Core
             Warnings = new List<string>();
             Options = new List<OptionDef>();
             Cables = new List<CableDef>();
+            Aside = new Dictionary<string, string>();
             Translations = new Dictionary<string, LocText>(StringComparer.Ordinal);
             ActiveOptions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             EditOption = "";
@@ -522,6 +530,12 @@ namespace AutomationCad.Core
             if (Options.Count > 0) o["options"] = Options.Select(x => (object)x.ToJson()).ToList();
             if (Cables.Count > 0) o["cables"] = Cables.Select(x => (object)x.ToJson()).ToList();
             o["pages"] = Pages.Select(p => (object)p.Id).ToList();
+            if (Aside.Count > 0)
+            {
+                JsonObject a = new JsonObject();
+                foreach (string k in Aside.Keys.OrderBy(x => x, StringComparer.Ordinal)) a[k] = Aside[k];
+                o["nextRevision"] = a;
+            }
             return o;
         }
 
@@ -588,6 +602,9 @@ namespace AutomationCad.Core
                     if (od.Default) p.ActiveOptions.Add(od.Id);
                 }
 
+            JsonObject aside = o.Obj("nextRevision");
+            if (aside != null) foreach (string k in aside.Keys) p.Aside[k] = aside.Str(k);
+
             // Page order comes from project.json; page files that are not listed (e.g. added by AI) are appended.
             List<string> ids = new List<string>();
             List<object> listed = o.Arr("pages");
@@ -648,6 +665,7 @@ namespace AutomationCad.Core
             deletedFiles.Clear();
             App.WriteText(ProjectFile, Json.Write(ToJson()));
             if (TranslationsModified) SaveTranslations();
+            if (IoState != null && IoState.Modified) IoState.Save(this);
             Modified = false;
         }
 
@@ -696,6 +714,20 @@ namespace AutomationCad.Core
         {
             return Options.FirstOrDefault(o => string.Equals(o.Id, id, StringComparison.OrdinalIgnoreCase));
         }
+
+        /// <summary>When the newest of the project's files was written (another program may write them: the Automation Suite, an AI).</summary>
+        public DateTime NewestFile()
+        {
+            DateTime t = DateTime.MinValue;
+            try
+            {
+                foreach (string f in new[] { ProjectFile, TranslationsFile }) if (File.Exists(f) && File.GetLastWriteTimeUtc(f) > t) t = File.GetLastWriteTimeUtc(f);
+                if (Directory.Exists(PagesFolder)) foreach (FileInfo f in new DirectoryInfo(PagesFolder).GetFiles("*.json")) if (f.LastWriteTimeUtc > t) t = f.LastWriteTimeUtc;
+            }
+            catch (Exception) { }
+            return t;
+        }
+        [Browsable(false)] public DateTime SeenFile { get; set; }
 
         /// <summary>Is something with this option expression part of the combination that is shown now?</summary>
         public bool Visible(string expr)

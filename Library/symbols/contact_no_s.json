@@ -1,0 +1,71 @@
+{
+ "id": "contact_no_s",
+ "name": {
+  "en": "Contact NO, small",
+  "tr": "Kontak NA, küçük"
+ },
+ "category": "Kaban/Contacts",
+ "tagPrefix": "",
+ "tagPos": [
+  -5.3,
+  6.9
+ ],
+ "pins": [
+  {
+   "name": "13",
+   "x": 0,
+   "y": 0,
+   "lx": 0.2,
+   "ly": 2.3
+  },
+  {
+   "name": "14",
+   "x": 0,
+   "y": 10,
+   "lx": 0.2,
+   "ly": 11.6
+  }
+ ],
+ "graphics": [
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     2.5
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     7.5
+    ],
+    [
+     0,
+     10
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     7.5
+    ],
+    [
+     -3.42,
+     1.58
+    ]
+   ]
+  }
+ ],
+ "tagAlign": "right"
+}

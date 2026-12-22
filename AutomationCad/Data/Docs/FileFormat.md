@@ -9,6 +9,7 @@
   pages/001.json          one file per page; the file name is the page number
   pages/002.json
   symbols/<id>.json       symbols used only by this project (optional, same format as library symbols)
+  io_state.json           what the PLC and the HMI had when the drawing was last compared with them (written by the program; leave it out)
   _history/, _backup/     old versions kept by the program - never read or write these
 <library folder>/         shared by all projects
   symbols/<id>.json       one file per symbol
@@ -57,6 +58,8 @@
 ```
 
 `sheetTitle` (optional) is the description in the title block of every page; without it each page shows its own title there.
+
+`nextRevision` (optional) holds problems the user put aside for the next revision: leave it as it is.
 
 `pages` is the page order. Every entry needs the file `pages/<entry>.json`. The first language is the main language. `cables` (optional) lists the multi-core cables: `tag`, `type` (text), `partNo` (component database), `cores` (number of cores), `length` (text); wires name their cable and core (see wire).
 
@@ -282,7 +285,9 @@ A wire number usually names a potential: wires that are connected to each other 
 
 ### Layout conventions
 
-- Electrical pages: supply rails are horizontal wires at the top (for example 24V at y = 40) and the return rail at the bottom (0V at y = 240). Each current path is a vertical column; keep columns at least 25 mm apart (60 mm for three-pole devices) so tags and texts do not overlap.
+- **Kaban's sheets** (follow the sample pages when there are some): the supply lines run across the whole page with an arrow at each end (`ref_in_s` at x = 25, `ref_continue` at x = 395.5): on input pages at y = 20 (+24 V) and y = 25 (0 V), on output pages at y = 230 and y = 225. A page shows one PLC card of 16 as one component: an input card at y = 190 (x = 45, the FX5U's own inputs x = 25) with the sensors above it at y = 76.25, an output card at y = 95.5 with the relay coils under it at y = 160; terminals 20 mm apart; the strip's terminal (`terminal_v_dn`) at y = 135.1 on each wire.
+- Page numbers of a finished machine never change (its HMI shows page.column in the error help): a new page between two others gets a letter (`012A`).
+- Other electrical pages: supply rails are horizontal wires at the top (for example 24V at y = 40) and the return rail at the bottom (0V at y = 240). Each current path is a vertical column; keep columns at least 25 mm apart (60 mm for three-pole devices) so tags and texts do not overlap.
 - Three-phase power: rails L1, L2, L3 at y = 40, 45, 50 (N at 55, PE at 60); three-pole devices have their poles 10 mm apart.
 - Leave 10 mm of wire between two symbols in the same column (pins of a two-pin symbol are 20 mm apart, so place symbols at least 30 mm apart vertically).
 - Pneumatic pages are drawn from bottom to top: air supply and service unit at the bottom, valves in the middle, cylinders at the top.

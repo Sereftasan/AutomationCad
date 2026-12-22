@@ -1,0 +1,83 @@
+{
+ "id": "terminal_link_down",
+ "name": {
+  "en": "Terminal with bridge, downwards",
+  "tr": "Köprülü klemens, aşağı"
+ },
+ "category": "Kaban/Connection",
+ "tagPrefix": "",
+ "tagPos": [
+  2.7,
+  4.8
+ ],
+ "showPinNames": false,
+ "pins": [
+  {
+   "name": "",
+   "x": 0,
+   "y": 0
+  },
+  {
+   "name": "",
+   "x": 0,
+   "y": 5
+  },
+  {
+   "name": "",
+   "x": 5,
+   "y": 5
+  }
+ ],
+ "graphics": [
+  {
+   "type": "circle",
+   "x": 0,
+   "y": 2.5,
+   "r": 0.75
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     1.75
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     3.25
+    ],
+    [
+     0,
+     5
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0.53,
+     3.03
+    ],
+    [
+     2.5,
+     5
+    ],
+    [
+     5,
+     5
+    ]
+   ]
+  }
+ ],
+ "unique": false
+}

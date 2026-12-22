@@ -234,6 +234,7 @@ namespace AutomationCad.Forms
             AddNav("home", "cube", "Home");
             AddNav("drawing", "pages", "Drawing");
             AddNav("devices", "devices", "Devices");
+            AddNav("io", "plc", "Inputs / Outputs");
             AddNav("wirenumbers", "wire_numbers", "Wire Numbers");
             AddNav("translations", "translate", "Translations");
             AddNav("verify", "warning", "Problems");
@@ -342,6 +343,7 @@ namespace AutomationCad.Forms
                 w.AsPage(p.Body);
                 show = p;
                 if (key == "devices") devicesPanel.Fill();
+                else if (key == "io") ioPanel.Fill();
                 else if (key == "verify" && view != key) verifyPanel.Run();
                 else if (key == "wirenumbers") wirePanel.SetProject(project);
                 else if (key == "translations") translationsPanel.Refill();
@@ -366,6 +368,7 @@ namespace AutomationCad.Forms
             switch (key)
             {
                 case "devices": return "Every device of the project with its places, part number and description. Double-click: show it on the drawing.";
+                case "io": return "Every PLC input and output with its device, wire and text: type here instead of on the sheets. Double-click: show it on the drawing.";
                 case "wirenumbers": return "The numbers of the wires: those without one, those used twice, and new numbers for them.";
                 case "translations": return "The texts of the drawings in every language. A key can be put on the page or dragged onto it.";
                 default: return "What the check found, with suggested corrections. Double-click: show the place on the drawing.";
@@ -377,6 +380,7 @@ namespace AutomationCad.Forms
             switch (key)
             {
                 case "devices": MakeDevices(); return devicesWindow;
+                case "io": MakeIo(); return ioWindow;
                 case "wirenumbers": MakeWires(); return wireWindow;
                 case "verify": MakeVerify(); return verifyWindow;
                 default: return translationsWindow;
@@ -387,6 +391,7 @@ namespace AutomationCad.Forms
         private void ProjectChanged()
         {
             SetBadge("verify", 0);
+            if (IsHandleCreated) BeginInvoke(new Action(delegate { CompareMachine(true); }));
             CountMissing();
             symbolsPanel.Fill();            // the project's own components are in the list too
             RefillHome();
@@ -413,7 +418,7 @@ namespace AutomationCad.Forms
                 case "aihelp": AskAiForHelp(); break;
                 case "history": ShowHistory(); break;
                 case "properties": ProjectProperties(); home.Fill(); break;
-                case "preview": Print(true); break;
+                case "preview": Print(false); break;
                 case "new": NewProject(); break;
                 case "open": OpenProjectDialog(); break;
                 case "plcio": PlcIoPages(); break;

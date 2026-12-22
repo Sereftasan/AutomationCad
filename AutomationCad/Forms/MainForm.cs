@@ -213,6 +213,11 @@ namespace AutomationCad.Forms
                 dock.Save();
             };
             Deactivate += delegate { HideCommandList(); RichTip.HideTip(); };
+            Activated += delegate
+            {
+                if (!IsHandleCreated || project == null) return;
+                BeginInvoke(new Action(delegate { CheckDisk(); CompareMachine(false); }));
+            };
             Move += delegate { HideCommandList(); };
         }
 
@@ -320,8 +325,8 @@ namespace AutomationCad.Forms
                 Item("Project Properties...", delegate { ProjectProperties(); }, "settings"),
                 Item("Open Project Folder", delegate { if (project != null) OpenFolder(project.Folder); }, "folder"),
                 new ToolStripSeparator(),
-                Item("Print Preview...", delegate { Print(true); }, "print_preview"),
                 Item("Print...", delegate { Print(false); }, "print", Keys.Control | Keys.P),
+                Item("Save as PDF...", delegate { Print(true); }, "export", Keys.Control | Keys.Alt | Keys.P),
                 Item("Export Bill of Materials (CSV)...", delegate { ExportBom(); }, "table"),
                 Item("Export Page as DXF (AutoCAD)...", delegate { ExportDxf(false); }, "dxf"),
                 Item("Export All Pages as DXF...", delegate { ExportDxf(true); }, "dxf"),
@@ -463,7 +468,7 @@ namespace AutomationCad.Forms
             export.DropDownItems.Add(Item("Export All Pages as DXF...", delegate { ExportDxf(true); }, "dxf"));
             Theme.Roomy(export.DropDownItems);
             AddTool(export, "Export", null, "Export the bill of materials, or the pages as DXF files for AutoCAD.");
-            Tool("print", "Print...", "Print", delegate { Print(false); }, "Ctrl+P", "Print the pages of the shown option combination.");
+            Tool("print", "Print...", "Print", delegate { Print(false); }, "Ctrl+P", "The pages as they will be printed: print them or save them as a PDF file.");
             Group();
             Tool("history", "Version History...", "History", delegate { ShowHistory(); }, null, "Compare, restore or open the earlier saved versions.");
             Tool("help", "Manual", "Manual", delegate { ShowManual(); }, "F1", "How everything in the program works.");
@@ -1414,6 +1419,7 @@ namespace AutomationCad.Forms
             try
             {
                 Project p = Project.Load(folder);
+                p.SeenFile = p.NewestFile();
                 RestoreOptionView(p);
                 AddRecent(folder);
                 if (p.Warnings.Count > 0)
@@ -1472,6 +1478,17 @@ namespace AutomationCad.Forms
             OpenProject(r.Folder);
             Project p = projects.FirstOrDefault(x => SameFolder(x.Folder, r.Folder));
             if (p == null) return;                      // it could not be read: LoadProject said why
+            CheckDisk();
+            if (string.Equals(r.Page, "io", StringComparison.OrdinalIgnoreCase))
+            {
+                // an input or output of the machine: X24@1
+                ShowView("io");
+                string[] at = (r.Entity ?? "").Split('@');
+                int plc;
+                if (at[0] != "") ioPanel.Select(at.Length > 1 && int.TryParse(at[1], out plc) ? plc : 1, at[0].ToUpperInvariant());
+                SaveOpenList();
+                return;
+            }
             if (!string.IsNullOrEmpty(r.Page))
             {
                 Page pg = p.Pages.FirstOrDefault(x => string.Equals(x.Id, r.Page, StringComparison.OrdinalIgnoreCase));
@@ -1548,6 +1565,7 @@ namespace AutomationCad.Forms
             try
             {
                 p.Save();
+                p.SeenFile = p.NewestFile();
                 try { History.Save(p, "", true); }
                 catch { /* the drawing is saved; only the version could not be stored */ }
                 UpdateTitle();
@@ -1615,6 +1633,29 @@ namespace AutomationCad.Forms
             project = null;          // force Activate to switch
             Activate(fresh, fresh.Pages.FirstOrDefault(p => p.Id == pageId));
             OptionsChanged();
+        }
+
+        private bool checkingDisk;
+
+        /// <summary>
+        /// Another program (the Automation Suite, an AI, a text editor) wrote the open drawing's files: the drawing is read again
+        /// at once, or asked about when it has changes that are not saved. Looked at when the window comes to the front.
+        /// </summary>
+        private void CheckDisk()
+        {
+            if (project == null || checkingDisk || Application.OpenForms.Cast<Form>().Any(f => f.Modal && f.Visible)) return;
+            DateTime now = project.NewestFile();
+            if (now <= project.SeenFile) return;
+            checkingDisk = true;
+            try
+            {
+                project.SeenFile = now;
+                if (project.AnyModified && MessageBox.Show(this, string.Format(L.T("The files of {0} were changed by another program, and you have changes that are not saved.\n\nYes: read the files again (your unsaved changes are lost).\nNo: keep yours (saving then writes over the other program's pages that you changed too)."), project.Name),
+                    "AutomationCad", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                Reload(false);
+                SetStatus(L.T("The drawing was changed by another program and has been read again."));
+            }
+            finally { checkingDisk = false; }
         }
 
         private void ReloadLibrary()
@@ -2589,17 +2630,17 @@ namespace AutomationCad.Forms
         // =================================================================
         //  Output: printing and bill of materials (always the shown option combination)
         // =================================================================
-        private void Print(bool preview)
+        private void Print(bool pdf)
         {
             if (project == null) return;
             List<Page> pages = PrintJob.PrintablePages(project);
             if (pages.Count == 0) { Ui.Info(this, L.T("There is no page to print in the shown option combination.")); return; }
-            if (preview)
+            if (pdf)
             {
-                // own preview window: it does not need a printer (the Windows preview fails without a usable default printer)
-                using (PrintPreviewForm f = new PrintPreviewForm(project, canvas.Page)) f.ShowDialog(this);
+                string file = new PrintJob(project, pages).SavePdf(this, false, App.Settings.Bool("pdfOpen", true));
+                if (file != "") SetStatus(string.Format(L.T("{0} pages written:"), pages.Count) + " " + file);
             }
-            else new PrintJob(project, pages).Print(this);
+            else using (PrintPreviewForm f = new PrintPreviewForm(project, canvas.Page)) f.ShowDialog(this);
         }
 
         // =================================================================
@@ -2628,6 +2669,7 @@ namespace AutomationCad.Forms
             canvas.Invalidate();
             if (verifyWindow != null && verifyWindow.IsOpen) verifyPanel.Run();
             if (devicesWindow != null && devicesWindow.IsOpen) devicesPanel.Fill();
+            if (ioWindow != null && (ioWindow.IsOpen || view == "io")) ioPanel.Fill();
         }
 
         private void ShowFind()
@@ -2669,6 +2711,34 @@ namespace AutomationCad.Forms
                 devicesWindow = new ToolWindow(dock, this, "devices", "Devices", "devices", devicesPanel) { FloatSize = new Size(1000, 520) };
                 devicesPanel.CloseRequested = devicesWindow.Close;
             }
+        }
+
+        private IoPanel ioPanel;
+        private ToolWindow ioWindow;
+
+        private void MakeIo()
+        {
+            if (ioWindow != null) return;
+            ioPanel = new IoPanel();
+            ioPanel.GetProject = delegate { return project; };
+            ioPanel.ShowParts = ShowParts;
+            ioPanel.Changed = delegate { canvas.ClearSelection(); RefreshPages(canvas.Page); UpdateTitle(); canvas.Invalidate(); };
+            ioPanel.Counted = delegate(int n) { SetBadge("io", n); };
+            ioWindow = new ToolWindow(dock, this, "io", "Inputs / Outputs", "plc", ioPanel) { FloatSize = new Size(1200, 520), DefaultSpot = DockSpot.Bottom };
+            ioPanel.CloseRequested = ioWindow.Close;
+        }
+
+        /// <summary>Counts what changed in the machine's PLC program and HMI since the drawing was compared with them.</summary>
+        private void CompareMachine(bool always)
+        {
+            if (project == null) { SetBadge("io", 0); return; }
+            MakeIo();
+            try
+            {
+                if (!always && !ioPanel.Stale(project)) return;
+                if (view == "io") ioPanel.Fill(); else ioPanel.Compare(project);
+            }
+            catch (Exception) { /* a drawing in the middle of being written: the next look counts */ }
         }
 
         private void RenumberDevices()
