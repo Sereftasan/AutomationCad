@@ -414,6 +414,7 @@ namespace AutomationCad.Forms
             table.AddColumn("added", L.T("Added parts"), 15);
             table.AddColumn("removed", L.T("Removed parts"), 15);
             table.AddColumn("whole", L.T("Whole page"), 20);
+            table.LayoutKey = "optionPages";
             foreach (OptionUse u in Usage.OfOption(p, o.Id))
             {
                 int r = g.Rows.Add(u.Page.Id, u.Page.Title.Get(App.Lang), u.Added, u.Removed,

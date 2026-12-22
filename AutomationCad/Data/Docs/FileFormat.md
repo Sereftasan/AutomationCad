@@ -21,10 +21,10 @@
 
 - Unit: millimetres. X grows to the right, **Y grows downwards**. The origin (0,0) is the top-left corner of the sheet.
 - Default sheet: A3 landscape, 420 x 297. A frame is drawn 10 mm inside the sheet edge.
-- The title block is drawn automatically by the program (bottom right: x 220..410, y 263..287). Never draw it yourself.
+- The title block is drawn automatically by the program (along the whole bottom: x 10..410, y 267..287). Never draw it yourself.
 - **Drawing area for your content: x 20..400, y 25..255.**
 - Use multiples of 2.5 mm; prefer multiples of 5 mm for symbols and wires.
-- Column numbers 1..10 are printed along the top of the frame (each column is 40 mm wide, column 1 starts at x = 10).
+- Column numbers 0..9 are printed along the top of the frame (each column is 40 mm wide, column 0 starts at x = 10), row letters A..F at both sides. A place is written page.column without leading zeros: `10.3` = page 010, column 3.
 
 ### project.json
 
@@ -34,7 +34,10 @@
   "name": "Sample Machine",
   "customer": "Customer name",
   "projectNo": "P-0001",
+  "machine": "Machine code in the title block (empty: the name)",
+  "drawingNo": "",
   "drawnBy": "",
+  "checkedBy": "",
   "date": "2026-11-14",
   "revision": "0",
   "description": "Free text",
@@ -100,9 +103,26 @@
 | `mirror` | `true` = mirrored left/right (applied before the rotation) |
 | `tag` | device tag, e.g. `-K1`, `-Q2`, `-X1:3`. Several symbols may share one tag when they are parts of the same device (a contactor coil and its contacts) |
 | `component` | `partNo` from the component database; used for the bill of materials. Set it on ONE symbol per device (normally the main symbol) |
+| `tagAt` | only when the user moved the tag by hand: `[dx, dy]` of its lower left corner from `x`,`y`. Leave it out: the program finds a free place beside the symbol |
 | `description` | short text shown under the tag (rating, function, cross reference to another page) |
 
 Pin position on the page = symbol `x`,`y` + pin offset. With `mirror` the pin offset x is negated first; then with `rot` 90 the offset (px,py) becomes (-py,px), with 180 (-px,-py), with 270 (py,-px).
+
+**params** - a table of parameters (an inverter's, a drive's). Never draw such a table from lines and texts.
+
+| Field | Meaning |
+|---|---|
+| `x`, `y` | upper left corner |
+| `title`, `key` | the title and its translation key (optional) |
+| `device` | tag of the device, shown before the title (optional) |
+| `columns` | how many columns of parameters stand side by side (default 1); the parameters run down the first column, then the second |
+| `size` | text height in mm (default 3); a row is twice as high, the widths follow the texts |
+| `items` | the parameters: `["P7", "0.1"]` or with a note `["P79", "3", "external start"]` |
+
+```json
+{"type": "params", "id": "e40", "x": 315, "y": 190, "title": "Inverter parameters", "device": "E12", "columns": 2,
+ "items": [["P1", "50"], ["P2", "0"], ["P7", "0.1"], ["P8", "0.1"]]}
+```
 
 **wire** - an electrical wire or a pneumatic hose.
 
@@ -193,7 +213,7 @@ How to model the typical cases:
 - `id` must equal the file name; use lower case letters, digits and `_`.
 - `category` is the path in the symbol list (`Electrical/...` or `Pneumatic/...`).
 - `tagPrefix` is used to number new devices automatically (`-K` gives `-K1`, `-K2`, ...). Empty = no tag.
-- `tagPos` is where the tag text starts, relative to the symbol origin.
+- `tagPos` is where the tag stands when there is room, relative to the symbol origin; optional `"tagAlign"`: `left` (default: the text starts there), `right` (it ends there) or `center`. When a line or text is in the way, the program puts the tag at another side of the symbol.
 - `pins`: connection points relative to the symbol origin; they must lie on the 5 mm grid (2.5 mm if unavoidable). `name` is printed next to the pin (may be empty). Optional `lx`,`ly` set the position of the pin name.
 - `graphics` uses the entity types line, rect, circle, arc and text (no wire, no symbol), in coordinates relative to the symbol origin. Draw the short connection line from each pin to the body of the symbol.
 - Electrical symbols are drawn for vertical current flow: inputs at the top (negative y), outputs at the bottom. A normal two-pin symbol has its pins at (0,-10) and (0,10).
@@ -262,5 +282,5 @@ A wire number usually names a potential: wires that are connected to each other 
 - Leave 10 mm of wire between two symbols in the same column (pins of a two-pin symbol are 20 mm apart, so place symbols at least 30 mm apart vertically).
 - Pneumatic pages are drawn from bottom to top: air supply and service unit at the bottom, valves in the middle, cylinders at the top.
 - Put a page heading at about (30, 30) with size 4 and bold, and a short function text under each current path (y = 250, size 2.5).
-- Parts of one device on different pages (a contactor coil and its main contacts) carry the same tag. The program then shows the cross-reference (page.column of the other parts) under each of them by itself: do not write page numbers into `description`. Use a different symbol for each part (coil, contacts): copies of the same symbol with the same tag are not listed under each other. Give every device its own tag.
+- Parts of one device on different pages (a contactor coil and its main contacts) carry the same tag. The program then lists the other parts (page.column, one under the other) beside each of them by itself: do not write page numbers into `description`. Use a different symbol for each part (coil, contacts): copies of the same symbol with the same tag are not listed under each other. Give every device its own tag.
 - A potential that continues on another page ends in a reference arrow: symbol `ref_out` where it leaves the page and `ref_in` where it arrives, both with the same `tag` (the name of the potential or signal, e.g. `24V` or `L1`). The wire ends on the pin of the arrow. The program shows the other page next to each arrow.

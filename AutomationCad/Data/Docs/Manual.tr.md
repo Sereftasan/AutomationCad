@@ -25,6 +25,14 @@ Koyu renklerde sayfa açık çizgili koyu bir kâğıttır; yazdırma, PDF ve DX
 
 Bir PLC kartı, sürücü ya da invertör **tek malzemedir**: çerçevesi, adlarıyla klemensleri ve yazılarının yerleri (her girişin görevi, sürücünün modeli, eksen) bir aradadır. Doldurmak için **çift tıklayın** (ya da sağ tıklama > **Bu malzemenin yazıları...**): her klemens bir satır, her dil bir sütun. Excel'den kopyalanan blok `Ctrl+V` ile yapıştırılır. Kart taşınınca hepsi birlikte taşınır; bağlantı noktaları telleri tutar.
 
+### 1.2 Sembollerin yanındaki etiketler
+
+Program her etiketi sembolün yanında, çizgi ve yazı olmayan bir yere koyar. Başka yere almak için etiketin kendisini sürükleyin; sembole sağ tıklama > **Etiketi sembolün yanına geri koy** bunu geri alır.
+
+### 1.3 Parametre tabloları
+
+**Parametreler** düğmesi (ya da **Araçlar > Parametre tablosu...**) invertör ve sürücü parametreleri için tablo yapar: ad, değer ve istenirse not. Yan yana kaç sütun duracağını seçin. `Ctrl+V` Excel'den bir listeyi ya da `P7 = 0.1` gibi satırları yapıştırır. Yerleştirmek için sayfaya tıklayın, değiştirmek için tabloya çift tıklayın. Önce cihazı seçerseniz etiketi başlığın önüne gelir.
+
 ## 2. Elle eksiksiz bir proje
 
 1. **Dosya > Yeni Proje...**: adı, klasörü ve dilleri girin.
@@ -64,6 +72,8 @@ Bir PLC kartı, sürücü ya da invertör **tek malzemedir**: çerçevesi, adlar
 - **Sayfayı Opsiyon İçin Çoğalt** (yalnızca projede opsiyon varsa) sayfanın aynı numaralı ve harfli bir varyantını oluşturur (005B).
 - Aynı anda birkaç proje açık olabilir; etkin yapmak için proje satırına tıklayın.
 
+Antette makina kodu, sayfa adı, çizen ve kontrol eden, proje, revizyon ve çizim numarası, sayfa ve tarih bulunur: **Dosya > Proje Özellikleri...**. Resmi, proje klasöründeki `logo.png`, yoksa kütüphane klasöründekidir.
+
 ## 5. Yazılar ve çeviriler
 
 Çizimdeki bir yazının **anahtarı** olabilir. O zaman çizim, seçili çizim dilindeki metni gösterir (menü satırındaki dünya simgesi) ve her metni yalnızca bir kez çevirirsiniz.
@@ -101,7 +111,8 @@ Tek proje bir makinenin tüm varyantlarını içerir. Opsiyon, makinede olabilen
 
 ## 8. Çapraz referanslar ve listeler
 
-- **Çapraz referanslar**: aynı etiketi taşıyan semboller tek bir cihazın parçalarıdır (kontaktör bobini ve kontakları). Program her birinin altında diğerlerinin yerini mavi renkte sayfa.sütun olarak gösterir (`→ 003.2  005.4`). Oraya gitmek için sembole sağ tıklayıp **diğer parçalarına git**'i kullanın. **Görünüm > Çapraz Referansları Göster** bunları kapatır.
+- **Çapraz referanslar**: aynı etiketi taşıyan semboller tek bir cihazın parçalarıdır (kontaktör bobini ve kontakları). Her birinin yanında mavi bir liste diğerlerinin yerini alt alta sayfa.sütun olarak gösterir (`10.3` = sayfa 010, sütun 3), Kaban çizimlerindeki gibi. En çok dört satır yazılır; `+12`, on iki yer daha var demektir. **Görünüm > Çapraz Referansları Göster** bunları kapatır.
+- **Mavi numaralar bağlantıdır**: tıklayınca o sayfaya gidilir, malzeme kısa süre halka içinde gösterilir. `+12` tüm yerlerin listesini açar. **Geri** (sol alttaki düğme, araç çubuğundaki ok, `Alt+Sol` ya da farenin geri düğmesi) tam geldiğiniz görünüme döner, `Alt+Sağ` yeniden ileri gider.
 - **Referans okları**: bir potansiyel başka sayfada devam ediyorsa teli *Referans: başka sayfada devam eder* sembolünde bitirin ve sonraki sayfada *Referans: başka sayfadan gelir* ile başlatın (Malzemeler, References grubu). Özellikler'de ikisine aynı etiketi verin, örneğin `24V`. Her ok, eşinin sayfasını gösterir.
 - **Listeler**: **Araçlar > Liste Oluştur...** çizimlerden liste sayfaları yazar: içindekiler (sayfa 000), malzeme listesi, cihaz listesi, klemens listesi ve tel listesi. Bunlar normal sayfalardır: çizimler gibi gösterilir, yazdırılır ve kaydedilir. Çizimleri değiştirdikten sonra **Araçlar > Listeleri Güncelle**'ye (`F9`) basın. Liste sayfalarını elle düzenlemeyin; sonraki güncelleme onları değiştirir.
 - **Malzeme içe aktarma**: **Kütüphane > Malzeme İçe Aktar (JSON / CSV)...** bir dosyadan parça ekler. Tabloda `partNo` ve isteğe bağlı `manufacturer`, `group`, `tr`, `en`, `specs`, `stockNo` başlıklı bir başlık satırı olmalıdır. Mevcut parçalar korunur; yalnızca boş alanları doldurulur.
@@ -164,6 +175,7 @@ Program bir yapay zekâ ile kendiliğinden konuşmaz. Yapay zekânın ihtiyaç d
 | `Ctrl+F` | bul ve değiştir |
 | `Ctrl+D` | cihazlar |
 | `Ctrl+M` | devre makrosu ekle |
+| `Alt+Sol`, `Alt+Sağ` | gelinen yere geri, yeniden ileri |
 | `Ctrl+Shift+P` | seçili telin potansiyelinin tamamını seç |
 | `R`, `Shift+R`, `M`, `Shift+M` | döndür, aynala, ters çevir |
 | `T` | kırp |

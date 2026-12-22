@@ -164,112 +164,128 @@
    "x": 0.0,
    "y": 9.51,
    "text": "X00",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 20.0,
    "y": 9.51,
    "text": "X01",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 40.0,
    "y": 9.51,
    "text": "X02",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 60.0,
    "y": 10.01,
    "text": "X03",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 80.0,
    "y": 10.01,
    "text": "X04",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 100.0,
    "y": 10.01,
    "text": "X05",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 120.5,
    "y": 10.01,
    "text": "X06",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 140.5,
    "y": 10.01,
    "text": "X07",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 170.0,
    "y": 9.51,
    "text": "X10",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 210.0,
    "y": 9.51,
    "text": "X11",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 250.0,
    "y": 9.51,
    "text": "X12",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 290.0,
    "y": 10.01,
    "text": "X13",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 310.0,
    "y": 10.01,
    "text": "X14",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 330.0,
    "y": 10.01,
    "text": "X15",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 350.5,
    "y": 10.01,
    "text": "X16",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 370.5,
    "y": 10.01,
    "text": "X17",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "line",
@@ -582,7 +598,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X00"
+   "field": "X00",
+   "align": "center"
   },
   {
    "type": "text",
@@ -591,7 +608,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X01"
+   "field": "X01",
+   "align": "center"
   },
   {
    "type": "text",
@@ -600,7 +618,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X02"
+   "field": "X02",
+   "align": "center"
   },
   {
    "type": "text",
@@ -609,7 +628,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X03"
+   "field": "X03",
+   "align": "center"
   },
   {
    "type": "text",
@@ -618,7 +638,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X04"
+   "field": "X04",
+   "align": "center"
   },
   {
    "type": "text",
@@ -627,7 +648,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X05"
+   "field": "X05",
+   "align": "center"
   },
   {
    "type": "text",
@@ -636,7 +658,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X06"
+   "field": "X06",
+   "align": "center"
   },
   {
    "type": "text",
@@ -645,7 +668,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X07"
+   "field": "X07",
+   "align": "center"
   },
   {
    "type": "text",
@@ -654,7 +678,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X10"
+   "field": "X10",
+   "align": "center"
   },
   {
    "type": "text",
@@ -663,7 +688,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X11"
+   "field": "X11",
+   "align": "center"
   },
   {
    "type": "text",
@@ -672,7 +698,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X12"
+   "field": "X12",
+   "align": "center"
   },
   {
    "type": "text",
@@ -681,7 +708,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X13"
+   "field": "X13",
+   "align": "center"
   },
   {
    "type": "text",
@@ -690,7 +718,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X14"
+   "field": "X14",
+   "align": "center"
   },
   {
    "type": "text",
@@ -699,7 +728,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X15"
+   "field": "X15",
+   "align": "center"
   },
   {
    "type": "text",
@@ -708,7 +738,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X16"
+   "field": "X16",
+   "align": "center"
   },
   {
    "type": "text",
@@ -717,7 +748,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "X17"
+   "field": "X17",
+   "align": "center"
   }
  ]
 }

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 using AutomationCad.Core;
 
@@ -195,6 +196,7 @@ namespace AutomationCad.Forms
             grid.AllowUserToAddRows = true;
             grid.AllowUserToDeleteRows = true;
             foreach (string h in headers) table.AddColumn(h, h);
+            table.LayoutKey = "table_" + string.Join("_", headers.Take(2));
             foreach (string[] r in rows)
             {
                 object[] cells = new object[headers.Length];

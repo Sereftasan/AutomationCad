@@ -264,7 +264,7 @@ namespace AutomationCad.Core
                         }
                         symbols.Add(new Item { Page = pg, Symbol = s, Expr = OptionExpr.And(pg.Opt, s.Opt) });
                     }
-                    foreach (TextEntity t in e is SymbolEntity ? ((SymbolEntity)e).Fields : e is TextEntity ? new List<TextEntity> { (TextEntity)e } : new List<TextEntity>())
+                    foreach (TextEntity t in e.OwnTexts)
                     if (t.Key != "" && App.FindTranslationIn(prj, lib, t.Key) == null)
                     {
                         TextEntity text = t;
@@ -453,7 +453,8 @@ namespace AutomationCad.Core
                             if (Connected(end, w, allWires, allSyms) && !Connected(end, w, wires, syms))
                                 addLost(pg, w, string.Format(L.T("Wire end at ({0}, {1}) loses its connection with:"), Json.Num(end.X), Json.Num(end.Y)), name,
                                     CommonCondition(Targets(end, w, allWires, allSyms)));
-                    foreach (SymbolEntity s in syms)
+                    // (an input or output of a PLC card that only an option uses is simply free without it)
+                    foreach (SymbolEntity s in syms.Where(x => x.Def == null || x.Def.Category.IndexOf("PLC", StringComparison.OrdinalIgnoreCase) < 0))
                         foreach (System.Drawing.PointF pin in s.PinPositions())
                             if (WireEndAt(pin, allWires) && !WireEndAt(pin, wires))
                                 addLost(pg, s, string.Format(L.T("A pin of {0} at ({1}, {2}) loses its wire with:"),

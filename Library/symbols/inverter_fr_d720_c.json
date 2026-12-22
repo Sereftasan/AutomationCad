@@ -224,7 +224,8 @@
    "x": 20.5,
    "y": 34.51,
    "text": "U",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -287,7 +288,8 @@
    "x": 36.5,
    "y": 34.51,
    "text": "V",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -337,7 +339,8 @@
    "x": 52.5,
    "y": 34.51,
    "text": "W",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -430,7 +433,8 @@
    "x": 72.5,
    "y": 34.51,
    "text": "A",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -506,14 +510,16 @@
    "x": 69.5,
    "y": 8.51,
    "text": "STF",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 88.5,
    "y": 34.51,
    "text": "B",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -576,7 +582,8 @@
    "x": 104.5,
    "y": 34.51,
    "text": "C",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -665,7 +672,8 @@
    "x": 120.5,
    "y": 34.51,
    "text": "RUN",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -728,7 +736,8 @@
    "x": 136.5,
    "y": 34.51,
    "text": "SE",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -748,7 +757,8 @@
    "x": 116.5,
    "y": 8.51,
    "text": "SD",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -785,7 +795,8 @@
    "x": 19.3,
    "y": 8.51,
    "text": "L1",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -831,7 +842,8 @@
    "x": 34.3,
    "y": 8.51,
    "text": "N",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -864,7 +876,8 @@
    "x": 142.0,
    "y": -3.69,
    "text": "MODBUS",
-   "size": 4.5
+   "size": 4.5,
+   "align": "center"
   },
   {
    "type": "line",
@@ -1142,14 +1155,16 @@
    "x": 85.5,
    "y": 8.51,
    "text": "RH",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 100.5,
    "y": 8.51,
    "text": "PC",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",

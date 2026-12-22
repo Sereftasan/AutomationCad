@@ -65,6 +65,7 @@ namespace AutomationCad.Forms
             table.AddColumn("kind", L.T("Found in"), 16, true);
             table.AddColumn("where", L.T("Part"), 16, true);
             table.AddColumn("value", L.T("Value"), 58, true);
+            table.LayoutKey = "find";
             g.SelectionChanged += delegate
             {
                 if (filling || g.CurrentRow == null) return;
@@ -190,6 +191,7 @@ namespace AutomationCad.Forms
             table.AddColumn("partdesc", L.T("Part description"), 22, true);
             table.AddColumn("places", L.T("Places (page.column)"), 22, true);
             table.AddColumn("count", L.T("Parts"), 6, true);
+            table.LayoutKey = "devices";
             g.SelectionChanged += delegate
             {
                 if (filling || g.CurrentRow == null) return;
@@ -491,6 +493,7 @@ namespace AutomationCad.Forms
             table.AddColumn("name", L.T("Macro"), 60, true);
             table.AddColumn("group", L.T("Group"), 25, true);
             table.AddColumn("parts", L.T("Parts"), 15, true);
+            table.LayoutKey = "macros";
             g.SelectionChanged += delegate { Selected = g.CurrentRow != null ? g.CurrentRow.Tag as MacroDef : null; UpdateInfo(); preview.Invalidate(); };
             g.CellDoubleClick += delegate(object s, DataGridViewCellEventArgs e) { if (e.RowIndex >= 0 && Selected != null) DialogResult = DialogResult.OK; };
 

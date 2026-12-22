@@ -137,6 +137,7 @@ namespace AutomationCad.Forms
             uses.AddColumn("project", L.T("Project"), 34);
             uses.AddColumn("page", L.T("Page"), 16);
             uses.AddColumn("tag", L.T("Tag"), 24);
+            uses.LayoutKey = "symbolUses";
             uses.Grid.CellClick += delegate(object s, DataGridViewCellEventArgs e) { OpenUse(e.RowIndex, false); };
             uses.Grid.CellDoubleClick += delegate(object s, DataGridViewCellEventArgs e) { OpenUse(e.RowIndex, true); };
             Ui.Add(usesPanel, usesTitle, DockStyle.Top);

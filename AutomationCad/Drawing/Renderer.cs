@@ -12,8 +12,8 @@ namespace AutomationCad.Drawing
     public static class Renderer
     {
         public const float Margin = 10f;            // frame distance from the sheet edge
-        public const float TitleBlockW = 190f;
-        public const float TitleBlockH = 24f;
+        public const float TitleBlockH = 20f;       // the title block along the bottom of the frame
+        public const float BandWidth = 5f;          // the column numbers and row letters
         public const float LineWidth = 0.25f;
         public const float WireWidth = 0.35f;
         public const float SymbolWidth = 0.35f;
@@ -176,6 +176,9 @@ namespace AutomationCad.Drawing
             SymbolEntity sym = e as SymbolEntity;
             if (sym != null) { DrawSymbol(g, sym, color); return; }
 
+            ParamTableEntity table = e as ParamTableEntity;
+            if (table != null) { foreach (Entity p in table.Parts()) DrawEntity(g, p, false, defWidth, color); return; }
+
             TextEntity t = e as TextEntity;
             if (t != null)
             {
@@ -295,50 +298,43 @@ namespace AutomationCad.Drawing
             g.Restore(state);
 
             // Texts stay upright and readable whatever the rotation of the symbol.
-            bool flip = s.Mirror ^ (s.Rot == 180);
-            bool sideways = s.Rot == 90 || s.Rot == 270;
             foreach (TextEntity t in s.PageTexts())
                 DrawText(g, t.DisplayText, t.X, t.Y, t.Size, t.Align, t.VAlign, t.Rot, t.Bold, string.IsNullOrEmpty(t.Color) ? color : ParseColor(t.Color, color));
 
-            if (def.ShowPinNames)
-            {
-                foreach (PinDef pin in def.Pins)
-                {
-                    if (string.IsNullOrEmpty(pin.Name)) continue;
-                    float lx = pin.HasLabelPos ? pin.LabelX : pin.X - 1;
-                    float ly = pin.HasLabelPos ? pin.LabelY : (pin.Y <= 0 ? pin.Y + 3.5f : pin.Y - 1);
-                    PointF p = s.ToPage(lx, ly);
-                    HAlign a = sideways ? HAlign.Center : FlipAlign(pin.HasLabelPos ? HAlign.Left : HAlign.Right, flip);
-                    DrawText(g, pin.Name, p.X, p.Y, 2f, a, VAlign.Bottom, 0, false, color);
-                }
-            }
+            foreach (LabelText t in Labels.PinNames(s)) DrawLabel(g, t, color);
 
-            if (!string.IsNullOrEmpty(s.Tag) || !string.IsNullOrEmpty(s.Description))
+            SymbolLabel label = null;
+            if (labels != null) labels.TryGetValue(s, out label);
+            if (label == null)
             {
-                PointF p = s.ToPage(def.TagX, def.TagY);
-                HAlign a = sideways ? HAlign.Left : FlipAlign(HAlign.Left, flip);
+                // alone (a preview, a symbol being placed, one of an option not shown): where the symbol wants its tag
+                if (string.IsNullOrEmpty(s.Tag) && string.IsNullOrEmpty(s.Description)) return;
+                bool upright = s.Rot == 90 || s.Rot == 270;
+                PointF p = s.TagAt != null ? new PointF(s.X + s.TagAt.Value.X, s.Y + s.TagAt.Value.Y) : s.ToPage(def.TagX, def.TagY);
+                HAlign a = s.TagAt != null ? HAlign.Left : upright ? HAlign.Left : FlipAlign(def.TagAlign, s.Mirror ^ (s.Rot == 180));
                 DrawText(g, s.Tag, p.X, p.Y, def.TagSize, a, VAlign.Bottom, 0, def.TagBold, color);
-                DrawText(g, s.Description, p.X, p.Y + 0.5f, 2.2f, a, VAlign.Top, 0, false, color);
+                DrawText(g, s.Description, p.X, p.Y + 0.5f, Labels.DescSize, a, VAlign.Top, 0, false, color);
+                return;
             }
-            // where the other parts of the same device are (page.column), in blue under the description
-            if (xrefIndex != null && !string.IsNullOrEmpty(s.Tag))
-            {
-                string refs = Xref.Text(xrefIndex, s, xrefPage);
-                if (refs != "")
-                {
-                    PointF p = s.ToPage(def.TagX, def.TagY);
-                    HAlign a = sideways ? HAlign.Left : FlipAlign(HAlign.Left, flip);
-                    float dy = 0.5f + (string.IsNullOrEmpty(s.Description) ? 0f : 2.9f * s.Description.Split('\n').Length);
-                    DrawText(g, refs, p.X, p.Y + dy, 2f, a, VAlign.Top, 0, false, color == Color.Black ? XrefColor : color);
-                }
-            }
+            foreach (LabelText t in label.Texts) DrawLabel(g, t, color);
+            foreach (LabelText t in label.References) DrawLabel(g, t, color == Color.Black ? XrefColor : color);
         }
+
+        public static void DrawLabel(Graphics g, LabelText t, Color color) { DrawText(g, t.Text, t.At.X, t.At.Y, t.Size, t.Align, t.VAlign, t.Rot, t.Bold, color); }
 
         /// <summary>Show the automatic cross-references (View menu).</summary>
         public static bool ShowXrefs = true;
         public static readonly Color XrefColor = Color.FromArgb(15, 108, 189);
-        private static Dictionary<string, List<Xref.Place>> xrefIndex;      // set while a page is drawn
-        private static Page xrefPage;
+        private static Dictionary<SymbolEntity, SymbolLabel> labels;       // set while a page is drawn
+
+        /// <summary>The labels of the page drawn last (the canvas finds the references under the mouse in them).</summary>
+        public static Dictionary<SymbolEntity, SymbolLabel> DrawnLabels = new Dictionary<SymbolEntity, SymbolLabel>();
+
+        /// <summary>The labels of a page as they are drawn now (with the references when they are shown).</summary>
+        public static Dictionary<SymbolEntity, SymbolLabel> LabelsOf(Project prj, Page page)
+        {
+            return Labels.For(prj, page, ShowXrefs && page.Generated == "" ? Xref.Build(prj) : null);
+        }
 
         private static HAlign FlipAlign(HAlign a, bool flip)
         {
@@ -380,19 +376,24 @@ namespace AutomationCad.Drawing
         public static void DrawEntities(Graphics g, Project prj, Page page, ICollection<Entity> selected, bool showHidden)
         {
             Color pageColor = OptionColor(prj, page.Opt, Color.Black);
-            xrefIndex = ShowXrefs && page.Generated == "" ? Xref.Build(prj) : null;
-            xrefPage = page;
+            labels = LabelsOf(prj, page);
+            DrawnLabels = labels;
             try { DrawEntitiesCore(g, prj, page, selected, showHidden, pageColor); }
-            finally { xrefIndex = null; xrefPage = null; }
+            finally { labels = null; }
         }
+
+        private static bool OnlyWithout(Entity e) { return (e.Opt ?? "").StartsWith("!") && e.Opt.IndexOfAny(new[] { '&', '|', '+', ',', ' ' }) < 0; }
 
         private static void DrawEntitiesCore(Graphics g, Project prj, Page page, ICollection<Entity> selected, bool showHidden, Color pageColor)
         {
             if (selected != null && selected.Count > 8 && !(selected is HashSet<Entity>)) selected = new HashSet<Entity>(selected);   // quick "is it selected?"
+            // all options shown together: what is there only without an option (a bridge in place of a switch) lies pale under the rest
+            if (prj.ShowAllOptions && prj.Options.Count > 0)
+                foreach (Entity e in page.Entities.Where(OnlyWithout)) DrawEntity(g, e, selected != null && selected.Contains(e), WireWidth, HiddenColor);
             foreach (Entity e in page.Entities)
             {
                 bool visible = prj.Visible(e.Opt);
-                if (!visible && !showHidden) continue;
+                if (!visible && !showHidden || prj.ShowAllOptions && prj.Options.Count > 0 && OnlyWithout(e)) continue;
                 bool sel = selected != null && selected.Contains(e);
                 Color c = visible ? OptionColor(prj, e.Opt, pageColor) : HiddenColor;
                 DrawEntity(g, e, sel, e is WireEntity ? WireWidth : LineWidth, c);
@@ -408,14 +409,21 @@ namespace AutomationCad.Drawing
             {
                 if (opt.Frame == FrameStyle.None) continue;
                 List<RectangleF> rects = new List<RectangleF>();
+                RectangleF drawn = RectangleF.Empty;
+                bool byHand = false;            // a dashed frame drawn by hand around the option's parts
+                foreach (StrokeEntity e in page.Entities.OfType<StrokeEntity>())
+                    if (!(e is WireEntity) && e.Style != LineStyle.Solid && prj.Visible(e.Opt) && string.Equals(OptionExpr.Primary(e.Opt), opt.Id, StringComparison.OrdinalIgnoreCase)
+                        && e.Bounds().Width + e.Bounds().Height > 25) { drawn = Geo.Union(drawn, e.Bounds(), byHand); byHand = true; }
                 foreach (Entity e in page.Entities)
                 {
-                    if (e is RawEntity || !prj.Visible(e.Opt)) continue;
+                    if (e is RawEntity || e is TextEntity || !prj.Visible(e.Opt)) continue;      // a text alone shows its option by its colour
                     if (!string.Equals(OptionExpr.Primary(e.Opt), opt.Id, StringComparison.OrdinalIgnoreCase)) continue;
                     RectangleF b = e.Bounds();
                     b.Inflate(3.5f, 3.5f);
                     rects.Add(b);
                 }
+                // where a frame is drawn by hand, no second one
+                if (byHand) rects.RemoveAll(r => RectangleF.Inflate(drawn, 8, 8).IntersectsWith(r));
                 // Merge overlapping boxes so that parts that belong together get one frame.
                 bool merged = true;
                 while (merged)
@@ -444,7 +452,7 @@ namespace AutomationCad.Drawing
         public static List<PointF> Junctions(Page page, Project prj)
         {
             List<PointF> result = new List<PointF>();
-            List<WireEntity> wires = page.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2 && (prj == null || prj.Visible(w.Opt))).ToList();
+            List<WireEntity> wires = page.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2 && (prj == null || prj.Visible(w.Opt) && !(prj.ShowAllOptions && prj.Options.Count > 0 && OnlyWithout(w)))).ToList();
             List<PointF> ends = new List<PointF>();
             foreach (WireEntity w in wires) { ends.Add(w.Points[0]); ends.Add(w.Points[w.Points.Count - 1]); }
             RectangleF[] boxes = WireBoxes(wires);
@@ -506,44 +514,138 @@ namespace AutomationCad.Drawing
 
         private static string Lbl(string en, string tr) { return App.Lang == "tr" ? tr : en; }
 
+        /// <summary>The inside of the sheet's frame: between the column numbers and the title block, between the row letters.</summary>
+        public static RectangleF DrawingArea(Project prj)
+        {
+            float m = Margin + BandWidth;
+            return RectangleF.FromLTRB(m, m, prj.SheetWidth - m, prj.SheetHeight - Margin - TitleBlockH);
+        }
+
+        /// <summary>
+        /// The empty sheet as lines and texts, the same for the screen, the printer and the DXF file: Kaban's frame (columns 0 - 9,
+        /// rows A - F on both sides) and the title block along the whole bottom.
+        /// </summary>
+        public static List<Entity> SheetParts(Project prj, Page page)
+        {
+            List<Entity> r = new List<Entity>();
+            float w = prj.SheetWidth, h = prj.SheetHeight, m = Margin, b = BandWidth;
+            RectangleF area = DrawingArea(prj);
+            Action<float, float, float, float, float> line = (ax, ay, bx, by, width) =>
+            {
+                LineEntity l = new LineEntity { Width = width };
+                l.Points.Add(new PointF(ax, ay));
+                l.Points.Add(new PointF(bx, by));
+                r.Add(l);
+            };
+            Action<string, float, float, float, HAlign, VAlign, bool> text = (s, x, y, size, a, v, bold) =>
+            {
+                if (!string.IsNullOrEmpty(s)) r.Add(new TextEntity { Text = s, X = x, Y = y, Size = size, Align = a, VAlign = v, Bold = bold });
+            };
+            const float thick = 0.5f, thin = 0.2f;
+            r.Add(new RectEntity { X = m, Y = m, W = w - 2 * m, H = h - 2 * m, Width = thick });
+            line(area.Left, area.Top, area.Right, area.Top, thin);
+            line(area.Left, area.Top, area.Left, area.Bottom, thin);
+            line(area.Right, area.Top, area.Right, area.Bottom, thin);
+            const int cols = 10, rows = 6;
+            float cw = (w - 2 * m) / cols, rh = (area.Bottom - m) / rows;
+            for (int i = 0; i < cols; i++)
+            {
+                if (i > 0) line(m + i * cw, m, m + i * cw, m + b, thin);
+                text(i.ToString(), m + (i + 0.5f) * cw, m + b / 2, 2.8f, HAlign.Center, VAlign.Middle, false);
+            }
+            for (int i = 0; i < rows; i++)
+                foreach (float x in new[] { m, w - m - b })
+                {
+                    if (i > 0) line(x, m + i * rh, x + b, m + i * rh, thin);
+                    text(((char)('A' + i)).ToString(), x + b / 2, m + (i + 0.5f) * rh, 2.8f, HAlign.Center, VAlign.Middle, false);
+                }
+
+            // the title block, its cells in the proportions of Kaban's (made for 400 mm)
+            float k = (w - 2 * m) / 400f, y0 = area.Bottom, y1 = h - m, ym = y0 + 8f;
+            Func<float, float> at = v => m + v * k;
+            line(m, y0, w - m, y0, thick);
+            foreach (float x in new[] { 65f, 145f, 235f }) line(at(x), y0, at(x), y1, thick);
+            foreach (float x in new[] { 280f, 335f }) line(at(x), y0, at(x), y1, thin);
+            line(at(65), ym, at(280), ym, thin);
+            line(at(335), ym, w - m, ym, thin);
+
+            // Pages that are not part of the shown option combination are not counted.
+            List<Page> active = prj.Pages.Where(p => p == page || prj.ShowAllOptions || prj.PageActive(p)).ToList();
+            Func<string, float, float, float, float> fit = (s, size, room, least) => Math.Max(least, Math.Min(size, size * room / Math.Max(0.1f, TextSize.Width(s, size, false))));
+            Action<string, string, float, float, float, float, bool> cell = (label, value, x0, x1, top, bottom, below) =>
+            {
+                float lw = TextSize.Width(label + ":", 2.5f, false) + 1.5f, left = at(x0) + 1.2f, room = at(x1) - left - 1.5f;
+                value = value ?? "";
+                if (below)
+                {
+                    text(label + ":", left, top + 1.2f, 2.5f, HAlign.Left, VAlign.Top, false);
+                    text(value, (at(x0) + at(x1)) / 2, bottom - 2.6f, fit(value, 3.8f, room, 2f), HAlign.Center, VAlign.Bottom, false);
+                    return;
+                }
+                // the value after its label; a long one takes the line under it (or is written smaller)
+                float mid = (top + bottom) / 2;
+                bool two = bottom - top > 10 && TextSize.Width(value, 3.2f, false) > room - lw;
+                text(label + ":", left, two ? top + 3f : mid, 2.5f, HAlign.Left, VAlign.Middle, false);
+                if (two) text(value, left, bottom - 1.6f, fit(value, 3.2f, room, 1.8f), HAlign.Left, VAlign.Bottom, false);
+                else text(value, left + lw, mid, fit(value, 3.2f, room - lw, 1.8f), HAlign.Left, VAlign.Middle, false);
+            };
+            string title = page.Title.Get(App.Lang).Replace("\r", "").Replace("\n", " ");
+            string number = prj.DrawingNo != "" ? prj.DrawingNo : prj.ProjectNo;
+            cell(Lbl("Machine", "Makina Kodu"), prj.Machine != "" ? prj.Machine : prj.Name, 65, 145, y0, ym, false);
+            cell(Lbl("Description", "Açıklama"), title != "" ? title : prj.Description, 65, 145, ym, y1, false);
+            cell(Lbl("Drawn by", "Çizen"), prj.DrawnBy, 145, 235, y0, ym, false);
+            cell(Lbl("Checked by", "Kontrol Eden"), prj.CheckedBy, 145, 235, ym, y1, false);
+            cell(Lbl("Project No", "Proje No"), prj.ProjectNo, 235, 280, y0, ym, false);
+            cell(Lbl("Revision", "Revizyon No"), prj.Revision, 235, 280, ym, y1, true);
+            cell(Lbl("Drawing No", "Çizim No"), number, 280, 335, y0, y1, true);
+            cell(Lbl("Page", "Sayfa"), Xref.Short(page.Id) + " / " + (active.Count == 0 ? "" : Xref.Short(active[active.Count - 1].Id)), 335, 400, y0, ym, false);
+            cell(Lbl("Date", "Tarih"), prj.Date, 335, 400, ym, y1, true);
+            if (LogoFile(prj) == "") text(prj.Customer, (m + at(65)) / 2, (y0 + y1) / 2, fit(prj.Customer, 5, 60 * k, 2), HAlign.Center, VAlign.Middle, true);
+            else if (prj.Customer != "") text(Lbl("Customer: ", "Müşteri: ") + prj.Customer, w / 2, h - 4f, 2.8f, HAlign.Center, VAlign.Bottom, false);
+            return r;
+        }
+
+        /// <summary>The picture in the title block: logo.png in the project's folder, else the library's. Empty: none.</summary>
+        public static string LogoFile(Project prj)
+        {
+            foreach (string folder in new[] { prj.Folder, App.Lib == null ? "" : App.Lib.Folder })
+            {
+                if (string.IsNullOrEmpty(folder)) continue;
+                string f = System.IO.Path.Combine(folder, "logo.png");
+                if (System.IO.File.Exists(f)) return f;
+            }
+            return "";
+        }
+
+        private static string logoKey = "";
+        private static Bitmap logo;
+
+        private static Bitmap Logo(Project prj)
+        {
+            string f = LogoFile(prj);
+            string key = f == "" ? "" : f + System.IO.File.GetLastWriteTimeUtc(f).Ticks;
+            if (key == logoKey) return logo;
+            logoKey = key;
+            logo = null;
+            if (f == "") return null;
+            try { using (Image i = Image.FromStream(new System.IO.MemoryStream(System.IO.File.ReadAllBytes(f)))) logo = new Bitmap(i); }
+            catch { }
+            return logo;
+        }
+
         public static void DrawSheet(Graphics g, Project prj, Page page)
         {
             float w = prj.SheetWidth, h = prj.SheetHeight, m = Margin;
             g.FillRectangle(GetBrush(Color.White), 0, 0, w, h);
-            Pen thin = GetPen(Color.Black, 0.18f, LineStyle.Solid);
-            Pen frame = GetPen(Color.Black, 0.5f, LineStyle.Solid);
             Color gray = Color.FromArgb(90, 90, 90);
-            g.DrawRectangle(thin, 0, 0, w, h);
-            g.DrawRectangle(frame, m, m, w - 2 * m, h - 2 * m);
-
-            // Column numbers (1..10) and row letters (A..F) for cross references.
-            const int cols = 10, rows = 6;
-            float cw = (w - 2 * m) / cols, rh = (h - 2 * m) / rows;
-            for (int i = 0; i < cols; i++)
+            g.DrawRectangle(GetPen(Color.FromArgb(170, 170, 170), 0.18f, LineStyle.Solid), 0, 0, w, h);
+            foreach (Entity e in SheetParts(prj, page)) DrawEntity(g, e, false, LineWidth, Color.Black);
+            Bitmap picture = Logo(prj);
+            if (picture != null)
             {
-                if (i > 0) g.DrawLine(thin, m + i * cw, m - 3, m + i * cw, m);
-                DrawText(g, (i + 1).ToString(), m + (i + 0.5f) * cw, m - 1, 3, HAlign.Center, VAlign.Bottom, 0, false, gray);
+                float room = 65f * (w - 2 * m) / 400f - 16, high = TitleBlockH - 9, lw = Math.Min(room, high * picture.Width / picture.Height), lh = lw * picture.Height / picture.Width;
+                g.DrawImage(picture, new RectangleF(m + 8 + (room - lw) / 2, h - m - TitleBlockH / 2 - lh / 2, lw, lh));
             }
-            for (int i = 0; i < rows; i++)
-            {
-                if (i > 0) g.DrawLine(thin, m - 3, m + i * rh, m, m + i * rh);
-                DrawText(g, ((char)('A' + i)).ToString(), m / 2, m + (i + 0.5f) * rh, 3, HAlign.Center, VAlign.Middle, 0, false, gray);
-            }
-
-            // Title block (bottom right, inside the frame).
-            float x0 = w - m - TitleBlockW, y0 = h - m - TitleBlockH, rowH = TitleBlockH / 3;
-            float xa = x0 + 60, xb = x0 + 160, x1 = w - m;
-            g.DrawRectangle(frame, x0, y0, TitleBlockW, TitleBlockH);
-            g.DrawLine(thin, xa, y0, xa, y0 + TitleBlockH);
-            g.DrawLine(thin, xb, y0, xb, y0 + TitleBlockH);
-            g.DrawLine(thin, x0, y0 + rowH, xa, y0 + rowH);
-            g.DrawLine(thin, x0, y0 + 2 * rowH, x1, y0 + 2 * rowH);
-            g.DrawLine(thin, xb, y0 + rowH, x1, y0 + rowH);
-            g.DrawLine(thin, x0 + 30, y0 + 2 * rowH, x0 + 30, y0 + TitleBlockH);
-
-            // Pages that are not part of the shown option combination are not counted.
-            List<Page> active = prj.Pages.Where(p => p == page || prj.PageActive(p)).ToList();
-            int index = active.IndexOf(page) + 1;
 
             if (!string.IsNullOrEmpty(page.Opt))
             {
@@ -551,32 +653,16 @@ namespace AutomationCad.Drawing
                 OptionDef po = prj.FindOption(OptionExpr.Primary(page.Opt));
                 Color pc = po != null ? ParseColor(po.Color, Color.FromArgb(90, 90, 90)) : Color.FromArgb(90, 90, 90);
                 Pen pp = GetPen(pc, 0.8f, po != null && po.Frame != FrameStyle.None ? ToLineStyle(po.Frame) : LineStyle.Solid);
-                g.DrawRectangle(pp, 3, 3, w - 6, h - 6);
+                g.DrawRectangle(pp, 7.5f, 7.5f, w - 15, h - 15);
                 string label = Lbl("Option page: ", "Opsiyon sayfası: ") + page.Opt + (po != null && !po.Name.IsEmpty ? "  (" + po.Name.Get(App.Lang) + ")" : "");
-                DrawText(g, label, m + 2, h - 4f, 2.8f, HAlign.Left, VAlign.Bottom, 0, true, pc);
+                DrawText(g, label, m + 2, h - 3f, 2.8f, HAlign.Left, VAlign.Bottom, 0, true, pc);
             }
             if (prj.Options.Count > 0)
             {
                 string combo = prj.ShowAllOptions ? Lbl("all options shown", "tüm opsiyonlar gösteriliyor")
                     : prj.ActiveOptions.Count == 0 ? Lbl("none", "yok") : string.Join(" + ", prj.ActiveOptions.OrderBy(x => x));
-                DrawText(g, Lbl("Options: ", "Opsiyonlar: ") + combo, w - m - 2, h - 4f, 2.8f, HAlign.Right, VAlign.Bottom, 0, false, gray);
+                DrawText(g, Lbl("Options: ", "Opsiyonlar: ") + combo, w - m - 2, h - 3f, 2.8f, HAlign.Right, VAlign.Bottom, 0, false, gray);
             }
-            Cell(g, x0, y0, Lbl("Customer", "Müşteri"), prj.Customer, false);
-            Cell(g, x0, y0 + rowH, Lbl("Project No", "Proje No"), prj.ProjectNo, false);
-            Cell(g, x0, y0 + 2 * rowH, Lbl("Drawn by", "Çizen"), prj.DrawnBy, false);
-            Cell(g, x0 + 30, y0 + 2 * rowH, Lbl("Date", "Tarih"), prj.Date, false);
-            Cell(g, xa, y0, Lbl("Project", "Proje"), "", false);
-            DrawText(g, prj.Name, xa + 3, y0 + rowH + 1, 5, HAlign.Left, VAlign.Middle, 0, true, Color.Black);
-            Cell(g, xa, y0 + 2 * rowH, Lbl("Page title", "Sayfa adı"), page.Title.Get(App.Lang), true);
-            Cell(g, xb, y0, Lbl("Rev.", "Rev."), prj.Revision, false);
-            Cell(g, xb, y0 + rowH, Lbl("Page no", "Sayfa no"), page.Id, true);
-            Cell(g, xb, y0 + 2 * rowH, Lbl("Page", "Sayfa"), index + " / " + active.Count, false);
-        }
-
-        private static void Cell(Graphics g, float x, float y, string label, string value, bool bold)
-        {
-            DrawText(g, label, x + 1, y + 0.6f, 1.8f, HAlign.Left, VAlign.Top, 0, false, Color.FromArgb(110, 110, 110));
-            DrawText(g, value, x + 2, y + 7.4f, 3.2f, HAlign.Left, VAlign.Bottom, 0, bold, Color.Black);
         }
     }
 }

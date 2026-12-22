@@ -63,6 +63,7 @@
     </Compile>
     <Compile Include="Drawing\Dxf.cs" />
     <Compile Include="Drawing\Renderer.cs" />
+    <Compile Include="Drawing\Labels.cs" />
     <Compile Include="Drawing\SlimScrollBar.cs">
       <SubType>Component</SubType>
     </Compile>
@@ -130,6 +131,9 @@
     </Compile>
     <Compile Include="Forms\ComponentPreview.cs">
       <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Forms\ParamTableForm.cs">
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\MainForm.cs">
       <SubType>Form</SubType>

@@ -60,6 +60,7 @@ namespace AutomationCad.Forms
             table.AddColumn("page", L.T("Page"), 7);
             table.AddColumn("problem", L.T("Problem"), 60);
             table.AddColumn("fix", L.T("Suggested correction"), 40);
+            table.LayoutKey = "problems";
             g.SelectionChanged += delegate { ShowFixes(); };
             g.CellDoubleClick += delegate(object s, DataGridViewCellEventArgs e)
             {

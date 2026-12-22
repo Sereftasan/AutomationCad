@@ -9,7 +9,7 @@ using AutomationCad.Forms;
 
 namespace AutomationCad.Drawing
 {
-    public enum CadTool { Select, Wire, Line, Rect, Circle, Text, Symbol, Trim }
+    public enum CadTool { Select, Wire, Line, Rect, Circle, Text, Symbol, Trim, Table }
 
     /// <summary>The drawing area: shows one page and handles zoom/pan, selection and the drawing tools.</summary>
     public class CadCanvas : Control
@@ -25,7 +25,7 @@ namespace AutomationCad.Drawing
         private readonly List<PointF> draft = new List<PointF>();
         private PointF cursor;                         // snapped cursor position (page mm)
 
-        private enum Drag { None, Move, Grip, Segment, Box, Pan }
+        private enum Drag { None, Move, Grip, Segment, Box, Pan, Label, Link }
         private Drag drag = Drag.None;
         private PointF dragLast, boxStart, boxEnd;
         private Point panStart;
@@ -117,6 +117,7 @@ namespace AutomationCad.Drawing
         public event Action<TextEntity> KeyTextDoubleClicked;
         /// <summary>A symbol was double-clicked: its texts are filled in.</summary>
         public Action<SymbolEntity> EditFields;
+        public Action<ParamTableEntity> EditTable;
         /// <summary>Asked first on Ctrl+V: returns true when the clipboard held something else than drawing parts and it was pasted (a page).</summary>
         public Func<bool> PasteOther;
 
@@ -249,6 +250,7 @@ namespace AutomationCad.Drawing
         }
 
         public Page Page { get { return page; } }
+        public Project ShownProject { get { return project; } }
         public IList<Entity> Selection { get { return selection; } }
         public PointF CursorPosition { get { return cursor; } }
         public bool CanUndo { get { return page != null && page.Undo.Count > 0; } }
@@ -334,6 +336,7 @@ namespace AutomationCad.Drawing
             trimPreview = null;
             Tool = tool;
             if (tool != CadTool.Symbol) placeSymbol = "";
+            hotLink = null;
             if (tool != CadTool.Text) placeKey = placeKeyText = "";
             if (tool != CadTool.Select) ClearSelection();
             Cursor = tool == CadTool.Select ? Cursors.Default : tool == CadTool.Trim ? Cursors.Hand : Cursors.Cross;
@@ -641,8 +644,14 @@ namespace AutomationCad.Drawing
             {
                 selection.Add(e);
                 RectangleF b = e.Bounds();
-                origin = new PointF((b.Left + b.Right) / 2 - ViewW / zoom / 2, (b.Top + b.Bottom) / 2 - ViewH / zoom / 2);
-                autoFit = false;
+                // already in sight: the page stays as it is, so one keeps one's bearings
+                RectangleF view = new RectangleF(origin.X, origin.Y, ViewW / zoom, ViewH / zoom);
+                if (!RectangleF.Inflate(view, -view.Width * 0.04f, -view.Height * 0.04f).Contains(b))
+                {
+                    origin = new PointF((b.Left + b.Right) / 2 - ViewW / zoom / 2, (b.Top + b.Bottom) / 2 - ViewH / zoom / 2);
+                    autoFit = false;
+                }
+                Point(b);
             }
             OnSelectionChanged();
             ViewChanged();
@@ -880,9 +889,16 @@ namespace AutomationCad.Drawing
         {
             base.OnMouseDown(e);
             Focus();
+            if ((e.Button == MouseButtons.XButton1 || e.Button == MouseButtons.XButton2) && Travel != null) { Travel(e.Button == MouseButtons.XButton1 ? -1 : 1); return; }
             if (project == null || page == null) return;
+            if (e.Button == MouseButtons.Left && backBox.Contains(e.Location) && Travel != null) { Travel(-1); return; }
             PointF raw = ToPage(e.Location);
             PointF p = Snap(raw);
+            if (e.Button == MouseButtons.Left && Tool == CadTool.Select && (ModifierKeys & (Keys.Shift | Keys.Control)) == 0)
+            {
+                hotLink = LinkAt(raw, out hotLabel);
+                if (hotLink != null) { drag = Drag.Link; return; }        // followed when the button is released on it
+            }
 
             if (e.Button == MouseButtons.Middle || e.Button == MouseButtons.Right)
             {
@@ -934,6 +950,15 @@ namespace AutomationCad.Drawing
                 case CadTool.Trim:
                     TrimAt(raw);
                     break;
+
+                case CadTool.Table:
+                    ParamTableEntity table = placeTable;
+                    SetTool(CadTool.Select);
+                    if (table == null) break;
+                    table.X = p.X;
+                    table.Y = p.Y;
+                    AddEntity(table);
+                    break;
             }
         }
 
@@ -960,6 +985,21 @@ namespace AutomationCad.Drawing
             }
 
             Entity hit = HitTest(raw);
+            SymbolLabel tag = hit == null || hit is SymbolEntity ? TagAt(raw) : null;
+            if (tag != null && !shift && !Labels.IsTerminal(tag.Symbol) && Pickable(tag.Symbol))
+            {
+                // the tag itself: it can be dragged to another place beside its symbol
+                selection.Clear();
+                selection.Add(tag.Symbol);
+                OnSelectionChanged();
+                drag = Drag.Label;
+                dragLabel = tag;
+                dragMoved = false;
+                dragStart = raw;
+                dragLabelFrom = tag.Anchor;
+                Invalidate();
+                return;
+            }
             if (hit != null)
             {
                 if (shift)
@@ -1094,7 +1134,18 @@ namespace AutomationCad.Drawing
                     Invalidate();
                     break;
 
+                case Drag.Label:
+                    if (!dragMoved && Geo.Dist(raw, dragStart) * zoom < 4) break;
+                    dragMoved = true;
+                    dragLabel.Symbol.TagAt = new PointF((float)Math.Round(dragLabelFrom.X + raw.X - dragStart.X, 1), (float)Math.Round(dragLabelFrom.Y + raw.Y - dragStart.Y, 1));
+                    Invalidate();
+                    break;
+
+                case Drag.Link:
+                    break;
+
                 default:
+                    HoverLink(raw);
                     if (Tool == CadTool.Trim) UpdateTrimPreview(raw);
                     else if (cursorChanged && (Tool != CadTool.Select)) Invalidate();
                     break;
@@ -1111,6 +1162,19 @@ namespace AutomationCad.Drawing
 
             switch (ended)
             {
+                case Drag.Link:
+                    LabelText link = hotLink;
+                    SymbolLabel from, owner = hotLabel;
+                    if (link == null || owner == null || LinkAt(ToPage(e.Location), out from) != link && (from != owner)) break;
+                    hotLink = null;
+                    if (link.More) { if (ShowAllLinks != null) ShowAllLinks(owner, PointToScreen(e.Location)); }
+                    else if (link.Link != null && FollowLink != null) FollowLink(link.Link);
+                    break;
+
+                case Drag.Label:
+                    if (dragMoved) CommitChange();
+                    break;
+
                 case Drag.Pan:
                     if (!panMoved && e.Button == MouseButtons.Right)
                     {
@@ -1183,8 +1247,11 @@ namespace AutomationCad.Drawing
             base.OnMouseDoubleClick(e);
             if (Tool != CadTool.Select || !Editable || e.Button != MouseButtons.Left) return;
             Entity hit = HitTest(ToPage(e.Location));
+            if (hit == null) { SymbolLabel tag = TagAt(ToPage(e.Location)); if (tag != null) hit = tag.Symbol; }
             SymbolEntity component = hit as SymbolEntity;
             if (component != null && EditFields != null) { drag = Drag.None; EditFields(component); return; }
+            ParamTableEntity table = hit as ParamTableEntity;
+            if (table != null && EditTable != null) { drag = Drag.None; EditTable(table); return; }
             TextEntity t = hit as TextEntity;
             if (t == null || TextPrompt == null) return;
             drag = Drag.None;
@@ -1231,6 +1298,7 @@ namespace AutomationCad.Drawing
         protected override void OnKeyDown(KeyEventArgs e)
         {
             base.OnKeyDown(e);
+            if (e.Alt && (e.KeyCode == Keys.Left || e.KeyCode == Keys.Right) && Travel != null) { Travel(e.KeyCode == Keys.Left ? -1 : 1); e.Handled = true; return; }
             if (page == null) return;
             e.Handled = true;
             if (e.Control)
@@ -1320,6 +1388,8 @@ namespace AutomationCad.Drawing
             finally { Renderer.DarkScreen = false; }
             g.ResetTransform();
             DrawBanner(g);
+            DrawRing(g);
+            DrawBack(g);
             DrawToast(g);
             using (SolidBrush corner = new SolidBrush(Theme.AroundSheet))
                 g.FillRectangle(corner, ViewW, ViewH, SlimScrollBar.BarSize, SlimScrollBar.BarSize);
@@ -1383,8 +1453,134 @@ namespace AutomationCad.Drawing
                 return;
             }
             Renderer.DrawEntities(g, project, page, selection, EditMode);
+            labels = Renderer.DrawnLabels;
             Renderer.DrawOptionFrames(g, project, page);
+            LabelText l = hotLink;
+            if (l == null) return;
+            // the reference under the mouse: underlined, as a link
+            RectangleF b = l.Box;
+            g.DrawLine(Renderer.GetPen(Renderer.XrefColor, 0.25f, LineStyle.Solid), b.Left, b.Bottom, b.Right, b.Bottom);
         }
+
+        // ---------------------------------------------------------------- the labels: references are links, tags can be moved
+        private Dictionary<SymbolEntity, SymbolLabel> labels = new Dictionary<SymbolEntity, SymbolLabel>();
+        private LabelText hotLink;
+        private SymbolLabel hotLabel, dragLabel;
+        private PointF dragLabelFrom;
+
+        /// <summary>A reference was clicked: show that place.</summary>
+        public Action<Xref.Place> FollowLink;
+        /// <summary>"+3" was clicked: show all places of the label (a menu at the screen point).</summary>
+        public Action<SymbolLabel, Point> ShowAllLinks;
+        /// <summary>The mouse's back (-1) and forward (1) buttons, and Alt+Left / Alt+Right.</summary>
+        public Action<int> Travel;
+
+        private LabelText LinkAt(PointF p, out SymbolLabel owner)
+        {
+            owner = null;
+            if (HighlightOption != "") return null;
+            foreach (SymbolLabel l in labels.Values)
+                foreach (LabelText t in l.References)
+                    if (RectangleF.Inflate(t.Box, 0.5f, 0.1f).Contains(p)) { owner = l; return t; }
+            return null;
+        }
+
+        private SymbolLabel TagAt(PointF p)
+        {
+            if (HighlightOption != "") return null;
+            return labels.Values.FirstOrDefault(l => l.Texts.Count > 0 && page.Entities.Contains(l.Symbol) && l.Texts.Any(t => t.Box.Contains(p)));
+        }
+
+        private void HoverLink(PointF p)
+        {
+            LabelText now = Tool == CadTool.Select ? LinkAt(p, out hotLabel) : null;
+            if (now == hotLink) return;
+            hotLink = now;
+            if (Tool == CadTool.Select) Cursor = now != null ? Cursors.Hand : Cursors.Default;
+            Invalidate();
+        }
+
+        /// <summary>What is shown: the zoom and the place (to come back to it).</summary>
+        public float[] View
+        {
+            get { return new[] { zoom, origin.X, origin.Y, autoFit ? 1 : 0 }; }
+            set
+            {
+                if (value[3] > 0) { ZoomFit(); return; }
+                zoom = value[0];
+                origin = new PointF(value[1], value[2]);
+                autoFit = false;
+                ViewChanged();
+            }
+        }
+
+        /// <summary>The way back after following a link, as a button on the drawing. Empty: none.</summary>
+        public string BackText { get { return backText; } set { if (backText != value) { backText = value; Invalidate(); } } }
+        private string backText = "";
+        private Rectangle backBox;
+
+        // a ring around the part that was just gone to, for two seconds
+        private RectangleF ring;
+        private Timer ringTimer;
+
+        private void Point(RectangleF b)
+        {
+            ring = RectangleF.Inflate(b, 4, 4);
+            if (ringTimer == null)
+            {
+                ringTimer = new Timer { Interval = 2000 };
+                ringTimer.Tick += delegate { ringTimer.Stop(); ring = RectangleF.Empty; Invalidate(); };
+            }
+            ringTimer.Stop();
+            ringTimer.Start();
+            Invalidate();
+        }
+
+        private void DrawRing(Graphics g)
+        {
+            if (ring.IsEmpty) return;
+            RectangleF r = new RectangleF((ring.X - origin.X) * zoom, (ring.Y - origin.Y) * zoom, ring.Width * zoom, ring.Height * zoom);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float d = Math.Min(24, Math.Min(r.Width, r.Height));
+            using (GraphicsPath path = new GraphicsPath())
+            using (Pen soft = new Pen(Color.FromArgb(70, Theme.Accent), 9))
+            using (Pen line = new Pen(Theme.Accent, 3))
+            {
+                path.AddArc(r.X, r.Y, d, d, 180, 90);
+                path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+                path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+                path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+                path.CloseFigure();
+                g.DrawPath(soft, path);
+                g.DrawPath(line, path);
+            }
+        }
+
+        private void DrawBack(Graphics g)
+        {
+            backBox = Rectangle.Empty;
+            if (backText == "") return;
+            using (Font f = new Font("Segoe UI", 9.5f, FontStyle.Bold))
+            {
+                Size size = TextRenderer.MeasureText(g, backText, f, new Size(ViewW, 0), TextFormatFlags.NoPrefix);
+                backBox = new Rectangle(14, ViewH - size.Height - 28, size.Width + 24, size.Height + 14);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                Theme.FillRound(g, Theme.Accent, backBox, 9);
+                TextRenderer.DrawText(g, backText, f, backBox, Color.White, TextFormatFlags.NoPrefix | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            }
+        }
+
+        // a table waiting for its place
+        private ParamTableEntity placeTable;
+
+        public void StartPlace(ParamTableEntity table)
+        {
+            SetTool(CadTool.Table);
+            placeTable = table;
+            Focus();
+            Invalidate();
+        }
+
 
         /// <summary>Parts of one option in its colour, parts it switches off in red (dashed), everything else pale.</summary>
         private void DrawHighlight(Graphics g)
@@ -1408,10 +1604,10 @@ namespace AutomationCad.Drawing
         private void DrawGrid(Graphics g)
         {
             if (GridStep * zoom < 7) return;
-            float m = Renderer.Margin;
-            float x1 = Math.Max(m, origin.X), y1 = Math.Max(m, origin.Y);
-            float x2 = Math.Min(project.SheetWidth - m, origin.X + ViewW / zoom);
-            float y2 = Math.Min(project.SheetHeight - m, origin.Y + ViewH / zoom);
+            RectangleF area = Renderer.DrawingArea(project);
+            float x1 = Math.Max(area.Left, origin.X), y1 = Math.Max(area.Top, origin.Y);
+            float x2 = Math.Min(area.Right, origin.X + ViewW / zoom);
+            float y2 = Math.Min(area.Bottom, origin.Y + ViewH / zoom);
             float size = 1.2f / zoom;
             Brush b = Renderer.GetBrush(Color.FromArgb(170, 175, 185));
             for (float x = (float)Math.Ceiling(x1 / GridStep) * GridStep; x <= x2; x += GridStep)
@@ -1437,7 +1633,7 @@ namespace AutomationCad.Drawing
             {
                 foreach (Entity ent in selection)
                 {
-                    if (!(ent is SymbolEntity) && !(ent is TextEntity)) continue;
+                    if (!(ent is SymbolEntity) && !(ent is TextEntity) && !(ent is ParamTableEntity)) continue;
                     RectangleF b = RectangleF.Inflate(ent.Bounds(), 1, 1);
                     g.DrawRectangle(framePen, b.X, b.Y, b.Width, b.Height);
                 }
@@ -1506,6 +1702,9 @@ namespace AutomationCad.Drawing
                         SymbolEntity ghost = new SymbolEntity { Symbol = placeSymbol, X = cursor.X, Y = cursor.Y, Rot = placeRot, Mirror = placeMirror };
                         Renderer.DrawSymbol(g, ghost, Renderer.SelectColor);
                     }
+                    break;
+                case CadTool.Table:
+                    if (placeTable != null) { placeTable.X = cursor.X; placeTable.Y = cursor.Y; Renderer.DrawEntity(g, placeTable, false, Renderer.LineWidth, Renderer.SelectColor); }
                     break;
                 case CadTool.Text:
                     if (placeKey != "") DrawGhostText(g, placeKey, placeKeyText, cursor);

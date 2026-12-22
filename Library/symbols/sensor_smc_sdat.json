@@ -59,7 +59,9 @@
    "y": 17.5,
    "text": "",
    "size": 4,
-   "field": "model"
+   "field": "model",
+   "align": "center"
   }
- ]
+ ],
+ "tagAlign": "right"
 }

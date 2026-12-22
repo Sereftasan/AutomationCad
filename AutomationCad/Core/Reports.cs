@@ -17,14 +17,17 @@ namespace AutomationCad.Core
             public Page Page;
             public SymbolEntity Symbol;
             public int Column;
-            public string Label { get { return Page.Id + "." + Column; } }
+            /// <summary>Page and column as printed on the sheets: page 010, column 3 is "10.3".</summary>
+            public string Label { get { return Short(Page.Id) + "." + Column; } }
         }
 
-        /// <summary>Column number (1..10) printed along the top of the frame for an x position.</summary>
+        public static string Short(string pageId) { string s = (pageId ?? "").TrimStart('0'); return s == "" ? "0" : s; }
+
+        /// <summary>Column number (0..9) printed along the top of the frame for an x position.</summary>
         public static int ColumnOf(Project p, float x)
         {
             float w = Math.Max(1f, (p.SheetWidth - 20f) / 10f);
-            return Math.Max(1, Math.Min(10, (int)Math.Floor((x - 10f) / w) + 1));
+            return Math.Max(0, Math.Min(9, (int)Math.Floor((x - 10f) / w)));
         }
 
         /// <summary>All places of every tag in the shown option combination (generated list pages are left out).</summary>
@@ -34,7 +37,7 @@ namespace AutomationCad.Core
             SheetMiddle = p.SheetWidth / 2f;
             foreach (Page pg in p.Pages)
             {
-                if (pg.LoadError != null || pg.Generated != "" || !p.PageActive(pg)) continue;
+                if (pg.LoadError != null || pg.Generated != "" || !p.ShowAllOptions && !p.PageActive(pg)) continue;
                 foreach (Entity e in pg.Entities)
                 {
                     SymbolEntity s = e as SymbolEntity;
@@ -76,6 +79,9 @@ namespace AutomationCad.Core
                 : s.X > SheetMiddle;
             Place next = list.Skip(me + 1).FirstOrDefault(x => x.Page != own);
             Place prev = list.Take(me).LastOrDefault(x => x.Page != own);
+            // on that page: where the line comes in (goes out), not a terminal with the same name in between
+            if (next != null) next = list.Where(x => x.Page == next.Page).OrderBy(x => IsReference(x.Symbol) ? 0 : 1).ThenBy(x => x.Symbol.X).First();
+            if (prev != null) prev = list.Where(x => x.Page == prev.Page).OrderBy(x => IsReference(x.Symbol) ? 0 : 1).ThenByDescending(x => x.Symbol.X).First();
             Place r = forward ? (next ?? prev) : (prev ?? next);
             return r ?? list.FirstOrDefault(x => x.Symbol != s);
         }
@@ -83,29 +89,23 @@ namespace AutomationCad.Core
         /// <summary>Half the sheet width of the project whose references are built (set by Build).</summary>
         private static float SheetMiddle = 210f;
 
-        /// <summary>Short text drawn under a symbol: "→ 003.4  005.2" (at most a few places).</summary>
-        public static string Text(Dictionary<string, List<Place>> index, SymbolEntity s, Page own)
+        /// <summary>The places a symbol refers to, in page order, each page.column once: where a reference arrow continues, the
+        /// other parts of a device (a coil's contacts), the same terminal elsewhere.</summary>
+        public static List<Place> Shown(Dictionary<string, List<Place>> index, SymbolEntity s, Page own)
         {
             List<Place> others = Others(index, s);
-            if (others.Count == 0) return "";
+            if (others.Count == 0) return others;
             if (IsReference(s))
             {
-                // a potential that continues on another page: show only the page where it continues
+                // a potential that continues on another page: only the page where it continues
                 Place to = Continuation(index, s, own);
-                return to == null ? "" : "→ " + (to.Page == own ? "." + to.Column : to.Label);
+                return to == null ? new List<Place>() : new List<Place> { to };
             }
             // the parts of one device are different symbols (coil and contacts); the same symbol with the same tag is
             // normally a copied tag (or a second identical contact), which would only fill the drawing with numbers
-            others = others.Where(o => !string.Equals(o.Symbol.Symbol, s.Symbol, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (others.Count == 0) return "";
-            List<string> labels = new List<string>();
-            foreach (Place o in others)
-            {
-                string l = o.Page == own ? "." + o.Column : o.Label;
-                if (!labels.Contains(l)) labels.Add(l);
-            }
-            const int max = 6;
-            return "→ " + string.Join("  ", labels.Take(max)) + (labels.Count > max ? " ..." : "");
+            // (a terminal is the same terminal however it is drawn: every other place counts)
+            return others.Where(o => s.Tag.IndexOf(':') > 0 || !string.Equals(o.Symbol.Symbol, s.Symbol, StringComparison.OrdinalIgnoreCase))
+                         .GroupBy(o => o.Label).Select(g => g.First()).OrderBy(o => o.Page.Id, StringComparer.OrdinalIgnoreCase).ThenBy(o => o.Column).ToList();
         }
     }
 
@@ -278,7 +278,7 @@ namespace AutomationCad.Core
                     PinNet n = NetAt(p, kv.Key, s, pins[i]);
                     sides[i] = string.Join(", ", n.Labels.OrderBy(Natural)) + (n.Labels.Count > 0 && n.Targets.Count > 0 ? "  /  " : "") + string.Join(", ", n.Targets.Take(6));
                 }
-                t.Rows.Add(new[] { strip(s.Tag), number(s.Tag), kv.Key.Id + "." + Xref.ColumnOf(p, s.X), sides[0], sides[1] });
+                t.Rows.Add(new[] { strip(s.Tag), number(s.Tag), Xref.Short(kv.Key.Id) + "." + Xref.ColumnOf(p, s.X), sides[0], sides[1] });
             }
             return t;
         }

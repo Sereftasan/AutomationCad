@@ -281,6 +281,8 @@ namespace AutomationCad.Core
             if (w != null) return L.T("Wire") + (w.Label != "" ? " " + w.Label : "");
             TextEntity t = e as TextEntity;
             if (t != null) return L.T("Text") + " \"" + (t.Text.Length > 30 ? t.Text.Substring(0, 30) + "..." : t.Text).Replace("\n", " ") + "\"";
+            ParamTableEntity pt = e as ParamTableEntity;
+            if (pt != null) return L.T("Parameter table") + " " + (pt.Title.Text != "" ? pt.Title.Text : pt.Device);
             return e.TypeName;
         }
 

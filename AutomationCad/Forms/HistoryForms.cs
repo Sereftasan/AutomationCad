@@ -46,6 +46,7 @@ namespace AutomationCad.Forms
             table.AddColumn("comment", L.T("Comment"), 50);
             table.AddColumn("pages", L.T("Pages"), 8);
             table.AddColumn("kind", L.T("Kind"), 14);
+            table.LayoutKey = "versions";
             g.CellDoubleClick += delegate(object s, DataGridViewCellEventArgs e) { if (e.RowIndex >= 0) CompareWithCurrent(); };
 
             ToolStrip bar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, BackColor = Theme.Window, Renderer = new ModernRenderer(), Padding = new Padding(6, 4, 6, 4) };
@@ -229,6 +230,7 @@ namespace AutomationCad.Forms
             list.AddColumn("kind", L.T("Change"), 10);
             list.AddColumn("what", L.T("Part"), 30);
             list.AddColumn("details", L.T("Details"), 60);
+            list.LayoutKey = "changes";
             g.SelectionChanged += delegate
             {
                 view.Selected = g.CurrentRow != null ? g.CurrentRow.Tag as EntityChange : null;

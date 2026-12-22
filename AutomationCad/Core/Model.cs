@@ -27,6 +27,7 @@ namespace AutomationCad.Core
         public string TagPrefix = "";
         public float TagX = 4, TagY = -3;
         public float TagSize = 3f;
+        public HAlign TagAlign = HAlign.Left;  // which end of the tag stands at tagPos
         public bool TagBold = true;
         public bool ShowPinNames = true;
         public bool Unique;                    // true: the tag (terminal / connector number) may exist only once per option combination
@@ -74,6 +75,7 @@ namespace AutomationCad.Core
             d.TagPrefix = o.Str("tagPrefix");
             d.ShowPinNames = o.Bool("showPinNames", true);
             d.TagSize = o.F("tagSize", 3f);
+            d.TagAlign = Geo.ParseEnum(o.Str("tagAlign"), HAlign.Left);
             d.TagBold = o.Bool("tagBold", true);
             // Terminals and connector pins: their number may exist only once (per option combination).
             d.Unique = o.Has("unique") ? o.Bool("unique") : d.Category.IndexOf("Connection", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -282,10 +284,7 @@ namespace AutomationCad.Core
         {
             foreach (Entity e in Entities)
             {
-                TextEntity t = e as TextEntity;
-                if (t != null) yield return t;
-                SymbolEntity s = e as SymbolEntity;
-                if (s != null) foreach (TextEntity f in s.Fields) { f.Id = s.Id; yield return f; }
+                foreach (TextEntity t in e.OwnTexts) { t.Id = e.Id; yield return t; }
             }
         }
 
@@ -423,6 +422,9 @@ namespace AutomationCad.Core
         [Category("Project")] public string Customer { get; set; }
         [Category("Project"), DisplayName("Project No")] public string ProjectNo { get; set; }
         [Category("Project"), DisplayName("Drawn By")] public string DrawnBy { get; set; }
+        [Category("Project"), DisplayName("Checked By")] public string CheckedBy { get; set; }
+        [Category("Project"), DisplayName("Machine Code"), Description("The machine in the title block, e.g. ZC 2020-FA 2020-FA 3020. Empty = the project name.")] public string Machine { get; set; }
+        [Category("Project"), DisplayName("Drawing No"), Description("Empty = the project number.")] public string DrawingNo { get; set; }
         [Category("Project")] public string Date { get; set; }
         [Category("Project")] public string Revision { get; set; }
         [Category("Project")] public string Description { get; set; }
@@ -458,7 +460,7 @@ namespace AutomationCad.Core
 
         public Project()
         {
-            Folder = ""; Name = ""; Customer = ""; ProjectNo = ""; DrawnBy = ""; Date = ""; Revision = ""; Description = "";
+            Folder = ""; Name = ""; Customer = ""; ProjectNo = ""; DrawnBy = ""; Date = ""; Revision = ""; Description = ""; CheckedBy = ""; Machine = ""; DrawingNo = "";
             SheetWidth = 420; SheetHeight = 297;
             Languages = new List<string> { "en", "tr" };
             Pages = new List<Page>();
@@ -497,7 +499,10 @@ namespace AutomationCad.Core
             o["name"] = Name;
             o["customer"] = Customer;
             o["projectNo"] = ProjectNo;
+            o.SetIf("machine", Machine);
+            o.SetIf("drawingNo", DrawingNo);
             o["drawnBy"] = DrawnBy;
+            o.SetIf("checkedBy", CheckedBy);
             o["date"] = Date;
             o["revision"] = Revision;
             o["description"] = Description;
@@ -540,6 +545,9 @@ namespace AutomationCad.Core
             p.Customer = o.Str("customer");
             p.ProjectNo = o.Str("projectNo");
             p.DrawnBy = o.Str("drawnBy");
+            p.CheckedBy = o.Str("checkedBy");
+            p.Machine = o.Str("machine");
+            p.DrawingNo = o.Str("drawingNo");
             p.Date = o.Str("date");
             p.Revision = o.Str("revision");
             p.Description = o.Str("description");
@@ -686,7 +694,7 @@ namespace AutomationCad.Core
             return string.IsNullOrEmpty(expr) || ShowAllOptions || OptionExpr.Eval(expr, ActiveOptions);
         }
 
-        public bool PageActive(Page page) { return string.IsNullOrEmpty(page.Opt) || OptionExpr.Eval(page.Opt, ActiveOptions); }
+        public bool PageActive(Page page) { return string.IsNullOrEmpty(page.Opt) || ShowAllOptions || OptionExpr.Eval(page.Opt, ActiveOptions); }
 
         /// <summary>A group in which one option is the default always has exactly one active option.</summary>
         public bool GroupRequired(string group)
@@ -870,7 +878,7 @@ namespace AutomationCad.Core
                         string d = rx.Replace(s.Description, swap);
                         if (d != s.Description) { s.Description = d; changed = true; }
                     }
-                    foreach (TextEntity t in s != null ? s.Fields : e is TextEntity ? new List<TextEntity> { (TextEntity)e } : new List<TextEntity>())
+                    foreach (TextEntity t in e.OwnTexts)
                     {
                         if (string.IsNullOrEmpty(t.Text)) continue;
                         string d = rx.Replace(t.Text, swap);
@@ -1302,6 +1310,9 @@ namespace AutomationCad.Core
             }
             catch { /* fall back to English */ }
         }
+
+        /// <summary>A text with values in it ({0} ...), translated.</summary>
+        public static string F(string english, params object[] args) { return string.Format(T(english), args); }
 
         public static string T(string english)
         {

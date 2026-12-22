@@ -19,6 +19,24 @@ namespace AutomationCad.Forms
     public static class Looks
     {
         /// <summary>
+        /// A table's rows: a light line under each, nothing between the columns - drawn here, on a row filled whole with its own
+        /// colour (the grid's own cell borders came out as dark lines around every cell on Windows).
+        /// </summary>
+        public static void RowLines(DataGridView g)
+        {
+            g.CellBorderStyle = DataGridViewCellBorderStyle.None;
+            g.RowPrePaint += delegate(object s, DataGridViewRowPrePaintEventArgs e)
+            {
+                bool on = (e.State & DataGridViewElementStates.Selected) != 0 && g.SelectionMode == DataGridViewSelectionMode.FullRowSelect;
+                using (SolidBrush b = new SolidBrush(on ? e.InheritedRowStyle.SelectionBackColor : e.InheritedRowStyle.BackColor)) e.Graphics.FillRectangle(b, e.RowBounds);
+            };
+            g.RowPostPaint += delegate(object s, DataGridViewRowPostPaintEventArgs e)
+            {
+                using (Pen p = new Pen(Theme.Divider)) e.Graphics.DrawLine(p, e.RowBounds.Left, e.RowBounds.Bottom - 1, e.RowBounds.Right, e.RowBounds.Bottom - 1);
+            };
+        }
+
+        /// <summary>
         /// A page's bar with the buttons' look (PillBarRenderer): its commands framed pills with room around their words, the
         /// items added later too.
         /// </summary>

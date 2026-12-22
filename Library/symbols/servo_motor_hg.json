@@ -316,5 +316,6 @@
    "field": "W"
   }
  ],
- "showPinNames": false
+ "showPinNames": false,
+ "tagAlign": "right"
 }

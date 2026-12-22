@@ -169,119 +169,136 @@
    "x": 0.0,
    "y": -5.49,
    "text": "+V0",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 20.0,
    "y": -5.49,
    "text": "Y20",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 40.0,
    "y": -5.49,
    "text": "Y21",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 60.0,
    "y": -5.49,
    "text": "Y22",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 80.0,
    "y": -5.49,
    "text": "Y23",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 100.0,
    "y": -5.49,
    "text": "Y24",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 120.0,
    "y": -5.49,
    "text": "Y25",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 140.0,
    "y": -5.49,
    "text": "Y26",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 160.0,
    "y": -5.49,
    "text": "Y27",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 180.0,
    "y": -5.49,
    "text": "Y30",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 200.0,
    "y": -5.49,
    "text": "Y31",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 220.0,
    "y": -5.49,
    "text": "Y32",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 240.0,
    "y": -5.49,
    "text": "Y33",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 260.0,
    "y": -5.49,
    "text": "Y34",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 280.0,
    "y": -5.49,
    "text": "Y35",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 300.0,
    "y": -5.49,
    "text": "Y36",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 320.0,
    "y": -5.49,
    "text": "Y37",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "circle",
@@ -613,7 +630,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y20"
+   "field": "Y20",
+   "align": "center"
   },
   {
    "type": "text",
@@ -622,7 +640,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y21"
+   "field": "Y21",
+   "align": "center"
   },
   {
    "type": "text",
@@ -631,7 +650,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y22"
+   "field": "Y22",
+   "align": "center"
   },
   {
    "type": "text",
@@ -640,7 +660,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y23"
+   "field": "Y23",
+   "align": "center"
   },
   {
    "type": "text",
@@ -649,7 +670,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y24"
+   "field": "Y24",
+   "align": "center"
   },
   {
    "type": "text",
@@ -658,7 +680,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y25"
+   "field": "Y25",
+   "align": "center"
   },
   {
    "type": "text",
@@ -667,7 +690,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y26"
+   "field": "Y26",
+   "align": "center"
   },
   {
    "type": "text",
@@ -676,7 +700,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y27"
+   "field": "Y27",
+   "align": "center"
   },
   {
    "type": "text",
@@ -685,7 +710,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y30"
+   "field": "Y30",
+   "align": "center"
   },
   {
    "type": "text",
@@ -694,7 +720,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y31"
+   "field": "Y31",
+   "align": "center"
   },
   {
    "type": "text",
@@ -703,7 +730,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y32"
+   "field": "Y32",
+   "align": "center"
   },
   {
    "type": "text",
@@ -712,7 +740,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y33"
+   "field": "Y33",
+   "align": "center"
   },
   {
    "type": "text",
@@ -721,7 +750,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y34"
+   "field": "Y34",
+   "align": "center"
   },
   {
    "type": "text",
@@ -730,7 +760,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y35"
+   "field": "Y35",
+   "align": "center"
   },
   {
    "type": "text",
@@ -739,7 +770,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y36"
+   "field": "Y36",
+   "align": "center"
   },
   {
    "type": "text",
@@ -748,7 +780,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y37"
+   "field": "Y37",
+   "align": "center"
   }
  ]
 }

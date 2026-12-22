@@ -82,6 +82,7 @@ namespace AutomationCad.Forms
             table.AddColumn("length", L.T("Length (mm)"), 10, true);
             table.AddColumn("number", L.T("Wire number"), 16);
             table.AddColumn("note", L.T("Note"), 22, true);
+            table.LayoutKey = "wireNumbers";
             g.SelectionChanged += delegate
             {
                 if (filling) return;

@@ -151,6 +151,7 @@ namespace AutomationCad.Forms
             uses.AddColumn("project", L.T("Project"), 30);
             uses.AddColumn("page", L.T("Page"), 12);
             uses.AddColumn("text", L.T("Text on the drawing (fallback)"), 50);
+            uses.LayoutKey = "keyUses";
             // a click opens the page and selects the text (in another project: double-click, it opens that project)
             uses.Grid.CellClick += delegate(object s, DataGridViewCellEventArgs e) { OpenUse(e.RowIndex, false); };
             uses.Grid.CellDoubleClick += delegate(object s, DataGridViewCellEventArgs e) { OpenUse(e.RowIndex, true); };
@@ -266,6 +267,7 @@ namespace AutomationCad.Forms
                 foreach (string l in langs) table.AddColumn("lang_" + l, l, 30);
                 table.AddColumn("used", L.T("Used here"), 8, true);
                 table.AddColumn("others", L.T("Other projects"), 16, true);
+                table.LayoutKey = "translations";
                 foreach (KeyValuePair<string, LocText> kv in App.Lib.Translations) AddRow(kv.Key, true, kv.Value);
                 if (project != null) foreach (KeyValuePair<string, LocText> kv in project.Translations) AddRow(kv.Key, false, kv.Value);
                 g.Sort(g.Columns["key"], System.ComponentModel.ListSortDirection.Ascending);

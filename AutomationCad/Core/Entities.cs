@@ -178,6 +178,10 @@ namespace AutomationCad.Core
         }
         public abstract RectangleF Bounds();
         public abstract bool Hit(PointF p, float tol);
+
+        /// <summary>The texts that belong to this part and can be translated, searched and replaced: a text itself, a symbol's fields, a table's title.</summary>
+        [Browsable(false)]
+        public virtual IEnumerable<TextEntity> OwnTexts { get { return Enumerable.Empty<TextEntity>(); } }
         protected abstract void Write(JsonObject o);
         protected abstract void Read(JsonObject o);
 
@@ -204,6 +208,7 @@ namespace AutomationCad.Core
                 case "circle": e = new CircleEntity(); break;
                 case "arc": e = new ArcEntity(); break;
                 case "text": e = new TextEntity(); break;
+                case "params": e = new ParamTableEntity(); break;
                 default: e = new RawEntity(); break;
             }
             e.Id = o.Str("id");
@@ -479,6 +484,8 @@ namespace AutomationCad.Core
         public TextEntity() { Text = ""; Key = ""; Size = DefaultSize; Field = ""; }
 
         public override string TypeName { get { return "text"; } }
+        [Browsable(false)]
+        public override IEnumerable<TextEntity> OwnTexts { get { yield return this; } }
 
         [Category("Text"), Description("Text to show. Use \\n in the file for a new line.")]
         public string Text { get; set; }
@@ -601,6 +608,13 @@ namespace AutomationCad.Core
         [Browsable(false)]
         public List<TextEntity> Fields { get; private set; }
 
+        [Browsable(false)]
+        public override IEnumerable<TextEntity> OwnTexts { get { return Fields; } }
+
+        /// <summary>Where the tag stands when it was moved by hand: from the symbol's origin, in page directions. Null: beside the drawing, where there is room.</summary>
+        [Browsable(false)]
+        public PointF? TagAt { get; set; }
+
         public TextEntity FieldText(string field) { return Fields.FirstOrDefault(f => f.Field == field); }
 
         public void SetField(string field, string text, string key)
@@ -682,6 +696,7 @@ namespace AutomationCad.Core
             PointF p = Geo.Rot90(new PointF(X, Y), cx, cy);
             X = p.X; Y = p.Y;
             Rot = (Rot + 90) % 360;
+            TagAt = null;
         }
 
         public override void MirrorAround(float cx)
@@ -689,6 +704,7 @@ namespace AutomationCad.Core
             X = 2 * cx - X;
             Mirror = !Mirror;
             Rot = (360 - Rot) % 360;
+            TagAt = null;
         }
 
         public override RectangleF Bounds()
@@ -713,6 +729,7 @@ namespace AutomationCad.Core
             o.SetIf("rot", Rot, 0);
             o.SetIf("mirror", Mirror);
             o.SetIf("tag", Tag);
+            if (TagAt != null) o["tagAt"] = new List<object> { (double)TagAt.Value.X, (double)TagAt.Value.Y };
             o.SetIf("component", Component);
             o.SetIf("description", Description);
             if (Fields.Count == 0) return;
@@ -738,6 +755,8 @@ namespace AutomationCad.Core
             Rot = ((int)Math.Round(o.Num("rot")) % 360 + 360) % 360;
             Mirror = o.Bool("mirror");
             Tag = o.Str("tag");
+            List<object> at = o.Arr("tagAt");
+            TagAt = at != null && at.Count >= 2 && at[0] is double && at[1] is double ? new PointF((float)(double)at[0], (float)(double)at[1]) : (PointF?)null;
             Component = o.Str("component");
             Description = o.Str("description");
             Fields.Clear();
@@ -749,6 +768,173 @@ namespace AutomationCad.Core
                 Fields.Add(x == null ? new TextEntity { Field = k, Text = fs[k] as string ?? "", Size = 0 }
                     : new TextEntity { Field = k, Text = x.Str("text"), Key = x.Str("key"), X = x.F("dx"), Y = x.F("dy"), Size = x.F("size", 0) });
             }
+        }
+    }
+
+    /// <summary>One parameter of a table: its name, its value and, when given, a word about it.</summary>
+    public class ParamItem
+    {
+        public string Name = "", Value = "", Note = "";
+    }
+
+    /// <summary>
+    /// A table of parameters (an inverter's, a drive's): a title and the parameters one under the other, in as many columns as
+    /// wanted. The columns are as wide as what is in them, so a table with three parameters and one with thirty look alike.
+    /// </summary>
+    public class ParamTableEntity : Entity
+    {
+        public ParamTableEntity() { Title = new TextEntity { Size = 3.5f }; Items = new List<ParamItem>(); Columns = 1; Size = 3f; Device = ""; }
+
+        public override string TypeName { get { return "params"; } }
+
+        /// <summary>The title (its Text and translation Key; its place is the table's).</summary>
+        [Browsable(false)] public TextEntity Title { get; private set; }
+        [Browsable(false)] public List<ParamItem> Items { get; private set; }
+        [Browsable(false)] public override IEnumerable<TextEntity> OwnTexts { get { Title.Id = Id; yield return Title; } }
+
+        [Category("Table"), Description("The device the parameters belong to, e.g. E7 (shown before the title).")]
+        public string Device { get; set; }
+
+        [Category("Table"), Description("How many columns of parameters stand beside each other.")]
+        public int Columns { get; set; }
+
+        [Category("Table"), Description("Text height in mm.")]
+        public float Size { get; set; }
+
+        [Category("Geometry")] public float X { get; set; }
+        [Category("Geometry")] public float Y { get; set; }
+
+        public int Cols { get { return Math.Max(1, Math.Min(Math.Max(1, Items.Count), Columns)); } }
+        public int Rows { get { return Math.Max(1, (Items.Count + Cols - 1) / Cols); } }
+        public float RowHeight { get { return (float)Math.Round(Size * 2f, 2); } }
+
+        private IEnumerable<ParamItem> InColumn(int c) { return Items.Skip(c * Rows).Take(Rows); }
+
+        private float WidthOf(IEnumerable<string> texts, float least)
+        {
+            float w = texts.Select(x => TextSize.Width(x, Size, false)).DefaultIfEmpty(0).Max();
+            return (float)Math.Ceiling(Math.Max(least, w + Size * 1.2f));
+        }
+
+        private string Caption
+        {
+            get { string t = Title.DisplayText.Replace("\r", "").Trim(); return Device == "" ? t : t == "" ? Device : Device + "  \u2013  " + t; }
+        }
+
+        private float TitleHeight { get { return Caption == "" ? 0 : Title.Size * (0.75f + 1.25f * Caption.Split('\n').Length); } }
+
+        /// <summary>The lines and texts the table is drawn with, in page coordinates.</summary>
+        public List<Entity> Parts()
+        {
+            List<Entity> r = new List<Entity>();
+            float x = X, y = Y + TitleHeight, h = RowHeight;
+            bool notes = Items.Any(i => i.Note != "");
+            for (int c = 0; c < Cols; c++)
+            {
+                List<ParamItem> col = InColumn(c).ToList();
+                float wn = WidthOf(col.Select(i => i.Name), Size * 3.2f), wv = WidthOf(col.Select(i => i.Value), Size * 3.2f);
+                float wt = notes ? WidthOf(col.Select(i => i.Note), Size * 3.2f) : 0;
+                float w = wn + wv + wt, bottom = y + Rows * h;
+                r.Add(new RectEntity { X = x, Y = y, W = w, H = Rows * h, Width = 0.35f });
+                r.Add(Line(x + wn, y, x + wn, bottom));
+                if (notes) r.Add(Line(x + wn + wv, y, x + wn + wv, bottom));
+                for (int i = 1; i < Rows; i++) r.Add(Line(x, y + i * h, x + w, y + i * h));
+                for (int i = 0; i < col.Count; i++)
+                {
+                    float m = y + (i + 0.5f) * h;
+                    r.Add(Cell(col[i].Name, x + Size * 0.6f, m, HAlign.Left));
+                    r.Add(Cell(col[i].Value, x + wn + wv - Size * 0.6f, m, HAlign.Right));
+                    if (notes) r.Add(Cell(col[i].Note, x + wn + wv + Size * 0.6f, m, HAlign.Left));
+                }
+                x += w;
+            }
+            if (Caption != "") r.Add(new TextEntity { X = X, Y = Y + TitleHeight - Title.Size * 0.45f, Text = Caption, Size = Title.Size, Bold = true });
+            return r;
+        }
+
+        private static LineEntity Line(float x1, float y1, float x2, float y2)
+        {
+            LineEntity l = new LineEntity { Width = 0.18f };
+            l.Points.Add(new PointF(x1, y1));
+            l.Points.Add(new PointF(x2, y2));
+            return l;
+        }
+
+        private TextEntity Cell(string text, float x, float y, HAlign align) { return new TextEntity { X = x, Y = y, Text = text, Size = Size, Align = align, VAlign = VAlign.Middle }; }
+
+        public override void Move(float dx, float dy) { X += dx; Y += dy; }
+
+        // a table stays upright: it turns and mirrors with its middle
+        public override void RotateAround(float cx, float cy)
+        {
+            RectangleF b = Bounds();
+            PointF m = Geo.Rot90(new PointF(b.X + b.Width / 2, b.Y + b.Height / 2), cx, cy);
+            X = (float)Math.Round(m.X - b.Width / 2, 2); Y = (float)Math.Round(m.Y - b.Height / 2, 2);
+        }
+        public override void MirrorAround(float cx) { X = (float)Math.Round(2 * cx - X - Bounds().Width, 2); }
+
+        public override RectangleF Bounds()
+        {
+            List<RectEntity> frames = Parts().OfType<RectEntity>().ToList();
+            float right = frames.Max(f => f.X + f.W), bottom = frames.Max(f => f.Y + f.H);
+            return RectangleF.FromLTRB(X, Y, Math.Max(right, X + TextSize.Width(Caption, Title.Size, true)), bottom);
+        }
+
+        public override bool Hit(PointF p, float tol) { return RectangleF.Inflate(Bounds(), tol, tol).Contains(p); }
+
+        protected override void Write(JsonObject o)
+        {
+            o["x"] = (double)X; o["y"] = (double)Y;
+            o.SetIf("device", Device);
+            o.SetIf("title", Title.Text);
+            o.SetIf("key", Title.Key);
+            o.SetIf("columns", Columns, 1);
+            o.SetIf("size", Size, 3);
+            o["items"] = Items.Select(i => (object)(i.Note == "" ? new List<object> { i.Name, i.Value } : new List<object> { i.Name, i.Value, i.Note })).ToList();
+        }
+
+        protected override void Read(JsonObject o)
+        {
+            X = o.F("x"); Y = o.F("y");
+            Device = o.Str("device");
+            Title.Text = o.Str("title");
+            Title.Key = o.Str("key");
+            Columns = Math.Max(1, (int)o.Num("columns", 1));
+            Size = Math.Max(1f, o.F("size", 3));
+            Items.Clear();
+            foreach (object row in o.Arr("items") ?? new List<object>())
+            {
+                List<object> cells = row as List<object>;
+                if (cells == null || cells.Count == 0) continue;
+                Func<int, string> at = i => i < cells.Count && cells[i] != null ? Convert.ToString(cells[i], System.Globalization.CultureInfo.InvariantCulture) : "";
+                Items.Add(new ParamItem { Name = at(0), Value = at(1), Note = at(2) });
+            }
+        }
+    }
+
+    /// <summary>How wide a text is (Arial), without a Graphics: the letters' own widths.</summary>
+    public static class TextSize
+    {
+        public static float Width(string text, float size, bool bold)
+        {
+            float best = 0;
+            foreach (string line in (text ?? "").Split('\n'))
+            {
+                float w = 0;
+                foreach (char c in line)
+                {
+                    if (char.IsDigit(c)) w += 0.556f;
+                    else if (c == ' ' || c == '.' || c == ',' || c == ':' || c == ';' || c == '\'' || c == '|' || c == '/' || c == 'I') w += 0.28f;
+                    else if ("ijltf\u0131()-[]r".IndexOf(c) >= 0) w += 0.3f;
+                    else if ("mwMW@%".IndexOf(c) >= 0) w += 0.86f;
+                    else if (c == '=' || c == '+' || c == '<' || c == '>') w += 0.584f;
+                    else if (char.IsUpper(c)) w += 0.7f;
+                    else if (c > 0x2000) w += 1f;
+                    else w += 0.55f;
+                }
+                best = Math.Max(best, w);
+            }
+            return best * size * (bold ? 1.06f : 1f);
         }
     }
 

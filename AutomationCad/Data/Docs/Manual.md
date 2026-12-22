@@ -25,6 +25,14 @@ The dark colours show the sheet as dark paper with light lines; printing, PDF an
 
 A PLC card, a drive or an inverter is **one component**: its frame, its terminals with their names, and the places for its texts (the function of each input, the drive's model, the axis). **Double-click** it (or right-click > **Texts of this component...**) to fill them in: one line per terminal, one column per language. A block copied from Excel goes in with `Ctrl+V`. Moving the card moves everything with it, and its connection points hold the wires.
 
+### 1.2 Tags beside the symbols
+
+The program puts each tag beside its symbol where no line or text is in the way. To put one somewhere else, drag the tag itself; right-click the symbol > **Put the tag back beside the symbol** undoes that.
+
+### 1.3 Parameter tables
+
+The **Parameters** button (or **Tools > Parameter table...**) makes a table for an inverter's or drive's parameters: name, value and, if you like, a note. Choose how many columns stand side by side. `Ctrl+V` pastes a list from Excel or lines like `P7 = 0.1`. Click on the page to place it; double-click it to change it. Select the device first and its tag comes before the title.
+
 ## 2. A complete project by hand
 
 1. **File > New Project...**: give the name, the folder and the languages.
@@ -64,6 +72,8 @@ A PLC card, a drive or an inverter is **one component**: its frame, its terminal
 - **Duplicate Page for an Option** (only when the project has options) makes a variant of a page with the same number and a letter (005B).
 - Several projects can be open at once; click a project line to make it the active one.
 
+The title block shows the machine code, the page title, who drew and checked it, project, revision and drawing number, the page and the date: **File > Project Properties...**. Its picture is `logo.png` in the project's folder, else the one in the library's folder.
+
 ## 5. Texts and translations
 
 A text on a drawing can have a **key**. Then the drawing shows the text of the current drawing language (the globe in the menu row), and you translate each text only once.
@@ -82,7 +92,7 @@ One project holds all variants of a machine. An option is something a machine ca
 1. Click the **Options** line under the project (or the Options tab) and add an option with the plus button.
 2. Select the option and press the pencil (**Edit**). Now everything you draw belongs to the option, and Delete only switches a common part off for this option. Press the pencil again when done.
 3. Or: select parts on the page, right-click, and assign them to an option.
-4. The tick in the list decides what is shown and printed. Options with the same group exclude each other.
+4. The tick in the list decides what is shown and printed (kept for each project; a project opened for the first time shows all options). Options with the same group exclude each other.
 5. **Verify Project** checks every allowed combination. **Options > Export Shown Combination as Project...** writes one variant as a plain project.
 
 ## 7. Tools
@@ -101,7 +111,8 @@ One project holds all variants of a machine. An option is something a machine ca
 
 ## 8. Cross-references and lists
 
-- **Cross-references**: symbols with the same tag are parts of one device (a contactor coil and its contacts). Under each of them the program shows in blue where the others are, as page.column (`→ 003.2  005.4`). Right-click a symbol and use **Go to the other parts** to jump there. **View > Show Cross-references** switches them off.
+- **Cross-references**: symbols with the same tag are parts of one device (a contactor coil and its contacts). Beside each of them a blue list shows where the others are, one per line as page.column (`10.3` = page 010, column 3), as on Kaban's sheets. Up to four are listed; `+12` means twelve more. **View > Show Cross-references** switches them off.
+- **The blue numbers are links**: click one to go to that page; the part is ringed for a moment. `+12` opens a list of all places. **Back** (the button at the lower left, the arrow in the toolbar, `Alt+Left` or the mouse's back button) returns to exactly the view you came from, `Alt+Right` goes forward again.
 - **Reference arrows**: when a potential continues on another page, end the wire on the symbol *Reference: continues on another page* and start it on the next page with *Reference: comes from another page* (Components, group References). Give both the same tag in Properties, for example `24V`. Each arrow then shows the page of its partner.
 - **Lists**: **Tools > Generate Lists...** writes list pages from the drawings: contents (page 000), parts list, device list, terminal list, wire list and cable list. They are normal pages: they are shown, printed and saved like drawings. After changing the drawings press **Tools > Update Lists** (`F9`). Do not edit list pages by hand; the next update replaces them.
 - **Import components**: **Library > Import Components (JSON / CSV)...** adds parts from a file. A table needs a header line with `partNo` and any of `manufacturer`, `group`, `tr`, `en`, `specs`, `stockNo`. Existing parts are kept; only their empty fields are filled.
@@ -164,6 +175,7 @@ The program does not talk to an AI by itself. It writes a **prompt** (a text wit
 | `Ctrl+F` | find and replace |
 | `Ctrl+D` | devices |
 | `Ctrl+M` | insert a circuit macro |
+| `Alt+Left`, `Alt+Right` | back to the place you came from, forward again |
 | `Ctrl+Shift+P` | select the whole potential of the selected wire |
 | `R`, `Shift+R`, `M`, `Shift+M` | rotate, mirror, flip |
 | `T` | trim |

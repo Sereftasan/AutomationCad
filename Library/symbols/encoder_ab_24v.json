@@ -91,7 +91,8 @@
    "x": 0,
    "y": -5.49,
    "text": "A",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "circle",
@@ -149,7 +150,9 @@
    "x": 8,
    "y": -5.49,
    "text": "B",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   }
- ]
+ ],
+ "tagAlign": "right"
 }

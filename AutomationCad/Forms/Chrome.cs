@@ -798,7 +798,7 @@ namespace AutomationCad.Forms
         public static string PlaceOf(Project p, Page page, float x, float y)
         {
             int col = Xref.ColumnOf(p, x);
-            float rh = Math.Max(1f, (p.SheetHeight - 2 * Renderer.Margin) / 6f);
+            float rh = Math.Max(1f, (Renderer.DrawingArea(p).Bottom - Renderer.Margin) / 6f);
             int row = Math.Max(0, Math.Min(5, (int)Math.Floor((y - Renderer.Margin) / rh)));
             return string.Format(L.T("Page {0}, column {1}, row {2}"), page.Id, col, (char)('A' + row));
         }

@@ -290,6 +290,7 @@ namespace AutomationCad.Core
         public bool ShowPinNames = true, Unique;
         public bool HasTagPos;
         public float TagX, TagY;
+        public HAlign TagAlign;
         public LocText ExistingName;                  // other languages of a symbol that is saved again
         public List<Entity> Graphics = new List<Entity>();
         public List<PinDef> Pins = new List<PinDef>();
@@ -444,7 +445,7 @@ namespace AutomationCad.Core
                     SymbolDef def = explode.Def;
                     d.Id = def.Id; d.Name = def.Name.Get(App.Lang); d.ExistingName = def.Name.Clone();
                     d.Category = def.Category; d.TagPrefix = def.TagPrefix; d.ShowPinNames = def.ShowPinNames; d.Unique = def.Unique;
-                    d.HasTagPos = true; d.TagX = def.TagX; d.TagY = def.TagY;
+                    d.HasTagPos = true; d.TagX = def.TagX; d.TagY = def.TagY; d.TagAlign = def.TagAlign;
                     foreach (PinDef p in def.Pins) d.Pins.Add(new PinDef { Name = p.Name, X = p.X, Y = p.Y, HasLabelPos = p.HasLabelPos, LabelX = p.LabelX, LabelY = p.LabelY });
                 }
             }
@@ -491,6 +492,7 @@ namespace AutomationCad.Core
                 d.TagY = (float)Math.Round((b.Top + b.Bottom) / 2 - 1, 1);
             }
             o["tagPos"] = new List<object> { (double)d.TagX, (double)d.TagY };
+            if (d.HasTagPos && d.TagAlign != HAlign.Left) o["tagAlign"] = d.TagAlign.ToString().ToLowerInvariant();
             o.SetIf("unique", d.Unique);
             if (!d.ShowPinNames) o["showPinNames"] = false;
             List<object> pins = new List<object>();

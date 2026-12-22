@@ -21,7 +21,7 @@ namespace AutomationCad.Drawing
         private readonly Project prj;
         private readonly Page page;
         private readonly float H;
-        private Dictionary<string, List<Xref.Place>> xref;
+        private Dictionary<SymbolEntity, SymbolLabel> labels;
 
         private DxfWriter(Project p, Page pg)
         {
@@ -256,7 +256,7 @@ namespace AutomationCad.Drawing
 
             G(0, "SECTION"); G(2, "ENTITIES");
             WriteSheet();
-            xref = Renderer.ShowXrefs ? Xref.Build(prj) : null;
+            labels = Renderer.LabelsOf(prj, page);
             foreach (Entity e in page.Entities)
             {
                 if (!prj.Visible(e.Opt)) continue;
@@ -334,6 +334,8 @@ namespace AutomationCad.Drawing
             if (s != null) { WriteSymbol(s, color); return; }
             TextEntity t = e as TextEntity;
             if (t != null) { Text("TEXT", color, t.DisplayText, t.X, t.Y, t.Size, t.Align, t.VAlign, t.Rot, t.Bold); return; }
+            ParamTableEntity table = e as ParamTableEntity;
+            if (table != null) { WriteParts("TEXT", table.Parts(), color); return; }
             WireEntity w = e as WireEntity;
             if (w != null)
             {
@@ -368,19 +370,13 @@ namespace AutomationCad.Drawing
             else Text("WIRES", color, wire.Label, mx, my - 0.5f, 2.5f, HAlign.Center, VAlign.Bottom, 0);
         }
 
-        private static HAlign Flip(HAlign a, bool flip)
-        {
-            if (!flip) return a;
-            return a == HAlign.Left ? HAlign.Right : a == HAlign.Right ? HAlign.Left : a;
-        }
-
         private void WriteSymbol(SymbolEntity s, int color)
         {
             SymbolDef def = s.Def;
             if (def == null) return;
-            bool flip = s.Mirror ^ (s.Rot == 180);
-            bool sideways = s.Rot == 90 || s.Rot == 270;
-            bool attrs = !string.IsNullOrEmpty(s.Tag) || !string.IsNullOrEmpty(s.Description);
+            SymbolLabel label;
+            if (!labels.TryGetValue(s, out label)) label = null;
+            bool attrs = label != null && label.Texts.Count > 0;
             G(0, "INSERT"); Common("SYMBOLS", color);
             if (attrs) G(66, 1);
             G(2, BlockName(def.Id));
@@ -389,84 +385,40 @@ namespace AutomationCad.Drawing
             if (s.Rot != 0) G(50, (360 - s.Rot) % 360);
             if (attrs)
             {
-                PointF p = s.ToPage(def.TagX, def.TagY);
-                HAlign a = sideways ? HAlign.Left : Flip(HAlign.Left, flip);
-                Text("TAGS", color, string.IsNullOrEmpty(s.Tag) ? " " : s.Tag, p.X, p.Y, def.TagSize, a, VAlign.Bottom, 0, def.TagBold, "TAG1");
-                if (!string.IsNullOrEmpty(s.Description)) Text("TAGS", color, s.Description, p.X, p.Y + 0.5f, 2.2f, a, VAlign.Top, 0, false, "DESC1");
+                // the tag where it is drawn; a terminal's strip and number are two texts
+                int n = 0;
+                foreach (LabelText t in label.Texts)
+                {
+                    bool desc = t.Text == s.Description && t.Size == Labels.DescSize;
+                    Text("TAGS", color, t.Text, t.At.X, t.At.Y, t.Size, t.Align, t.VAlign, t.Rot, t.Bold, desc ? "DESC1" : ++n == 1 ? "TAG1" : "TAG" + n);
+                }
                 G(0, "SEQEND"); G(8, "SYMBOLS");
             }
             foreach (TextEntity t in s.PageTexts())
                 if (t.DisplayText != "") Text("SYMBOLS", color, t.DisplayText, t.X, t.Y, t.Size, t.Align, t.VAlign, t.Rot, t.Bold);
-            if (def.ShowPinNames)
-                foreach (PinDef pin in def.Pins)
-                {
-                    if (string.IsNullOrEmpty(pin.Name)) continue;
-                    float lx = pin.HasLabelPos ? pin.LabelX : pin.X - 1;
-                    float ly = pin.HasLabelPos ? pin.LabelY : (pin.Y <= 0 ? pin.Y + 3.5f : pin.Y - 1);
-                    PointF p = s.ToPage(lx, ly);
-                    HAlign a = sideways ? HAlign.Center : Flip(pin.HasLabelPos ? HAlign.Left : HAlign.Right, flip);
-                    Text("SYMBOLS", color, pin.Name, p.X, p.Y, 2f, a, VAlign.Bottom, 0);
-                }
-            if (xref != null && !string.IsNullOrEmpty(s.Tag))
-            {
-                string refs = Xref.Text(xref, s, page);
-                if (refs != "")
-                {
-                    PointF p = s.ToPage(def.TagX, def.TagY);
-                    HAlign a = sideways ? HAlign.Left : Flip(HAlign.Left, flip);
-                    float dy = 0.5f + (string.IsNullOrEmpty(s.Description) ? 0f : 2.9f * s.Description.Split('\n').Length);
-                    Text("XREF", color == 256 ? 5 : color, refs, p.X, p.Y + dy, 2f, a, VAlign.Top, 0);
-                }
-            }
+            foreach (LabelText t in Labels.PinNames(s)) Text("SYMBOLS", color, t.Text, t.At.X, t.At.Y, t.Size, t.Align, t.VAlign, t.Rot);
+            if (label != null)
+                foreach (LabelText t in label.References) Text("XREF", color == 256 ? 5 : color, t.Text, t.At.X, t.At.Y, t.Size, t.Align, t.VAlign, t.Rot);
         }
-
-        private string Lbl(string en, string tr) { return App.Lang == "tr" ? tr : en; }
 
         /// <summary>Frame, column numbers, row letters and title block, as Renderer.DrawSheet draws them.</summary>
         private void WriteSheet()
         {
-            float w = prj.SheetWidth, h = prj.SheetHeight, m = Renderer.Margin;
-            Poly("FRAME", 256, null, Rect(0, 0, w, h), true);
-            Poly("FRAME", 256, null, Rect(m, m, w - 2 * m, h - 2 * m), true);
-            const int cols = 10, rows = 6;
-            float cw = (w - 2 * m) / cols, rh = (h - 2 * m) / rows;
-            for (int i = 0; i < cols; i++)
-            {
-                if (i > 0) Line("FRAME", 256, null, m + i * cw, m - 3, m + i * cw, m);
-                Text("FRAME", 256, (i + 1).ToString(CultureInfo.InvariantCulture), m + (i + 0.5f) * cw, m - 1, 3, HAlign.Center, VAlign.Bottom, 0);
-            }
-            for (int i = 0; i < rows; i++)
-            {
-                if (i > 0) Line("FRAME", 256, null, m - 3, m + i * rh, m, m + i * rh);
-                Text("FRAME", 256, ((char)('A' + i)).ToString(), m / 2, m + (i + 0.5f) * rh, 3, HAlign.Center, VAlign.Middle, 0);
-            }
-            float x0 = w - m - Renderer.TitleBlockW, y0 = h - m - Renderer.TitleBlockH, rowH = Renderer.TitleBlockH / 3;
-            float xa = x0 + 60, xb = x0 + 160, x1 = w - m;
-            Poly("FRAME", 256, null, Rect(x0, y0, Renderer.TitleBlockW, Renderer.TitleBlockH), true);
-            Line("FRAME", 256, null, xa, y0, xa, y0 + Renderer.TitleBlockH);
-            Line("FRAME", 256, null, xb, y0, xb, y0 + Renderer.TitleBlockH);
-            Line("FRAME", 256, null, x0, y0 + rowH, xa, y0 + rowH);
-            Line("FRAME", 256, null, x0, y0 + 2 * rowH, x1, y0 + 2 * rowH);
-            Line("FRAME", 256, null, xb, y0 + rowH, x1, y0 + rowH);
-            Line("FRAME", 256, null, x0 + 30, y0 + 2 * rowH, x0 + 30, y0 + Renderer.TitleBlockH);
-            List<Page> active = prj.Pages.Where(p => p == page || prj.PageActive(p)).ToList();
-            int index = active.IndexOf(page) + 1;
-            Cell(x0, y0, Lbl("Customer", "Müşteri"), prj.Customer, false);
-            Cell(x0, y0 + rowH, Lbl("Project No", "Proje No"), prj.ProjectNo, false);
-            Cell(x0, y0 + 2 * rowH, Lbl("Drawn by", "Çizen"), prj.DrawnBy, false);
-            Cell(x0 + 30, y0 + 2 * rowH, Lbl("Date", "Tarih"), prj.Date, false);
-            Cell(xa, y0, Lbl("Project", "Proje"), "", false);
-            Text("FRAME", 256, prj.Name, xa + 3, y0 + rowH + 1, 5, HAlign.Left, VAlign.Middle, 0, true);
-            Cell(xa, y0 + 2 * rowH, Lbl("Page title", "Sayfa adı"), page.Title.Get(App.Lang), true);
-            Cell(xb, y0, "Rev.", prj.Revision, false);
-            Cell(xb, y0 + rowH, Lbl("Page no", "Sayfa no"), page.Id, true);
-            Cell(xb, y0 + 2 * rowH, Lbl("Page", "Sayfa"), index + " / " + active.Count, false);
+            Poly("FRAME", 256, null, Rect(0, 0, prj.SheetWidth, prj.SheetHeight), true);
+            WriteParts("FRAME", Renderer.SheetParts(prj, page), 256);
         }
 
-        private void Cell(float x, float y, string label, string value, bool bold)
+        private void WriteParts(string layer, IEnumerable<Entity> parts, int color)
         {
-            Text("FRAME", 8, label, x + 1, y + 0.6f, 1.8f, HAlign.Left, VAlign.Top, 0);
-            Text("FRAME", 256, value, x + 2, y + 7.4f, 3.2f, HAlign.Left, VAlign.Bottom, 0, bold);
+            foreach (Entity e in parts)
+            {
+                TextEntity t = e as TextEntity;
+                RectEntity r = e as RectEntity;
+                PolyEntity p = e as PolyEntity;
+                if (t != null) { if (t.DisplayText != "") Text(layer, color, t.DisplayText, t.X, t.Y, t.Size, t.Align, t.VAlign, t.Rot, t.Bold); }
+                else if (r != null) Poly(layer, color, null, Rect(r.X, r.Y, r.W, r.H), true);
+                else if (p != null) Poly(layer, color, null, p.Points, p.IsClosed);
+            }
         }
 
         private static List<PointF> Rect(float x, float y, float w, float h)

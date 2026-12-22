@@ -234,5 +234,6 @@
    "rot": 90,
    "field": "model"
   }
- ]
+ ],
+ "tagAlign": "right"
 }

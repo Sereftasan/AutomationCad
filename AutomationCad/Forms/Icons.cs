@@ -130,6 +130,16 @@ namespace AutomationCad.Forms
         public static Image Get(string name, int size)
         {
             if (string.IsNullOrEmpty(name)) return null;
+            if (name == "back" || name == "forward")
+            {
+                // the arrow up, turned
+                Image up = Tinted("up", size, ColorOf("up"));
+                if (up == null) return null;
+                Bitmap turned = new Bitmap(up);
+                turned.RotateFlip(name == "back" ? RotateFlipType.Rotate270FlipNone : RotateFlipType.Rotate90FlipNone);
+                Remember(turned, new Made { Name = name, Size = size });
+                return turned;
+            }
             if (keepOriginal.Contains(name)) return Original(name, size);
             Image img = Tinted(name, size, ColorOf(name));
             Remember(img, new Made { Name = name, Size = size });

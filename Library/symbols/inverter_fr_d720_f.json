@@ -246,14 +246,16 @@
    "x": 18.0,
    "y": 34.51,
    "text": "U",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 26.8,
    "y": 8.51,
    "text": "L",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -346,14 +348,16 @@
    "x": 34.0,
    "y": 34.51,
    "text": "V",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 42.0,
    "y": 8.51,
    "text": "N",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -403,7 +407,8 @@
    "x": 50.0,
    "y": 34.51,
    "text": "W",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -496,7 +501,8 @@
    "x": 70.0,
    "y": 34.51,
    "text": "A",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -589,14 +595,16 @@
    "x": 82.0,
    "y": 8.51,
    "text": "STF",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 86.0,
    "y": 34.51,
    "text": "B",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -689,7 +697,8 @@
    "x": 102.0,
    "y": 34.51,
    "text": "C",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -765,14 +774,16 @@
    "x": 98.0,
    "y": 8.51,
    "text": "RH",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 118.0,
    "y": 34.51,
    "text": "RUN",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",
@@ -822,21 +833,24 @@
    "x": 134.0,
    "y": 34.51,
    "text": "SE",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 66.0,
    "y": 8.51,
    "text": "SD",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 134.5,
    "y": -3.69,
    "text": "MODBUS",
-   "size": 4.5
+   "size": 4.5,
+   "align": "center"
   },
   {
    "type": "line",
@@ -1088,7 +1102,8 @@
    "x": 113.0,
    "y": 8.51,
    "text": "PC",
-   "size": 2.57
+   "size": 2.57,
+   "align": "center"
   },
   {
    "type": "line",

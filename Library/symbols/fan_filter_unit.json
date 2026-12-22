@@ -47,7 +47,8 @@
    "x": 2.4,
    "y": -13.3,
    "text": "L",
-   "size": 3
+   "size": 3,
+   "align": "center"
   },
   {
    "type": "text",

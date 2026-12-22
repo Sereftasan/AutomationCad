@@ -64,7 +64,7 @@ namespace AutomationCad.Core
                 {
                     SymbolEntity s = e as SymbolEntity;
                     WireEntity w = e as WireEntity;
-                    foreach (TextEntity t in !o.Texts ? new List<TextEntity>() : s != null ? s.Fields : e is TextEntity ? new List<TextEntity> { (TextEntity)e } : new List<TextEntity>())
+                    foreach (TextEntity t in !o.Texts ? new List<TextEntity>() : e.OwnTexts)
                     {
                         string shown = t.DisplayText;
                         if (t.Key != "" && shown != t.Text && rx.IsMatch(shown))

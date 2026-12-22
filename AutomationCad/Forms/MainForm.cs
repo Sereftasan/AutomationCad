@@ -143,6 +143,10 @@ namespace AutomationCad.Forms
             };
             canvas.ContextMenuRequested += ShowCanvasMenu;
             canvas.EditFields = EditFields;
+            canvas.EditTable = EditTable;
+            canvas.FollowLink = place => GoToUsage(project.Folder, place.Page.Id, place.Symbol.Id);
+            canvas.ShowAllLinks = ShowAllLinks;
+            canvas.Travel = Travel;
             canvas.KeyTextDoubleClicked += delegate(TextEntity t) { EditTranslations(t.Key); };
             canvas.AutoBreakWires = App.Settings.Bool("autoBreakWires", true);
             optionsPanel.GoToPage = delegate(Page pg) { if (pg != canvas.Page) RefreshPages(pg); };
@@ -395,6 +399,7 @@ namespace AutomationCad.Forms
                 new ToolStripSeparator(),
                 Item("PLC Inputs / Outputs from a List...", delegate { PlcIoPages(); }, "plc"),
                 Item("Insert Macro...", delegate { InsertMacro(); }, "macro", Keys.Control | Keys.M),
+                Item("Parameter table...", delegate { NewTable(); }, "table"),
                 new ToolStripSeparator(),
                 Item("Generate Lists (parts, terminals, wires, contents)...", delegate { GenerateLists(); }, "lists"),
                 Item("Update Lists", delegate { UpdateLists(); }, "reload", Keys.F9),
@@ -468,6 +473,11 @@ namespace AutomationCad.Forms
             drawBar.Items.Clear();
             toolButtons.Clear();
             toolTarget = drawBar;
+            backButton = Tool("back", "Back", "Back", delegate { Travel(-1); }, "Alt+Left", "Back to the place you came from (also the mouse's back button).");
+            forwardButton = Tool("forward", "Forward", "Forward", delegate { Travel(1); }, "Alt+Right", "Forward again.");
+            backButton.Enabled = back.Count > 0;
+            forwardButton.Enabled = forward.Count > 0;
+            Group();
             AddToolButton(CadTool.Select, "select", "Select", "Select", "Esc", "Click a part to select it, drag to move it. Drag over empty paper to select with a box.");
             AddToolButton(CadTool.Wire, "wire", "Wire", "Wire", null, "Click the points of the wire. Right-click or Enter finishes, Esc cancels.");
             AddToolButton(CadTool.Line, "line", "Line", "Line", null, "Click the points of the line. Right-click or Enter finishes, Esc cancels.");
@@ -475,6 +485,7 @@ namespace AutomationCad.Forms
             AddToolButton(CadTool.Circle, "circle", "Circle", "Circle", null, "Click the centre, then a point on the circle.");
             AddToolButton(CadTool.Text, "text", "Text", "Text", null, "Click where the text goes, then type it.");
             Tool("symbols", "Symbol", "Symbol", delegate { dock.Activate("symbols"); symbolsPanel.FocusSearch(); }, null, "Open the toolbox: double-click a symbol or drag it onto the page.");
+            Tool("table", "Parameter table...", "Parameters", delegate { NewTable(); }, null, "A table of parameters (an inverter's, a drive's) in one or more columns. Select the device first to put its tag in the title.");
             AddToolButton(CadTool.Trim, "trim", "Trim (cut away parts of lines and wires)", "Trim", "T", "Click the part of a line or wire to cut away, up to the next crossing.");
             Group();
             Tool("rotate_cw", "Rotate Clockwise", "Rotate right", delegate { canvas.RotateSelection(true); canvas.Focus(); }, "R", "Turn the selected parts 90° to the right.");
@@ -1061,6 +1072,7 @@ namespace AutomationCad.Forms
                 case CadTool.Circle: hint = L.T("Click the center, then a point on the circle. Esc: cancel."); break;
                 case CadTool.Text: hint = canvas.PlacingKey ? L.T("Click to place the text (it shows the translation of the drawing language). Esc or right-click: stop.") : L.T("Click where the text should be placed."); break;
                 case CadTool.Symbol: hint = L.T("Click to place the symbol (a wire under it is cut at its pins). R: rotate, M: mirror, Esc or right-click: stop."); break;
+                case CadTool.Table: hint = L.T("Click where the table goes. Esc or right-click: cancel."); break;
                 case CadTool.Trim: hint = L.T("Click the part of a line or wire to cut away (up to the next crossing on both sides). Esc or right-click: stop."); break;
                 default: hint = L.T("Click: select. Drag: move (connected wires follow). Right/middle drag: pan. Wheel: zoom, Shift/Ctrl+wheel: scroll. Double-click a symbol in the list to place it."); break;
             }
@@ -1110,8 +1122,33 @@ namespace AutomationCad.Forms
         }
 
         /// <summary>Something about the options changed (active set, edit mode, definitions).</summary>
+        // ----- the options shown are kept per project; a project opened for the first time shows all of them
+        private void RestoreOptionView(Project p)
+        {
+            if (p.Options.Count == 0) return;
+            JsonObject views = App.Settings.Obj("optionView");
+            string v = views != null && views.Has(p.Folder.ToLowerInvariant()) ? views.Str(p.Folder.ToLowerInvariant()) : p.Options.Any(o => o.Default) ? null : "*";
+            if (v == null) return;
+            p.ShowAllOptions = v == "*";
+            if (v == "*") return;
+            p.ActiveOptions.Clear();
+            foreach (string id in v.Split('+')) if (p.FindOption(id) != null) p.ActiveOptions.Add(id);
+        }
+
+        private void KeepOptionView(Project p)
+        {
+            if (p == null || p.Options.Count == 0 || p.EditOption != "") return;
+            JsonObject views = App.Settings.Obj("optionView") ?? new JsonObject();
+            string v = p.ShowAllOptions ? "*" : string.Join("+", p.ActiveOptions.OrderBy(x => x)), key = p.Folder.ToLowerInvariant();
+            if (views.Has(key) && views.Str(key) == v) return;
+            views[key] = v;
+            App.Settings["optionView"] = views;
+            App.SaveSettings();
+        }
+
         private void OptionsChanged()
         {
+            KeepOptionView(project);
             pageList.Invalidate();
             pageTabs.Invalidate();
             canvas.Invalidate();
@@ -1376,6 +1413,7 @@ namespace AutomationCad.Forms
             try
             {
                 Project p = Project.Load(folder);
+                RestoreOptionView(p);
                 AddRecent(folder);
                 if (p.Warnings.Count > 0)
                     Ui.Error(this, L.T("The project was opened with warnings:") + "\n\n" + string.Join("\n", p.Warnings.Take(15)));
@@ -1655,6 +1693,7 @@ namespace AutomationCad.Forms
             }
 
             // ----- anywhere else (side panels, toolbars): the shortcuts work on the drawing
+            if (keyData == (Keys.Alt | Keys.Left) || keyData == (Keys.Alt | Keys.Right)) { Travel(keyData == (Keys.Alt | Keys.Left) ? -1 : 1); return true; }
             if (canvas.Page == null || view != "drawing") return base.ProcessCmdKey(ref msg, keyData);
             switch (keyData)
             {
@@ -1755,6 +1794,7 @@ namespace AutomationCad.Forms
             }
             if (p != null && (project == null || !project.Pages.Contains(p))) p = null;
             if (p != null) lastPage[project] = p;
+            if (p != canvas.Page) Remember();
             if (p != canvas.Page || p == null || p.Snapshot == null) canvas.SetPage(project, p);
             else canvas.Invalidate();
             pageTabs.Visit(project, p);
@@ -2065,8 +2105,106 @@ namespace AutomationCad.Forms
             if (p == null) return;
             Page pg = p.Pages.FirstOrDefault(x => x.Id == pageId);
             ShowView("drawing");
+            int before = back.Count;
+            if (pg == canvas.Page) Remember();
             Activate(p, pg);
             if (!string.IsNullOrEmpty(entityId)) canvas.SelectById(entityId);
+            if (back.Count > 0 && (back.Count > before || pg == canvas.Page)) canvas.BackText = "\u2190  " + string.Format(L.T("Back to page {0}"), Xref.Short(back[back.Count - 1].PageId));
+        }
+
+        // =================================================================
+        //  Back and forward: the places that were shown before
+        // =================================================================
+        private class Spot { public Project Project; public string PageId, EntityId; public float[] View; }
+        private readonly List<Spot> back = new List<Spot>(), forward = new List<Spot>();
+        private ToolStripButton backButton, forwardButton;
+        private bool travelling;
+
+        private Spot Here()
+        {
+            return canvas.Page == null || canvas.ShownProject == null ? null : new Spot { Project = canvas.ShownProject, PageId = canvas.Page.Id, View = canvas.View, EntityId = canvas.Selection.Count == 1 ? canvas.Selection[0].Id : "" };
+        }
+
+        /// <summary>Keeps the place shown now, to come back to it (called before another one is shown).</summary>
+        private void Remember()
+        {
+            if (travelling) return;
+            canvas.BackText = "";
+            Spot s = Here();
+            if (s == null) return;
+            back.Add(s);
+            if (back.Count > 60) back.RemoveAt(0);
+            forward.Clear();
+            TravelButtons();
+        }
+
+        private void TravelButtons()
+        {
+            if (backButton != null) backButton.Enabled = back.Count > 0;
+            if (forwardButton != null) forwardButton.Enabled = forward.Count > 0;
+        }
+
+        private void Travel(int way)
+        {
+            List<Spot> from = way < 0 ? back : forward, to = way < 0 ? forward : back;
+            while (from.Count > 0)
+            {
+                Spot s = from[from.Count - 1];
+                from.RemoveAt(from.Count - 1);
+                Page pg = projects.Contains(s.Project) ? s.Project.Pages.FirstOrDefault(x => x.Id == s.PageId) : null;
+                if (pg == null) continue;                       // closed or deleted since
+                Spot here = Here();
+                if (here != null) to.Add(here);
+                travelling = true;
+                try
+                {
+                    ShowView("drawing");
+                    Activate(s.Project, pg);
+                    if (s.EntityId != "") canvas.SelectById(s.EntityId);
+                    canvas.View = s.View;
+                }
+                finally { travelling = false; }
+                break;
+            }
+            canvas.BackText = "";
+            TravelButtons();
+            canvas.Focus();
+        }
+
+        /// <summary>All places of a device or terminal, when there are more than its label lists.</summary>
+        private void ShowAllLinks(SymbolLabel label, Point screen)
+        {
+            ContextMenuStrip m = new ContextMenuStrip { Renderer = new ModernRenderer(), MaximumSize = new Size(0, 700) };
+            foreach (var page in label.Places.GroupBy(x => x.Page))
+                foreach (Xref.Place o in page)
+                {
+                    Xref.Place place = o;
+                    string name = place.Symbol.Def != null ? place.Symbol.Def.Name.Get(L.Lang) : place.Symbol.Symbol, title = place.Page.Title.Get(App.Lang);
+                    m.Items.Add(new ToolStripMenuItem(place.Label + "     " + name + (title != "" ? "     " + title : ""), null, delegate { GoToUsage(project.Folder, place.Page.Id, place.Symbol.Id); }));
+                }
+            Theme.Roomy(m.Items);
+            m.Show(screen);
+        }
+
+        // ---------------------------------------------------------------- parameter tables
+        private void NewTable()
+        {
+            if (project == null || canvas.Page == null) return;
+            SymbolEntity s = canvas.Selection.OfType<SymbolEntity>().FirstOrDefault(x => x.Tag != "");
+            ParamTableEntity t = new ParamTableEntity { Device = s != null ? s.Tag : "", Columns = 2 };
+            using (ParamTableForm f = new ParamTableForm(project, t))
+                if (f.ShowDialog(this) != DialogResult.OK) return;
+            canvas.StartPlace(t);
+        }
+
+        private void EditTable(ParamTableEntity t)
+        {
+            if (project == null) return;
+            using (ParamTableForm f = new ParamTableForm(project, t))
+                if (f.ShowDialog(this) != DialogResult.OK) return;
+            canvas.CommitChange();
+            translationsPanel.ReloadIfClean();
+            UpdateProperties();
         }
 
         /// <summary>The texts of a component (a PLC card's functions, a drive's model) in a table.</summary>
@@ -2283,6 +2421,11 @@ namespace AutomationCad.Forms
             // a component's texts
             SymbolEntity one = sel.Count == 1 ? sel[0] as SymbolEntity : null;
             if (FieldsForm.Has(one)) m.Items.Add(Item("Texts of this component...", delegate { EditFields(one); }, "edit", Keys.None, L.T("Double-click")));
+
+            ParamTableEntity table = sel.Count == 1 ? sel[0] as ParamTableEntity : null;
+            if (table != null) m.Items.Add(Item("Parameters of this table...", delegate { EditTable(table); }, "table", Keys.None, L.T("Double-click")));
+            List<SymbolEntity> moved = sel.OfType<SymbolEntity>().Where(x => x.TagAt != null).ToList();
+            if (moved.Count > 0) m.Items.Add(Item("Put the tag back beside the symbol", delegate { foreach (SymbolEntity x in moved) x.TagAt = null; canvas.CommitChange(); }, "tag"));
 
             // texts: translation keys
             TextEntity text = sel.Count == 1 ? sel[0] as TextEntity : null;

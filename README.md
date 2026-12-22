@@ -94,7 +94,8 @@ To change a symbol: select it, **Explode Symbol**, edit the lines, select them a
 - **Several projects** can be open at the same time in the Projects panel; the active one is highlighted. Under each
   project there is its Options line (the options belong to that project) and then its pages.
 - **Cross-references**: symbols with the same tag show each other's place (page.column) automatically; right-click
-  jumps there. Reference arrows (`ref_out` / `ref_in`, same tag) continue a potential on another page.
+  jumps there; the numbers on the page are links, with Back / Forward. Tags find a free place beside their symbol
+  (`Drawing/Labels.cs`). Parameter tables are one part (`params`, `Core/Entities.cs`). Reference arrows (`ref_out` / `ref_in`, same tag) continue a potential on another page.
 - **Tools > Generate Lists** writes contents, parts, device, terminal and wire lists as normal pages
   (`"generated"` in the page file); **Update Lists (F9)** makes them again (`Core/Reports.cs`).
 - **Library > Import Components** adds parts from JSON or CSV. `Import/Caddy-components.json` holds the 230 parts

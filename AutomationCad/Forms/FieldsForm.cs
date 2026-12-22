@@ -120,6 +120,26 @@ namespace AutomationCad.Forms
             }
         }
 
+        /// <summary>How a text given in several languages is kept: in one language as it is, in more under a key of the project's translations.</summary>
+        public static void TextFor(Project project, List<string> langs, List<string> now, out string first, out string key)
+        {
+            first = now.FirstOrDefault(x => x != "") ?? "";
+            key = "";
+            if (now.Count(x => x != "") <= 1 && now[0] != "" || first == "") return;
+            // the key of the project that has exactly these texts, else a new one (the old key may stand elsewhere too, with its texts)
+            key = project.Translations.Where(kv => langs.Select((l, i) => kv.Value.GetExact(l) == now[i]).All(x => x)).Select(kv => kv.Key).FirstOrDefault();
+            if (key != null) return;
+            string stem = TranslationsPanel.CleanKey(first);
+            if (stem == "") stem = "TEXT";
+            if (stem.Length > 40) stem = stem.Substring(0, 40);
+            key = stem;
+            for (int n = 2; App.FindTranslationIn(project, App.Lib, key) != null; n++) key = stem + "_" + n;
+            LocText t = new LocText();
+            for (int i = 0; i < langs.Count; i++) if (now[i] != "") t.Set(langs[i], now[i]);
+            project.Translations[key] = t;
+            project.TranslationsModified = true;
+        }
+
         private void Apply()
         {
             grid.EndEdit();
@@ -132,23 +152,8 @@ namespace AutomationCad.Forms
                 List<string> now = langs.Select((l, i) => Convert.ToString(r.Cells[i + 1].Value).Replace("\r", "").Trim()).ToList();
                 bool same = langs.Select((l, i) => (old != null ? old.GetExact(l) : i == 0 ? was.Text : "") == now[i]).All(x => x);
                 if (same) continue;
-                string first = now.FirstOrDefault(x => x != "") ?? "";
-                if (now.Count(x => x != "") <= 1 && now[0] != "" || first == "") { symbol.SetField(field, first, ""); continue; }
-                // in more than one language: a key of the project - the one that has exactly these texts, else a new one (the old key
-                // may stand elsewhere too, with its texts)
-                string key = project.Translations.Where(kv => langs.Select((l, i) => kv.Value.GetExact(l) == now[i]).All(x => x)).Select(kv => kv.Key).FirstOrDefault();
-                if (key == null)
-                {
-                    string stem = TranslationsPanel.CleanKey(first);
-                    if (stem == "") stem = "TEXT";
-                    if (stem.Length > 40) stem = stem.Substring(0, 40);
-                    key = stem;
-                    for (int n = 2; App.FindTranslationIn(project, App.Lib, key) != null; n++) key = stem + "_" + n;
-                    LocText t = new LocText();
-                    for (int i = 0; i < langs.Count; i++) if (now[i] != "") t.Set(langs[i], now[i]);
-                    project.Translations[key] = t;
-                    project.TranslationsModified = true;
-                }
+                string first, key;
+                TextFor(project, langs, now, out first, out key);
                 symbol.SetField(field, first, key);
             }
             DialogResult = DialogResult.OK;

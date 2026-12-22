@@ -174,126 +174,144 @@
    "x": 0.0,
    "y": -5.49,
    "text": "+V0",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 20.0,
    "y": -5.49,
    "text": "Y0",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 40.0,
    "y": -5.49,
    "text": "Y1",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 60.0,
    "y": -5.49,
    "text": "Y2",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 80.0,
    "y": -5.49,
    "text": "Y3",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 100.0,
    "y": -5.49,
    "text": "Y4",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 120.0,
    "y": -5.49,
    "text": "Y5",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 140.0,
    "y": -5.49,
    "text": "Y6",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 160.0,
    "y": -5.49,
    "text": "Y7",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 180.0,
    "y": -5.49,
    "text": "Y10",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 200.0,
    "y": -5.49,
    "text": "Y11",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 220.0,
    "y": -5.49,
    "text": "Y12",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 240.0,
    "y": -5.49,
    "text": "Y13",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 260.0,
    "y": -5.49,
    "text": "Y14",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 280.0,
    "y": -5.49,
    "text": "Y15",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 300.0,
    "y": -5.49,
    "text": "Y16",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 320.0,
    "y": -5.49,
    "text": "Y17",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "text",
    "x": 335.0,
    "y": -5.49,
    "text": "+V1",
-   "size": 4
+   "size": 4,
+   "align": "center"
   },
   {
    "type": "circle",
@@ -644,7 +662,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y0"
+   "field": "Y0",
+   "align": "center"
   },
   {
    "type": "text",
@@ -653,7 +672,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y1"
+   "field": "Y1",
+   "align": "center"
   },
   {
    "type": "text",
@@ -662,7 +682,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y2"
+   "field": "Y2",
+   "align": "center"
   },
   {
    "type": "text",
@@ -671,7 +692,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y3"
+   "field": "Y3",
+   "align": "center"
   },
   {
    "type": "text",
@@ -680,7 +702,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y4"
+   "field": "Y4",
+   "align": "center"
   },
   {
    "type": "text",
@@ -689,7 +712,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y5"
+   "field": "Y5",
+   "align": "center"
   },
   {
    "type": "text",
@@ -698,7 +722,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y6"
+   "field": "Y6",
+   "align": "center"
   },
   {
    "type": "text",
@@ -707,7 +732,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y7"
+   "field": "Y7",
+   "align": "center"
   },
   {
    "type": "text",
@@ -716,7 +742,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y10"
+   "field": "Y10",
+   "align": "center"
   },
   {
    "type": "text",
@@ -725,7 +752,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y11"
+   "field": "Y11",
+   "align": "center"
   },
   {
    "type": "text",
@@ -734,7 +762,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y12"
+   "field": "Y12",
+   "align": "center"
   },
   {
    "type": "text",
@@ -743,7 +772,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y13"
+   "field": "Y13",
+   "align": "center"
   },
   {
    "type": "text",
@@ -752,7 +782,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y14"
+   "field": "Y14",
+   "align": "center"
   },
   {
    "type": "text",
@@ -761,7 +792,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y15"
+   "field": "Y15",
+   "align": "center"
   },
   {
    "type": "text",
@@ -770,7 +802,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y16"
+   "field": "Y16",
+   "align": "center"
   },
   {
    "type": "text",
@@ -779,7 +812,8 @@
    "text": "",
    "size": 4,
    "rot": 90,
-   "field": "Y17"
+   "field": "Y17",
+   "align": "center"
   }
  ]
 }
