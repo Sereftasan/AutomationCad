@@ -26,6 +26,8 @@ namespace AutomationCad.Core
         public string Category = "";
         public string TagPrefix = "";
         public float TagX = 4, TagY = -3;
+        public float TagSize = 3f;
+        public bool TagBold = true;
         public bool ShowPinNames = true;
         public bool Unique;                    // true: the tag (terminal / connector number) may exist only once per option combination
         public List<PinDef> Pins = new List<PinDef>();
@@ -45,7 +47,7 @@ namespace AutomationCad.Core
                     bool valid = false;
                     foreach (Entity g in Graphics)
                     {
-                        if (g is RawEntity) continue;
+                        if (g is RawEntity || g is TextEntity && ((TextEntity)g).Field != "") continue;     // what is filled in stands beside it
                         r = Geo.Union(r, g.Bounds(), valid);
                         valid = true;
                     }
@@ -71,6 +73,8 @@ namespace AutomationCad.Core
             d.Category = o.Str("category");
             d.TagPrefix = o.Str("tagPrefix");
             d.ShowPinNames = o.Bool("showPinNames", true);
+            d.TagSize = o.F("tagSize", 3f);
+            d.TagBold = o.Bool("tagBold", true);
             // Terminals and connector pins: their number may exist only once (per option combination).
             d.Unique = o.Has("unique") ? o.Bool("unique") : d.Category.IndexOf("Connection", StringComparison.OrdinalIgnoreCase) >= 0;
             List<object> tp = o.Arr("tagPos");
@@ -272,6 +276,19 @@ namespace AutomationCad.Core
         public string Generated = "";         // "" = drawn page; otherwise the kind of list the program generated (parts, terminals ...)
         public List<Entity> Entities = new List<Entity>();
         public bool Modified;
+
+        /// <summary>Every text of the page: the texts drawn on it and those filled in for its symbols (their Id is the symbol's).</summary>
+        public IEnumerable<TextEntity> AllTexts()
+        {
+            foreach (Entity e in Entities)
+            {
+                TextEntity t = e as TextEntity;
+                if (t != null) yield return t;
+                SymbolEntity s = e as SymbolEntity;
+                if (s != null) foreach (TextEntity f in s.Fields) { f.Id = s.Id; yield return f; }
+            }
+        }
+
         public string LoadError;              // set when the file could not be parsed (the file is then left untouched)
 
         public readonly Stack<string> Undo = new Stack<string>();
@@ -853,9 +870,9 @@ namespace AutomationCad.Core
                         string d = rx.Replace(s.Description, swap);
                         if (d != s.Description) { s.Description = d; changed = true; }
                     }
-                    TextEntity t = e as TextEntity;
-                    if (t != null && !string.IsNullOrEmpty(t.Text))
+                    foreach (TextEntity t in s != null ? s.Fields : e is TextEntity ? new List<TextEntity> { (TextEntity)e } : new List<TextEntity>())
                     {
+                        if (string.IsNullOrEmpty(t.Text)) continue;
                         string d = rx.Replace(t.Text, swap);
                         if (d != t.Text) { t.Text = d; changed = true; }
                     }

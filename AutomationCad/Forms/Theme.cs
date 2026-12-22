@@ -35,12 +35,17 @@ namespace AutomationCad.Forms
         public Color TipBack, TipText;
         public Color Shadow;
         public Color IconNeutral;   // icons without their own colour
+        public Color Field, Divider, Outline, Pressed;      // filled search fields, a line between parts, the edge of pill buttons
+        public Color OnAccent, OnAccentSoft;                // text on the accent, on the soft accent
+        public Color Good, Bad;
 
         /// <summary>The colours as (role, colour) pairs, in the order used to map one set onto the other.</summary>
         public Color[] Roles()
         {
-            return new[] { Window, Surface, Surface2, Border, Text, SubText, Accent, AccentPressed, AccentSoft, Hover, AroundSheet,
-                           WarningBack, ErrorBack, NewRow, ChangedRow, RowAlt };
+            // every colour here is a different one in each set: a control's role is found again by its colour (the text colours are not here: the dark window has the light text's colour)
+            return new[] { Window, Surface, Surface2, Border, Accent, AccentPressed, AccentSoft, Hover, AroundSheet,
+                           WarningBack, ErrorBack, NewRow, ChangedRow, RowAlt,
+                           Field, Outline, Divider };
         }
     }
 
@@ -54,23 +59,28 @@ namespace AutomationCad.Forms
 
         public static readonly Palette LightSet = new Palette
         {
-            Window = H("#efefec"), Surface = H("#ffffff"), Surface2 = H("#f6f6f3"), Border = H("#e3e3de"), Text = H("#1d1d1f"),
-            SubText = H("#5f6066"), Accent = H("#0b7a5b"), AccentPressed = H("#075c44"), AccentText = H("#0b7a5b"),
-            AccentSoft = H("#e3f1ec"), Hover = H("#f3f3f0"), AroundSheet = H("#ebebe7"), ChipOff = H("#efefec"),
-            WarningBack = H("#fff1dc"), WarningText = H("#b26a00"), ErrorBack = H("#fde7e9"), NewRow = H("#e9f6ec"),
-            ChangedRow = H("#fff4ce"), RowAlt = H("#fafaf8"), TipBack = H("#1f2430"), TipText = H("#ffffff"),
-            Shadow = Color.FromArgb(14, 40, 40, 30), IconNeutral = H("#1d1d1f")
+            // the Automation Suite's colours (its Forms\Theme.cs): white pages, a light blue for what is picked, a blue accent
+            Window = H("#fefefe"), Surface = H("#ffffff"), Surface2 = H("#f0f4f9"), Border = H("#e3e3e3"), Text = H("#1f1f1f"),
+            SubText = H("#474747"), Accent = H("#0b57d0"), AccentPressed = H("#0842a0"), AccentText = H("#0b57d0"),
+            AccentSoft = H("#d3e3fd"), Hover = H("#f1f3f4"), AroundSheet = H("#e9eef6"), ChipOff = H("#f0f1f3"),
+            WarningBack = H("#fef0d9"), WarningText = H("#b05e00"), ErrorBack = H("#fce8e6"), NewRow = H("#e6f4ea"),
+            ChangedRow = H("#fef7e0"), RowAlt = H("#fdfdfd"), TipBack = H("#fffffe"), TipText = H("#1f1f1f"),
+            Shadow = Color.FromArgb(34, 60, 64, 67), IconNeutral = H("#1f1f1f"),
+            Field = H("#e9eef6"), Divider = H("#e1e3e1"), Outline = H("#c4c7c5"), Pressed = H("#e3e6ea"),
+            OnAccent = H("#ffffff"), OnAccentSoft = H("#041e49"), Good = H("#146c2e"), Bad = H("#b3261e")
         };
 
         public static readonly Palette DarkSet = new Palette
         {
             Dark = true,
-            Window = H("#151614"), Surface = H("#1f201e"), Surface2 = H("#272926"), Border = H("#363833"), Text = H("#e8e8e4"),
-            SubText = H("#a9aaa4"), Accent = H("#0b7a5b"), AccentPressed = H("#075c44"), AccentText = H("#3ccf9a"),
-            AccentSoft = H("#1d3a30"), Hover = H("#2b2d29"), AroundSheet = H("#0e0f0d"), ChipOff = H("#2b2d29"),
-            WarningBack = H("#3d2e14"), WarningText = H("#f0b45a"), ErrorBack = H("#45201f"), NewRow = H("#1c3525"),
-            ChangedRow = H("#3c3416"), RowAlt = H("#232422"), TipBack = H("#f0f2f5"), TipText = H("#15171b"),
-            Shadow = Color.FromArgb(40, 0, 0, 0), IconNeutral = H("#e8e8e4")
+            Window = H("#1f1f1f"), Surface = H("#292a2d"), Surface2 = H("#333438"), Border = H("#3c3d40"), Text = H("#e3e3e3"),
+            SubText = H("#c4c7c5"), Accent = H("#a8c7fa"), AccentPressed = H("#7cacf8"), AccentText = H("#a8c7fa"),
+            AccentSoft = H("#004a77"), Hover = H("#35363a"), AroundSheet = H("#17181a"), ChipOff = H("#36373b"),
+            WarningBack = H("#3f2e14"), WarningText = H("#ffb95c"), ErrorBack = H("#4a2422"), NewRow = H("#1c3324"),
+            ChangedRow = H("#3b3418"), RowAlt = H("#2b2c2f"), TipBack = H("#2e2f33"), TipText = H("#e3e3e3"),
+            Shadow = Color.FromArgb(90, 0, 0, 0), IconNeutral = H("#e3e3e3"),
+            Field = H("#303134"), Divider = H("#444746"), Outline = H("#6f7376"), Pressed = H("#3f4044"),
+            OnAccent = H("#062e6f"), OnAccentSoft = H("#d3e3fd"), Good = H("#6dd58c"), Bad = H("#f2b8b5")
         };
 
         private static Palette cur = LightSet;
@@ -105,13 +115,23 @@ namespace AutomationCad.Forms
         public static Color TipText { get { return cur.TipText; } }
         public static Color Shadow { get { return cur.Shadow; } }
         public static Color IconNeutral { get { return cur.IconNeutral; } }
+        public static Color Field { get { return cur.Field; } }
+        public static Color Divider { get { return cur.Divider; } }
+        public static Color Outline { get { return cur.Outline; } }
+        public static Color Pressed { get { return cur.Pressed; } }
+        public static Color OnAccent { get { return cur.OnAccent; } }
+        public static Color OnAccentSoft { get { return cur.OnAccentSoft; } }
+        public static Color Good { get { return cur.Good; } }
+        public static Color Bad { get { return cur.Bad; } }
+        public static Color ErrorColor { get { return cur.Bad; } }
+        public static Color WarningColor { get { return cur.WarningText; } }
+        public static Color Info { get { return cur.AccentText; } }
+        public static Color Warn { get { return cur.WarningText; } }
         /// <summary>Older names: the title bar and the band behind the menu and the icon row are the surface colour now.</summary>
-        public static Color Caption { get { return cur.Surface; } }
-        public static Color Ribbon { get { return cur.Surface; } }
+        public static Color Caption { get { return cur.Window; } }
+        public static Color Ribbon { get { return cur.Window; } }
 
         // colours that are the same in both themes
-        public static readonly Color ErrorColor = H("#d13438");
-        public static readonly Color WarningColor = H("#c77700");
         public static readonly Color InfoColor = H("#2563eb");
         public static readonly Color Amber = H("#c98a00");
         public static readonly Color Blue = H("#2563eb");
@@ -126,6 +146,8 @@ namespace AutomationCad.Forms
         public static readonly Font Big = new Font("Segoe UI", 14f);
         public static readonly Font MenuFont = new Font("Segoe UI", 10f);
         public static readonly Font Title = new Font("Segoe UI Semibold", 10.5f);
+        public static readonly Font Heading = new Font("Segoe UI Semibold", 11f);      // a card's title
+        public static readonly Font PageTitle = new Font("Segoe UI", 17f);
         public static readonly Font Mono = new Font("Consolas", 9f);
         public static readonly Font MonoSmall = new Font("Consolas", 8.5f);
         public static readonly Font ButtonName = new Font("Segoe UI", 8.5f);
@@ -141,7 +163,7 @@ namespace AutomationCad.Forms
 
         private static void ApplyToDrawing()
         {
-            AutomationCad.Drawing.Renderer.SelectColor = cur.Dark ? H("#3ccf9a") : cur.Accent;
+            AutomationCad.Drawing.Renderer.SelectColor = cur.AccentText;
         }
 
         /// <summary>Switches between the light and the dark theme, for every open window, and remembers the choice.</summary>
@@ -186,6 +208,9 @@ namespace AutomationCad.Forms
             int argb = c.ToArgb();
             if (argb == from.Text.ToArgb()) return to.Text;
             if (argb == from.SubText.ToArgb()) return to.SubText;
+            if (argb == from.Bad.ToArgb()) return to.Bad;
+            if (argb == from.Good.ToArgb()) return to.Good;
+            if (argb == from.WarningText.ToArgb()) return to.WarningText;
             if (argb == from.AccentText.ToArgb() || argb == from.Accent.ToArgb()) return to.AccentText;
             if (to.Dark && (argb == SystemColors.ControlText.ToArgb() || argb == SystemColors.WindowText.ToArgb() || argb == Color.Black.ToArgb())) return to.Text;
             return c;
@@ -262,9 +287,18 @@ namespace AutomationCad.Forms
             c.Invalidate();
         }
 
+        /// <summary>The items of every bar in the bar's own colour (made again after a switch, some systems give them the bar's first one).</summary>
+        public static void FreshBars(Control root)
+        {
+            ToolStrip ts = root as ToolStrip;
+            if (ts != null) foreach (ToolStripItem i in ts.Items) if (i.BackColor != ts.BackColor && i.BackColor.A == 255) i.BackColor = ts.BackColor;
+            foreach (Control c in root.Controls) FreshBars(c);
+        }
+
         private static void RecolorItem(ToolStripItem item, Palette from, Palette to)
         {
             if (item.ForeColor != MapFore(item.ForeColor, from, to)) item.ForeColor = MapFore(item.ForeColor, from, to);
+            if (item.BackColor != MapBack(item.BackColor, from, to)) item.BackColor = MapBack(item.BackColor, from, to);     // not every system takes the bar's new colour
             ToolStripControlHost host = item as ToolStripControlHost;
             if (host != null && host.Control != null) Recolor(host.Control, from, to);
             ToolStripDropDownItem dd = item as ToolStripDropDownItem;
@@ -281,6 +315,150 @@ namespace AutomationCad.Forms
         }
 
         // ------------------------------------------------------------------ windows
+        /// <summary>Where a card's face goes in a control of this size: room around it for its shadow (CardRoom).</summary>
+        public static RectangleF CardRect(Size s)
+        {
+            return new RectangleF(CardRoom.Left, CardRoom.Top, s.Width - CardRoom.Horizontal - 0.5f, s.Height - CardRoom.Vertical - 0.5f);
+        }
+
+        public static readonly Padding CardRoom = new Padding(6, 3, 6, 9);
+
+        /// <summary>
+        /// A card as on Chrome's pages: the rounded face lifted by a soft shadow that spreads below it, with a hairline edge.
+        /// elevation 0: a light lift (a field with the cursor); 1: a card (needs CardRoom around it); 2: a card under the
+        /// mouse, lifted higher. In dark colours the face has a lighter edge and a deeper shadow.
+        /// </summary>
+        public static void DrawCard(Graphics g, RectangleF r, float radius, Color face, int elevation = 1)
+        {
+            // the corners and one row / column of the edges are drawn once and kept; a card is those pieces put together (its
+            // seven soft layers drawn over a card's whole face took most of the time of every scroll step)
+            int m = 9, c = (int)Math.Ceiling(radius) + m + 3;                    // the shadow's room, a corner piece's size
+            int x0 = (int)Math.Floor(r.X), y0 = (int)Math.Floor(r.Y), x1 = (int)Math.Ceiling(r.Right), y1 = (int)Math.Ceiling(r.Bottom);
+            int w = x1 - x0 + 2 * m, h = y1 - y0 + 2 * m;
+            if (w < 2 * c + 2 || h < 2 * c + 2 || g.Transform.Elements[0] != 1f) { DrawCardWhole(g, r, radius, face, elevation); return; }
+            float fx = r.X - x0, fy = r.Y - y0, rx = x1 - r.Right, ry = y1 - r.Bottom;
+            string key = Math.Round(fx, 2) + "|" + Math.Round(fy, 2) + "|" + Math.Round(rx, 2) + "|" + Math.Round(ry, 2) + "|" + radius + "|" + face.ToArgb() + "|" + elevation + "|" + IsDark;
+            Bitmap b;
+            const int run = 240;                                     // the edges' length in the kept picture: a longer edge takes it again
+            int s = 2 * c + run;
+            if (!cards.TryGetValue(key, out b))
+            {
+                if (cards.Count > 40) { foreach (Bitmap o in cards.Values) o.Dispose(); cards.Clear(); }
+                b = new Bitmap(s, s, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                b.SetResolution(96, 96);
+                using (Graphics bg = Graphics.FromImage(b)) DrawCardWhole(bg, new RectangleF(m + fx, m + fy, s - 2 * m - fx - rx, s - 2 * m - fy - ry), radius, face, elevation);
+                cards[key] = b;
+            }
+            int X = x0 - m, Y = y0 - m, iw = w - 2 * c, ih = h - 2 * c;
+            System.Drawing.Drawing2D.InterpolationMode oi = g.InterpolationMode;
+            PixelOffsetMode op = g.PixelOffsetMode;
+            SmoothingMode os = g.SmoothingMode;
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            g.SmoothingMode = SmoothingMode.None;
+            Piece(g, b, X, Y, c, c, 0, 0);
+            Piece(g, b, X + c + iw, Y, c, c, c + run, 0);
+            Piece(g, b, X, Y + c + ih, c, c, 0, c + run);
+            Piece(g, b, X + c + iw, Y + c + ih, c, c, c + run, c + run);
+            for (int at = 0; at < iw; at += run)
+            {
+                int n = Math.Min(run, iw - at);
+                Piece(g, b, X + c + at, Y, n, c, c, 0);
+                Piece(g, b, X + c + at, Y + c + ih, n, c, c, c + run);
+            }
+            for (int at = 0; at < ih; at += run)
+            {
+                int n = Math.Min(run, ih - at);
+                Piece(g, b, X, Y + c + at, c, n, 0, c);
+                Piece(g, b, X + c + iw, Y + c + at, c, n, c + run, c);
+            }
+            using (SolidBrush f = new SolidBrush(face)) g.FillRectangle(f, X + c, Y + c, iw, ih);
+            g.InterpolationMode = oi;
+            g.PixelOffsetMode = op;
+            g.SmoothingMode = os;
+        }
+
+        private static readonly Dictionary<string, Bitmap> cards = new Dictionary<string, Bitmap>();
+
+        private static void Piece(Graphics g, Bitmap b, int x, int y, int w, int h, int sx, int sy)
+        {
+            Rectangle to = new Rectangle(x, y, w, h);
+            g.DrawImage(b, to, sx, sy, w, h, GraphicsUnit.Pixel);
+        }
+
+        private static void DrawCardWhole(Graphics g, RectangleF r, float radius, Color face, int elevation)
+        {
+            SmoothingMode old = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            int baseA = IsDark ? 70 : 255;
+            Func<int, int> a = v => Math.Min(255, v * (IsDark ? 3 : 1) * baseA / 255);
+            if (elevation <= 0)
+            {
+                FillRound(g, Color.FromArgb(a(14), 60, 64, 67), new RectangleF(r.X - 1, r.Y, r.Width + 2, r.Height + 2.5f), radius + 1);
+                FillRound(g, Color.FromArgb(a(34), 60, 64, 67), new RectangleF(r.X - 0.5f, r.Y + 0.5f, r.Width + 1, r.Height + 1.2f), radius + 0.5f);
+            }
+            else
+            {
+                // the ambient shadow, spread wider and lower as the card rises
+                int spread = elevation == 1 ? 5 : 7, drop = elevation == 1 ? 3 : 5;
+                for (int i = spread; i >= 1; i--)
+                    FillRound(g, Color.FromArgb(a(elevation == 1 ? 5 : 6), 60, 64, 67),
+                        new RectangleF(r.X - i, r.Y - i / 2f + drop * 0.5f, r.Width + 2 * i, r.Height + i + drop * 0.6f), radius + i);
+                // the key shadow right under the card
+                FillRound(g, Color.FromArgb(a(elevation == 1 ? 38 : 46), 60, 64, 67), new RectangleF(r.X - 0.5f, r.Y + 1, r.Width + 1, r.Height + 1.5f), radius + 0.5f);
+            }
+            FillRound(g, face, r, radius);
+            using (GraphicsPath p = RoundRect(r, radius))
+            using (Pen pen = new Pen(IsDark ? Blend(face, Text, 0.14f) : Color.FromArgb(elevation <= 0 ? 0 : 40, 60, 64, 67))) g.DrawPath(pen, p);
+            g.SmoothingMode = old;
+        }
+
+        /// <summary>
+        /// A switch as on Chrome's pages: on, a blue track with a white knob at its right end; off, a grey edge with a smaller
+        /// grey knob at its left.
+        /// </summary>
+        public static void DrawSwitch(Graphics g, RectangleF track, bool on, bool hot, bool enabled)
+        {
+            SmoothingMode old = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float h = track.Height;
+            Color off = enabled ? (hot ? Text : SubText) : Blend(Surface, Text, 0.35f);
+            if (on)
+            {
+                FillRound(g, enabled ? (hot ? Blend(Accent, Text, IsDark ? 0f : 0.15f) : Accent) : Blend(Surface, Text, 0.2f), track, h / 2);
+                float k = h - 6;
+                using (SolidBrush b = new SolidBrush(enabled ? OnAccent : Surface)) g.FillEllipse(b, track.Right - k - 3, track.Y + 3, k, k);
+            }
+            else
+            {
+                FillRound(g, Surface2, track, h / 2);
+                using (GraphicsPath p = RoundRect(new RectangleF(track.X + 0.8f, track.Y + 0.8f, track.Width - 1.6f, track.Height - 1.6f), h / 2 - 0.8f))
+                using (Pen pen = new Pen(off, 1.6f)) g.DrawPath(pen, p);
+                float k = h - 10;
+                using (SolidBrush b = new SolidBrush(off)) g.FillEllipse(b, track.X + 5, track.Y + 5, k, k);
+            }
+            g.SmoothingMode = old;
+        }
+
+        /// <summary>An icon in one colour (its shape kept): the picked page's icon in the accent, say.</summary>
+        public static Image Tinted(Image img, Color c)
+        {
+            if (img == null) return null;
+            Bitmap b = new Bitmap(img.Width, img.Height);
+            using (Graphics g = Graphics.FromImage(b))
+            using (System.Drawing.Imaging.ImageAttributes a = new System.Drawing.Imaging.ImageAttributes())
+            {
+                float r = c.R / 255f, gr = c.G / 255f, bl = c.B / 255f;
+                a.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix(new[]
+                {
+                    new float[] { 0, 0, 0, 0, 0 }, new float[] { 0, 0, 0, 0, 0 }, new float[] { 0, 0, 0, 0, 0 },
+                    new float[] { 0, 0, 0, 1, 0 }, new float[] { r, gr, bl, 0, 1 }
+                }));
+                g.DrawImage(img, new Rectangle(0, 0, img.Width, img.Height), 0, 0, img.Width, img.Height, GraphicsUnit.Pixel, a);
+            }
+            return b;
+        }
+
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
         private static extern int SetWindowTheme(IntPtr hWnd, string app, string idList);
 
@@ -402,7 +580,7 @@ namespace AutomationCad.Forms
             SetProp(grid, "CommandsBorderColor", Border);
             SetProp(grid, "DisabledItemForeColor", SubText);
             SetProp(grid, "SelectedItemWithFocusBackColor", Accent);
-            SetProp(grid, "SelectedItemWithFocusForeColor", Color.White);
+            SetProp(grid, "SelectedItemWithFocusForeColor", OnAccent);
             ScrollBarTheme(grid);
             foreach (Control c in grid.Controls) ScrollBarTheme(c);
         }
@@ -410,12 +588,13 @@ namespace AutomationCad.Forms
         public static void Style(Button b, bool primary)
         {
             b.FlatStyle = FlatStyle.Flat;
-            b.FlatAppearance.BorderColor = primary ? Accent : Border;
-            b.FlatAppearance.MouseOverBackColor = primary ? Blend(Accent, Color.White, 0.12f) : Hover;
-            b.FlatAppearance.MouseDownBackColor = primary ? AccentPressed : Border;
+            b.FlatAppearance.BorderColor = primary ? Accent : Outline;
+            b.FlatAppearance.MouseOverBackColor = primary ? AccentPressed : Hover;
+            b.FlatAppearance.MouseDownBackColor = primary ? AccentPressed : Pressed;
             b.BackColor = primary ? Accent : Surface;
-            b.ForeColor = primary ? Color.White : Text;
+            b.ForeColor = primary ? OnAccent : Text;
             b.UseVisualStyleBackColor = false;
+            PillLook.Attach(b);
         }
 
         /// <summary>Mixes two colours (amount 0 = a, 1 = b).</summary>
@@ -564,6 +743,13 @@ namespace AutomationCad.Forms
 
         public ModernRenderer() : base(new ModernColors()) { RoundedEdges = false; }
 
+        /// <summary>Every bar has the program's font (Windows gives a tool strip its own).</summary>
+        protected override void Initialize(ToolStrip strip)
+        {
+            base.Initialize(strip);
+            if (!(strip is MenuStrip) && !(strip is StatusStrip) && !(strip is ToolStripDropDown)) strip.Font = Theme.Font;
+        }
+
         protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
         {
             ToolStripDropDown dd = e.ToolStrip as ToolStripDropDown;
@@ -616,8 +802,8 @@ namespace AutomationCad.Forms
             if (pill != null)
             {
                 RectangleF r = new RectangleF(1.5f, 2.5f, e.Item.Width - 3, e.Item.Height - 5);
-                if (e.Item.Selected || e.Item.Pressed) Theme.FillRound(e.Graphics, Theme.Hover, r, 8);
-                Theme.DrawRound(e.Graphics, Theme.Border, r, 8);
+                if (e.Item.Selected || e.Item.Pressed) Theme.FillRound(e.Graphics, Theme.Hover, r, r.Height / 2);
+                Theme.DrawRound(e.Graphics, Theme.Outline, r, r.Height / 2);
                 return;
             }
             ButtonBack(e.Graphics, e.Item, false);
@@ -704,21 +890,35 @@ namespace AutomationCad.Forms
         }
     }
 
-    /// <summary>The icon row as a white rounded card in the white top band (10 px from the window edges, 14 px radius).</summary>
+    /// <summary>The icon row: plain, on the page's colour (Chrome has no frame around its buttons).</summary>
     public class CardRenderer : ModernRenderer
     {
-        public const int SideMargin = 10, TopMargin = 2, BottomMargin = 8, Radius = 14;
-
         protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
         {
-            Graphics g = e.Graphics;
-            using (SolidBrush b = new SolidBrush(Theme.Surface)) g.FillRectangle(b, e.AffectedBounds);
-            RectangleF card = new RectangleF(SideMargin + 0.5f, TopMargin + 0.5f, e.ToolStrip.Width - 2 * SideMargin - 1, e.ToolStrip.Height - TopMargin - BottomMargin - 1);
-            Theme.FillRound(g, Theme.IsDark ? Theme.Surface2 : Theme.Surface, card, Radius);
-            Theme.DrawRound(g, Theme.Border, card, Radius);
+            using (SolidBrush b = new SolidBrush(Theme.Ribbon)) e.Graphics.FillRectangle(b, e.AffectedBounds);
+        }
+
+        protected override void OnRenderButtonBackground(ToolStripItemRenderEventArgs e)
+        {
+            // a round grey spot under the mouse, as Chrome's icon buttons
+            ToolStripButton b = e.Item as ToolStripButton;
+            int d = Math.Min(e.Item.Width, e.Item.Height) - 2;
+            RectangleF r = b != null && b.DisplayStyle == ToolStripItemDisplayStyle.Image
+                ? new RectangleF((e.Item.Width - d) / 2f, (e.Item.Height - d) / 2f, d, d)
+                : new RectangleF(1, 1, e.Item.Width - 2, e.Item.Height - 2);
+            float radius = r.Height / 2;
+            if (b != null && b.Checked) Theme.FillRound(e.Graphics, Theme.AccentSoft, r, radius);
+            else if (e.Item.Pressed) Theme.FillRound(e.Graphics, Theme.Pressed, r, radius);
+            else if (e.Item.Selected) Theme.FillRound(e.Graphics, Theme.Hover, r, radius);
         }
 
         protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e) { }
+
+        protected override void OnRenderDropDownButtonBackground(ToolStripItemRenderEventArgs e)
+        {
+            if (e.Item is PillButton) { base.OnRenderDropDownButtonBackground(e); return; }
+            OnRenderButtonBackground(e);
+        }
     }
 
     /// <summary>A rounded drop-down button with a border (the option selector and the text language in the menu row).</summary>
@@ -726,8 +926,9 @@ namespace AutomationCad.Forms
     {
         public PillButton(string text, Image image) : base(text, image)
         {
-            Padding = new Padding(6, 0, 4, 0);
-            Margin = new Padding(3, 2, 3, 2);
+            Font = Theme.Font;
+            Padding = new Padding(10, 0, 8, 0);
+            Margin = new Padding(3, 0, 3, 0);
         }
     }
 

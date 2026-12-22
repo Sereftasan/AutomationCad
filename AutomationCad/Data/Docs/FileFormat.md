@@ -71,6 +71,18 @@
 
 - `id` must equal the file name. `type` is `electrical`, `pneumatic` or `other`.
 - `title` has one entry per project language.
+- **Use one component for a whole device.** PLC cards, servo drives, inverters, safety relays and sensors are in the library's `Kaban/...` categories (`plc_fx5_16ex_es`, `plc_fx5_16eyt_ess`, `plc_fx5u_64mt_in_x00`, `servo_mr_je_b`, `inverter_fr_d720` ...). Never draw a card from lines and texts: place its symbol, end the wires on its pins, and write its texts into `fields`:
+
+```json
+{"type": "symbol", "id": "e1", "symbol": "plc_fx5_16ex_es", "x": 45, "y": 190, "tag": "U7", "component": "FX5-16EX/ES",
+ "fields": {
+   "X00": {"text": "Clamp back\nsensor", "key": "CLAMP_BACK_SENSOR"},
+   "X01": "Spare",
+   "X02": {"text": "Door closed", "dx": 2, "dy": -5, "size": 3.5}
+ }}
+```
+
+  A field is a plain text, or an object with `text`, `key` (translation), `dx`/`dy` (moved from its place, in the symbol's own direction) and `size`. The names of the fields are the `field` names in the symbol file.
 - Every entity has a `type` and an `id` that is unique inside the page (`e1`, `e2`, ...). Write one entity per line.
 - Optional on every entity: `"color"` (a name such as `"red"` or `"#RRGGBB"`; default black).
 - Optional on every entity and on the page itself: `"opt"`, the option expression (see "Options").
@@ -188,7 +200,9 @@ How to model the typical cases:
 - Optional `"showPinNames": false` hides the pin names.
 - Project symbols: a symbol file in the `symbols` folder of a project is used like a library symbol, but only in that project (projects converted from Caddy++ keep their symbols there, with ids `cd_...`). A library symbol with the same id comes first. When a page that uses another project's symbol is saved, the program copies that symbol into the project's own folder.
 - Reference arrows (`ref_out`, `ref_in`, or any symbol whose category contains `Reference`) show only the page where the potential continues: an outgoing arrow (ref_out, or an arrow in the right half of the sheet) shows the next place with the same tag, an incoming one the previous place.
-- Optional `"unique": true` for terminals and connector pins: the tag (terminal number) of such a symbol may exist only once per option combination. Symbols in a category that contains `Connection` are unique by default.
+- Optional `"tagSize"` (text height of the tag in mm, default 3) and `"tagBold"` (default true).
+- **Fields**: a text in `graphics` with `"field": "X20"` is a place each placed component fills in itself (the function of a PLC input, a drive's model). Its own `text` is the default shown when the component gives none.
+- Optional `"unique": true` for terminals and connector pins: the tag (terminal number) of such a symbol may exist only once per option combination. Symbols in a category that contains `Connection` are unique by default; `"unique": false` switches that off.
 
 ### Circuit macros: library/macros/<id>.json
 

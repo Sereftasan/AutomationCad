@@ -11,7 +11,8 @@ simple JSON text files, so an AI assistant can create and change drawings.
 - An older installation kept its settings and library in `Documents\AutomationCad`: the first start in the program folder
   takes the settings and any symbol or macro the `Library` does not have from there. Then the Documents folder can be deleted
   (its drawings first moved where they belong).
-- Look: light (default) or dark theme (**View > Dark Theme** or the moon in the menu row); names under the toolbar icons as an option. Both are kept in `settings.json` (`theme`, `toolbarNames`) with the panel layout.
+- Look: the Automation Suite's (its colours, top row, list of pages, cards - `Forms\SuiteLook.cs` and `Theme.cs` are taken from it: change them in both), light or dark (the moon in the top row). Kept in `settings.json` (`theme`) with the panel layout.
+- Components of the real parts (PLC cards, drives, inverters, relays, sensors of the FA2020 drawing) are in `Library/symbols` under `Kaban/...`; one component holds its terminals and its texts (`fields`).
 - Command line: `AutomationCad.exe "<project folder>" --page 012 --select e5` (page and part may be left out). An AutomationCad
   that is open already shows it in its window. The Automation Suite opens drawings this way.
 - File format: `AutomationCad\Data\Docs\FileFormat.md` (the same text is put into every AI prompt).

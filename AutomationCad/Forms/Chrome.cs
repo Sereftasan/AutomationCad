@@ -418,14 +418,14 @@ namespace AutomationCad.Forms
             catch (Exception) { /* no cue banner on this system */ }
         }
 
-        private Color Fill { get { return Theme.IsDark ? Theme.Surface2 : Theme.Surface; } }
+        private Color Fill { get { return Theme.Field; } }
 
-        private int HintWidth { get { return hint == "" ? 0 : TextRenderer.MeasureText(hint, Theme.FontSmall).Width + 10; } }
+        private int HintWidth { get { return hint == "" ? 0 : TextRenderer.MeasureText(hint, Theme.FontSmall).Width + 12; } }
 
         protected override void OnLayout(LayoutEventArgs e)
         {
             base.OnLayout(e);
-            int left = 30, right = 8 + HintWidth;
+            int left = Height >= 36 ? 40 : 34, right = 14 + HintWidth;
             Box.SetBounds(left, Math.Max(0, (Height - Box.PreferredHeight) / 2 + 1), Math.Max(10, Width - left - right), Box.PreferredHeight);
         }
 
@@ -443,12 +443,16 @@ namespace AutomationCad.Forms
             if (Box.BackColor != Fill) Box.BackColor = Fill;
             if (Box.ForeColor != Theme.Text) Box.ForeColor = Theme.Text;
             RectangleF r = new RectangleF(0.5f, 0.5f, Width - 1, Height - 1);
-            Theme.FillRound(g, Fill, r, 8);
-            Theme.DrawRound(g, Box.Focused ? Theme.Accent : Theme.Border, r, 8);
-            Glyphs.Draw(g, "search", new RectangleF(9, (Height - 16) / 2f, 16, 16), Theme.SubText);
+            Theme.FillRound(g, Fill, r, r.Height / 2);
+            if (Box.Focused) Theme.DrawRound(g, Theme.Accent, r, r.Height / 2);
+            Glyphs.Draw(g, "search", new RectangleF(Height >= 36 ? 15 : 11, (Height - 16) / 2f, 16, 16), Theme.SubText);
             if (hint != "" && Box.Text == "")
-                TextRenderer.DrawText(g, hint, Theme.FontSmall, new Rectangle(Width - HintWidth - 4, 0, HintWidth, Height), Theme.SubText,
-                    TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            {
+                Rectangle key = new Rectangle(Width - HintWidth - 14, (Height - 22) / 2, HintWidth + 2, 22);
+                Theme.FillRound(g, Theme.Surface, key, 5);
+                TextRenderer.DrawText(g, hint, Theme.FontSmall, key, Theme.SubText,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            }
         }
     }
 

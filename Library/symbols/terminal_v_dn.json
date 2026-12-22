@@ -1,0 +1,61 @@
+{
+ "id": "terminal_v_dn",
+ "name": {
+  "en": "Terminal, vertical, number at the left",
+  "tr": "Klemens, dikey, numara solda"
+ },
+ "category": "Kaban/Connection",
+ "tagPrefix": "",
+ "tagPos": [
+  4.1,
+  1.5
+ ],
+ "showPinNames": false,
+ "pins": [
+  {
+   "name": "",
+   "x": 0,
+   "y": 0
+  },
+  {
+   "name": "",
+   "x": 0,
+   "y": 5
+  }
+ ],
+ "graphics": [
+  {
+   "type": "circle",
+   "x": 0,
+   "y": 2.5,
+   "r": 0.75
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     1.75
+    ],
+    [
+     0,
+     -0.1
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     5
+    ],
+    [
+     0,
+     3.25
+    ]
+   ]
+  }
+ ],
+ "unique": false
+}

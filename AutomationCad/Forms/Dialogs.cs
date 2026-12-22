@@ -18,11 +18,27 @@ namespace AutomationCad.Forms
             return child;
         }
 
-        public static Button Btn(string text, EventHandler click, int width = 110)
+        public static Button Btn(string text, EventHandler click, int width = 110, bool primary = false)
         {
             Button b = new Button { Text = text, Width = width, Height = 30, Margin = new Padding(3) };
-            Theme.Style(b, false);
+            Theme.Style(b, primary);
             if (click != null) b.Click += click;
+            return b;
+        }
+
+        public static Button IconBtn(string icon, string text, EventHandler click, int width = 150, bool primary = false)
+        {
+            Button b = Btn(text, click, width, primary);
+            Image img = Icons.Get(icon, 20);
+            if (img != null)
+            {
+                b.Image = img;
+                b.ImageAlign = ContentAlignment.MiddleLeft;
+                b.TextAlign = ContentAlignment.MiddleRight;
+                b.TextImageRelation = TextImageRelation.ImageBeforeText;
+                b.Padding = new Padding(6, 0, 6, 0);
+                b.Width = Math.Max(b.Width, TextRenderer.MeasureText(b.Text, b.Font).Width + 64);   // a longer translation fits
+            }
             return b;
         }
 

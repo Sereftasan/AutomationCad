@@ -222,11 +222,17 @@ namespace AutomationCad.Forms
             return true;
         }
 
+        /// <summary>Lists only the keys without a text in one of the languages.</summary>
+        public void ShowMissing() { missingOnly.Checked = true; }
+
         /// <summary>Reads the texts again (after a key was made on the drawing, an AI import ...) when nothing is being edited.</summary>
         public void ReloadIfClean()
         {
             if (!dirty) ReloadWhenShown();
         }
+
+        /// <summary>The panel has just been put on the screen (as a page or beside the drawing): its table is filled when it is not up to date.</summary>
+        public void Refill() { if (stale && !dirty) Reload(); }
 
         /// <summary>A hidden panel is filled when it is shown the next time (filling the table takes time).</summary>
         private void ReloadWhenShown()
@@ -612,7 +618,7 @@ namespace AutomationCad.Forms
                         foreach (Page pg in project.Pages)
                         {
                             pg.BeginChange();
-                            foreach (TextEntity t in pg.Entities.OfType<TextEntity>())
+                            foreach (TextEntity t in pg.AllTexts())
                             {
                                 string nk;
                                 if (t.Key != "" && renamed.TryGetValue(t.Key, out nk)) t.Key = nk;

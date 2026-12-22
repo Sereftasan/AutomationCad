@@ -69,6 +69,9 @@
     <Compile Include="Forms\AiForms.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\FieldsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Forms\Dialogs.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -115,6 +118,18 @@
     </Compile>
     <Compile Include="Forms\VerifyForm.cs">
       <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\SuiteLook.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\MainForm.Views.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\ProjectHome.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\ComponentPreview.cs">
+      <SubType>Component</SubType>
     </Compile>
     <Compile Include="Forms\MainForm.cs">
       <SubType>Form</SubType>

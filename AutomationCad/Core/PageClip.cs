@@ -27,9 +27,8 @@ namespace AutomationCad.Core
                 foreach (Entity e in pg.Entities)
                 {
                     foreach (OptTerm t in OptionExpr.Parse(e.Opt)) options.Add(t.Id);
-                    TextEntity te = e as TextEntity;
-                    if (te != null && !string.IsNullOrEmpty(te.Key)) keys.Add(te.Key);
                 }
+                foreach (TextEntity te in pg.AllTexts()) if (!string.IsNullOrEmpty(te.Key)) keys.Add(te.Key);
             }
             o["pages"] = arr;
             List<object> opts = new List<object>();

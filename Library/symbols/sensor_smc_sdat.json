@@ -1,0 +1,65 @@
+{
+ "id": "sensor_smc_sdat",
+ "name": {
+  "en": "Magnetic position sensor SDAT-MHS, analog",
+  "tr": "Manyetik konum sensörü SDAT-MHS, analog"
+ },
+ "category": "Kaban/Sensors",
+ "tagPrefix": "SN",
+ "tagPos": [
+  -8.36,
+  0.01
+ ],
+ "tagSize": 5,
+ "tagBold": false,
+ "showPinNames": false,
+ "pins": [
+  {
+   "name": "BN +",
+   "x": 0.0,
+   "y": 0.0
+  },
+  {
+   "name": "WH OUT",
+   "x": 0.0,
+   "y": 25.0
+  },
+  {
+   "name": "BU -",
+   "x": 10.0,
+   "y": 0.0
+  }
+ ],
+ "graphics": [
+  {
+   "type": "line",
+   "points": [
+    [
+     -15.0,
+     0.0
+    ],
+    [
+     20.0,
+     0.0
+    ],
+    [
+     20.0,
+     25.0
+    ],
+    [
+     -15.0,
+     25.0
+    ]
+   ],
+   "closed": true
+  },
+  {
+   "type": "text",
+   "x": 2.5,
+   "y": 17.5,
+   "text": "",
+   "size": 4,
+   "field": "model"
+  }
+ ]
+}

@@ -1,0 +1,122 @@
+{
+ "id": "contact_nc_mech",
+ "name": {
+  "en": "Contact NC with actuator (11-12)",
+  "tr": "Mekanik kumandalı kontak NK (11-12)"
+ },
+ "category": "Kaban/Contacts",
+ "tagPrefix": "-S",
+ "tagPos": [
+  -10.5,
+  4.58
+ ],
+ "pins": [
+  {
+   "name": "11",
+   "x": 0,
+   "y": 0,
+   "lx": 0.2,
+   "ly": 1.3
+  },
+  {
+   "name": "12",
+   "x": 0,
+   "y": 10,
+   "lx": 0.2,
+   "ly": 11.6
+  }
+ ],
+ "graphics": [
+  {
+   "type": "line",
+   "points": [
+    [
+     -8,
+     5
+    ],
+    [
+     -5,
+     5
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     -4,
+     5
+    ],
+    [
+     -2,
+     5
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     2.5
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     7.5
+    ],
+    [
+     0,
+     10
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     2.5
+    ],
+    [
+     2.5,
+     2.5
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     7.5
+    ],
+    [
+     2.18,
+     1.5
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     -1,
+     5
+    ],
+    [
+     0.91,
+     5
+    ]
+   ]
+  }
+ ]
+}

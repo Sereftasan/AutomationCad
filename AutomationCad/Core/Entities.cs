@@ -476,7 +476,7 @@ namespace AutomationCad.Core
     {
         public const float DefaultSize = 3.5f;
 
-        public TextEntity() { Text = ""; Key = ""; Size = DefaultSize; }
+        public TextEntity() { Text = ""; Key = ""; Size = DefaultSize; Field = ""; }
 
         public override string TypeName { get { return "text"; } }
 
@@ -493,6 +493,11 @@ namespace AutomationCad.Core
         [Category("Text")] public HAlign Align { get; set; }
         [Category("Text")] public VAlign VAlign { get; set; }
         [Category("Text")] public bool Bold { get; set; }
+
+        /// <summary>In a symbol of the library: the name of a text each placed symbol fills in for itself (a terminal's
+        /// function, a model). In SymbolEntity.Fields: which one it is, X and Y then move it from its place.</summary>
+        [Browsable(false)]
+        public string Field { get; set; }
 
         [Category("Geometry")] public float X { get; set; }
         [Category("Geometry")] public float Y { get; set; }
@@ -570,12 +575,13 @@ namespace AutomationCad.Core
             if (VAlign != VAlign.Bottom) o["valign"] = VAlign.ToString().ToLowerInvariant();
             o.SetIf("rot", Rot, 0);
             o.SetIf("bold", Bold);
+            o.SetIf("field", Field);
         }
 
         protected override void Read(JsonObject o)
         {
             X = o.F("x"); Y = o.F("y");
-            Text = o.Str("text"); Key = o.Str("key");
+            Text = o.Str("text"); Key = o.Str("key"); Field = o.Str("field");
             Size = o.F("size", DefaultSize);
             if (Size <= 0) Size = DefaultSize;
             Align = Geo.ParseEnum(o.Str("align"), HAlign.Left);
@@ -588,7 +594,43 @@ namespace AutomationCad.Core
     /// <summary>A symbol from the library placed on a page.</summary>
     public class SymbolEntity : Entity
     {
-        public SymbolEntity() { Symbol = ""; Tag = ""; Component = ""; Description = ""; }
+        public SymbolEntity() { Symbol = ""; Tag = ""; Component = ""; Description = ""; Fields = new List<TextEntity>(); }
+
+        /// <summary>The texts filled in for this symbol (the function of each terminal of a PLC card, a drive's model): for a
+        /// field of the symbol its Text or translation Key; X, Y = how far it is moved from its place in the symbol, Size = 0: the symbol's.</summary>
+        [Browsable(false)]
+        public List<TextEntity> Fields { get; private set; }
+
+        public TextEntity FieldText(string field) { return Fields.FirstOrDefault(f => f.Field == field); }
+
+        public void SetField(string field, string text, string key)
+        {
+            TextEntity f = FieldText(field);
+            if (f == null) Fields.Add(f = new TextEntity { Field = field, Size = 0 });
+            f.Text = text ?? "";
+            f.Key = key ?? "";
+        }
+
+        /// <summary>The symbol's texts as they stand on the page: its fixed ones and its fields filled in.</summary>
+        public List<TextEntity> PageTexts()
+        {
+            List<TextEntity> list = new List<TextEntity>();
+            SymbolDef d = Def;
+            if (d == null) return list;
+            bool flip = Mirror ^ (Rot == 180), sideways = Rot == 90 || Rot == 270;
+            foreach (TextEntity t in d.Graphics.OfType<TextEntity>())
+            {
+                TextEntity f = t.Field == "" ? null : FieldText(t.Field);
+                PointF p = ToPage(t.X + (f == null ? 0 : f.X), t.Y + (f == null ? 0 : f.Y));
+                list.Add(new TextEntity
+                {
+                    Id = Id, Field = t.Field, X = p.X, Y = p.Y, Text = f == null ? t.Text : f.Text, Key = f == null ? t.Key : f.Key, Size = f != null && f.Size > 0 ? f.Size : t.Size, Bold = t.Bold, VAlign = t.VAlign,
+                    Align = !flip ? t.Align : t.Align == HAlign.Left ? HAlign.Right : t.Align == HAlign.Right ? HAlign.Left : t.Align,
+                    Rot = sideways ? 0 : t.Rot, Color = t.Color
+                });
+            }
+            return list;
+        }
 
         public override string TypeName { get { return "symbol"; } }
 
@@ -658,7 +700,11 @@ namespace AutomationCad.Core
             return Geo.BoundsOf(c);
         }
 
-        public override bool Hit(PointF p, float tol) { return RectangleF.Inflate(Bounds(), tol, tol).Contains(p); }
+        public override bool Hit(PointF p, float tol)
+        {
+            return RectangleF.Inflate(Bounds(), tol, tol).Contains(p) ||
+                   PageTexts().Any(t => t.Field != "" && t.DisplayText != "" && t.Hit(p, 0));       // the texts beside it are its own
+        }
 
         protected override void Write(JsonObject o)
         {
@@ -669,6 +715,20 @@ namespace AutomationCad.Core
             o.SetIf("tag", Tag);
             o.SetIf("component", Component);
             o.SetIf("description", Description);
+            if (Fields.Count == 0) return;
+            JsonObject fs = new JsonObject();
+            foreach (TextEntity f in Fields)
+            {
+                if (f.Key == "" && f.X == 0 && f.Y == 0 && f.Size <= 0) { fs[f.Field] = f.Text; continue; }
+                JsonObject x = new JsonObject();
+                x["text"] = f.Text;
+                x.SetIf("key", f.Key);
+                x.SetIf("dx", f.X, 0);
+                x.SetIf("dy", f.Y, 0);
+                if (f.Size > 0) x["size"] = (double)f.Size;
+                fs[f.Field] = x;
+            }
+            o["fields"] = fs;
         }
 
         protected override void Read(JsonObject o)
@@ -680,6 +740,15 @@ namespace AutomationCad.Core
             Tag = o.Str("tag");
             Component = o.Str("component");
             Description = o.Str("description");
+            Fields.Clear();
+            JsonObject fs = o.Obj("fields");
+            if (fs == null) return;
+            foreach (string k in fs.Keys)
+            {
+                JsonObject x = fs[k] as JsonObject;
+                Fields.Add(x == null ? new TextEntity { Field = k, Text = fs[k] as string ?? "", Size = 0 }
+                    : new TextEntity { Field = k, Text = x.Str("text"), Key = x.Str("key"), X = x.F("dx"), Y = x.F("dy"), Size = x.F("size", 0) });
+            }
         }
     }
 

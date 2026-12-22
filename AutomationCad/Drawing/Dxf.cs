@@ -391,15 +391,12 @@ namespace AutomationCad.Drawing
             {
                 PointF p = s.ToPage(def.TagX, def.TagY);
                 HAlign a = sideways ? HAlign.Left : Flip(HAlign.Left, flip);
-                Text("TAGS", color, string.IsNullOrEmpty(s.Tag) ? " " : s.Tag, p.X, p.Y, 3f, a, VAlign.Bottom, 0, true, "TAG1");
+                Text("TAGS", color, string.IsNullOrEmpty(s.Tag) ? " " : s.Tag, p.X, p.Y, def.TagSize, a, VAlign.Bottom, 0, def.TagBold, "TAG1");
                 if (!string.IsNullOrEmpty(s.Description)) Text("TAGS", color, s.Description, p.X, p.Y + 0.5f, 2.2f, a, VAlign.Top, 0, false, "DESC1");
                 G(0, "SEQEND"); G(8, "SYMBOLS");
             }
-            foreach (TextEntity t in def.Graphics.OfType<TextEntity>())
-            {
-                PointF p = s.ToPage(t.X, t.Y);
-                Text("SYMBOLS", color, t.DisplayText, p.X, p.Y, t.Size, Flip(t.Align, flip), t.VAlign, 0, t.Bold);
-            }
+            foreach (TextEntity t in s.PageTexts())
+                if (t.DisplayText != "") Text("SYMBOLS", color, t.DisplayText, t.X, t.Y, t.Size, t.Align, t.VAlign, t.Rot, t.Bold);
             if (def.ShowPinNames)
                 foreach (PinDef pin in def.Pins)
                 {

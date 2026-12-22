@@ -134,7 +134,7 @@
       "category": "Protection",
       "description": {"en": "Phase monitoring relay 3P+N", "tr": "Faz koruma rölesi 3P+N"},
       "specs": "Faz-Nötr 220V, Üst/Alt V %10, T1/T2 0.3s",
-      "symbol": "phase_monitor"
+      "symbol": "phase_relay_h3usn"
     },
     {
       "partNo": "CS-AR-05",
@@ -142,7 +142,7 @@
       "category": "Safety relays",
       "description": {"en": "Safety relay for emergency stop and guards, 2 channels", "tr": "Acil stop ve kapı emniyet rölesi, 2 kanal"},
       "specs": "24VAC/DC",
-      "symbol": "safety_relay_8"
+      "symbol": "safety_relay_pizzato_cs_ar_05"
     },
     {
       "partNo": "MR-JE-200BF",
@@ -150,7 +150,7 @@
       "category": "Drives",
       "description": {"en": "Servo amplifier MR-JE-B 2 kW, SSCNET III/H", "tr": "Servo sürücü MR-JE-B 2 kW, SSCNET III/H"},
       "specs": "",
-      "symbol": "servo_amp_mrje"
+      "symbol": "servo_mr_je_b"
     },
     {
       "partNo": "MR-JE-70BF",
@@ -158,7 +158,7 @@
       "category": "Drives",
       "description": {"en": "Servo amplifier MR-JE-B 0.75 kW, SSCNET III/H", "tr": "Servo sürücü MR-JE-B 0.75 kW, SSCNET III/H"},
       "specs": "",
-      "symbol": "servo_amp_mrje"
+      "symbol": "servo_mr_je_b"
     },
     {
       "partNo": "MR-JE-40BF",
@@ -166,7 +166,7 @@
       "category": "Drives",
       "description": {"en": "Servo amplifier MR-JE-B 0.4 kW, SSCNET III/H", "tr": "Servo sürücü MR-JE-B 0.4 kW, SSCNET III/H"},
       "specs": "",
-      "symbol": "servo_amp_mrje"
+      "symbol": "servo_mr_je_b"
     },
     {
       "partNo": "HG-SN152JK",
@@ -174,7 +174,7 @@
       "category": "Motors",
       "description": {"en": "Servo motor 1.5 kW", "tr": "Servo motor 1,5 kW"},
       "specs": "Servo Motor 1,5 kW-400V",
-      "symbol": "motor_3ph"
+      "symbol": "servo_motor_hg"
     },
     {
       "partNo": "HG-KN43",
@@ -182,7 +182,7 @@
       "category": "Motors",
       "description": {"en": "Servo motor 0.4 kW", "tr": "Servo motor 0,4 kW"},
       "specs": "Servo Motor 0.4 kW-200V",
-      "symbol": "motor_3ph"
+      "symbol": "servo_motor_hg"
     },
     {
       "partNo": "HG-KN73",
@@ -190,7 +190,7 @@
       "category": "Motors",
       "description": {"en": "Servo motor 0.75 kW", "tr": "Servo motor 0,75 kW"},
       "specs": "Servo Motor 0.75 kW-200V",
-      "symbol": "motor_3ph"
+      "symbol": "servo_motor_hg"
     },
     {
       "partNo": "HG-KN73B",
@@ -198,7 +198,7 @@
       "category": "Motors",
       "description": {"en": "Servo motor 0.75 kW with brake", "tr": "Servo motor 0,75 kW frenli"},
       "specs": "Servo Motor 0.75 kW-200V",
-      "symbol": "motor_3ph"
+      "symbol": "servo_motor_hg"
     },
     {
       "partNo": "FR-D720S-025-EC",
@@ -206,7 +206,7 @@
       "category": "Drives",
       "description": {"en": "Inverter 1-phase 200V 0.4 kW", "tr": "İnvertör 1 faz 200V 0,4 kW"},
       "specs": "FR-D700 series",
-      "symbol": "inverter_frd720"
+      "symbol": "inverter_fr_d720"
     },
     {
       "partNo": "FR-D720-070SC-EC",
@@ -214,7 +214,7 @@
       "category": "Drives",
       "description": {"en": "Inverter 200V 1.5 kW", "tr": "İnvertör 200V 1,5 kW"},
       "specs": "FR-D700 series",
-      "symbol": "inverter_frd720"
+      "symbol": "inverter_fr_d720"
     },
     {
       "partNo": "FX5U-64MT/ESS",
@@ -225,7 +225,7 @@
         "tr": "PLC CPU FX5U, 32 giriş / 32 transistör çıkış (source), 100-240VAC besleme"
       },
       "specs": "FX5U-64MT/ESS",
-      "symbol": "plc_fx5u_cpu"
+      "symbol": "plc_fx5u_64mt_in_x00"
     },
     {
       "partNo": "FX5-16EYT/ESS",
@@ -233,7 +233,7 @@
       "category": "PLC",
       "description": {"en": "PLC output module 16 transistor outputs (source)", "tr": "PLC çıkış modülü 16 transistör çıkış (source)"},
       "specs": "FX5-16EYT/ESS",
-      "symbol": "plc_module"
+      "symbol": "plc_fx5_16eyt_ess"
     },
     {
       "partNo": "FX5-16EX/ES",
@@ -241,7 +241,7 @@
       "category": "PLC",
       "description": {"en": "PLC input module 16 inputs 24VDC (sink/source)", "tr": "PLC giriş modülü 16 giriş 24VDC (sink/source)"},
       "specs": "FX5-16EX/ES",
-      "symbol": "plc_module"
+      "symbol": "plc_fx5_16ex_es"
     },
     {
       "partNo": "FX5-4AD-ADP",
@@ -249,7 +249,7 @@
       "category": "PLC",
       "description": {"en": "PLC analog input adapter 4 channels", "tr": "PLC analog giriş adaptörü 4 kanal"},
       "specs": "FX5-4AD-ADP",
-      "symbol": "plc_4ad_adp"
+      "symbol": "plc_fx5_4ad_adp"
     },
     {
       "partNo": "SDAT-MHS-M100-1L-SA-E-0.3-M8",
@@ -257,7 +257,7 @@
       "category": "Sensors",
       "description": {"en": "Position transmitter 100 mm, analog output", "tr": "Pozisyon vericisi 100 mm, analog çıkış"},
       "specs": "SDAT-MHS-M100",
-      "symbol": "sensor_analog"
+      "symbol": "sensor_smc_sdat"
     },
     {
       "partNo": "SDAT-MHS-M50-1L-SA-E-0.3-M8",
@@ -265,7 +265,7 @@
       "category": "Sensors",
       "description": {"en": "Position transmitter 50 mm, analog output", "tr": "Pozisyon vericisi 50 mm, analog çıkış"},
       "specs": "SDAT-MHS-M50",
-      "symbol": "sensor_analog"
+      "symbol": "sensor_smc_sdat"
     },
     {
       "partNo": "FR-D720S-070-EC",
@@ -273,7 +273,7 @@
       "category": "Drives",
       "description": {"en": "Inverter 1-phase 200V 1.5 kW", "tr": "İnvertör 1 faz 200V 1,5 kW"},
       "specs": "FR-D700 series",
-      "symbol": "inverter_frd720"
+      "symbol": "inverter_fr_d720"
     },
     {
       "partNo": "FR-D720S-0100-EC",
@@ -281,7 +281,7 @@
       "category": "Drives",
       "description": {"en": "Inverter 1-phase 200V 2.2 kW", "tr": "İnvertör 1 faz 200V 2,2 kW"},
       "specs": "FR-D700 series",
-      "symbol": "inverter_frd720"
+      "symbol": "inverter_fr_d720"
     },
     {
       "partNo": "FX5-80SSC-S",
@@ -289,7 +289,7 @@
       "category": "PLC",
       "description": {"en": "Simple motion module 8 axes SSCNET III/H", "tr": "Basit hareket modülü 8 eksen SSCNET III/H"},
       "specs": "FX5-80SSC-S",
-      "symbol": "socket_ssc"
+      "symbol": "plc_fx5_ssc_connector"
     },
     {
       "partNo": "FX5-40SSC-S",
@@ -297,7 +297,167 @@
       "category": "PLC",
       "description": {"en": "Simple motion module 4 axes SSCNET III/H", "tr": "Basit hareket modülü 4 eksen SSCNET III/H"},
       "specs": "FX5-40SSC-S",
-      "symbol": "socket_ssc"
+      "symbol": "plc_fx5_ssc_connector"
+    },
+    {
+      "partNo": "G2R-1-SN (S)",
+      "manufacturer": "Omron",
+      "category": "Contactors",
+      "description": {"en": "Plug-in relay 24 V DC, 5 pin, 1 changeover contact", "tr": "5 Pinli 24 V DC Röle"},
+      "specs": "10 A, LED, Stock no 10630",
+      "symbol": "relay_coil_24vdc"
+    },
+    {
+      "partNo": "115A",
+      "manufacturer": "",
+      "category": "Contactors",
+      "description": {"en": "Contactor 63 A, 220 V AC coil", "tr": "63A 220VAC Kontaktor"},
+      "specs": "",
+      "symbol": "contactor_24vdc_3p"
+    },
+    {
+      "partNo": "DIL EEM 10-G",
+      "manufacturer": "",
+      "category": "Contactors",
+      "description": {"en": "Contactor 7 A, 24 V DC coil, 1 NO", "tr": "7A 24V DC 1 NO Kontaktor"},
+      "specs": "",
+      "symbol": "contactor_24vdc_3p"
+    },
+    {
+      "partNo": "PKZMO-4",
+      "manufacturer": "Moeller",
+      "category": "Protection",
+      "description": {"en": "Motor protection switch 2.5 - 4 A", "tr": "2,8-4A Motor Koruma Rolesi"},
+      "specs": "",
+      "symbol": "motor_protection_3p"
+    },
+    {
+      "partNo": "C16-24403",
+      "manufacturer": "Merlin Gerin",
+      "category": "Protection",
+      "description": {"en": "Miniature circuit breaker C60N C16, 1 pole", "tr": "C16 otomatik sigorta C60N, 1 kutuplu"},
+      "specs": "1P, C curve (2 poles: 24337), Stock no 18999",
+      "symbol": "mcb_1p_s"
+    },
+    {
+      "partNo": "C6-24399",
+      "manufacturer": "Merlin Gerin",
+      "category": "Protection",
+      "description": {"en": "Miniature circuit breaker C60N C6, 1 pole", "tr": "C6 otomatik sigorta C60N, 1 kutuplu"},
+      "specs": "1P, C curve, Stock no 10623",
+      "symbol": "mcb_1p_s"
+    },
+    {
+      "partNo": "C1-24395",
+      "manufacturer": "Merlin Gerin",
+      "category": "Protection",
+      "description": {"en": "Miniature circuit breaker C60N C1, 1 pole", "tr": "C1 otomatik sigorta C60N, 1 kutuplu"},
+      "specs": "1P, C curve, Stock no 10619",
+      "symbol": "mcb_1p_s"
+    },
+    {
+      "partNo": "C10-24336",
+      "manufacturer": "Merlin Gerin",
+      "category": "Protection",
+      "description": {"en": "Miniature circuit breaker C60N C10, 2 pole", "tr": "C10 otomatik sigorta C60N, 2 kutuplu"},
+      "specs": "2P, C curve, Stock no 39413",
+      "symbol": "mcb_2p_s"
+    },
+    {
+      "partNo": "431300000",
+      "manufacturer": "Weidmüller",
+      "category": "Protection",
+      "description": {"en": "Glass fuse 5 A", "tr": "5 A Cam Sigorta"},
+      "specs": "Stock no 23760",
+      "symbol": "fuse_1p_s"
+    },
+    {
+      "partNo": "S8VS-12024",
+      "manufacturer": "Omron",
+      "category": "Power",
+      "description": {"en": "Power supply 24 V DC, 5 A", "tr": "Güç kaynağı 24 V DC, 5 A"},
+      "specs": "120 W, 100 - 240 V AC, Stock no 19506",
+      "symbol": "power_supply_dc_s"
+    },
+    {
+      "partNo": "KGK-02007 11 TITANIUM",
+      "manufacturer": "",
+      "category": "Power",
+      "description": {"en": "Online UPS 1 kVA", "tr": "1KVA Online UPS"},
+      "specs": "",
+      "symbol": "ups_1kva"
+    },
+    {
+      "partNo": "RZT1 03ZUS KWB",
+      "manufacturer": "Sick",
+      "category": "Sensors",
+      "description": {"en": "Magnetic cylinder sensor for T-slot, 2 wire, NO, 5 m cable", "tr": "Manyetik Sensör 5 m Kablolu"},
+      "specs": "IP67, Stock no 19468",
+      "symbol": "sensor_magnetic_pnp"
+    },
+    {
+      "partNo": "NBB4-12GM50-E3-V1",
+      "manufacturer": "Pepperl+Fuchs",
+      "category": "Sensors",
+      "description": {"en": "Inductive sensor M12, 4 mm, PNP NC, M12 plug", "tr": "Endüktif sensör M12, 4 mm, PNP NK, M12 soketli"},
+      "specs": "PNP NC, sn 4 mm, flush, Stock no 37348",
+      "symbol": "sensor_proximity_pnp"
+    },
+    {
+      "partNo": "ML17-54/115b/120",
+      "manufacturer": "Pepperl+Fuchs",
+      "category": "Sensors",
+      "description": {"en": "Retroreflective sensor, 2 PNP outputs (NO + NC)", "tr": "PNP NA-NK Reflektorlu Fotoelektrik Sensor-10m"},
+      "specs": "10 - 30 V DC, 0 - 3.5 m, IP67, Stock no 32821",
+      "symbol": "sensor_photo_pnp"
+    },
+    {
+      "partNo": "LMIX 2-000-0.8.0-1-00-L",
+      "manufacturer": "Elgo",
+      "category": "Sensors",
+      "description": {"en": "Magnetic length sensor 24 V DC, 0.1 mm, 8 m cable", "tr": "24VDC 0,1mm Has.8m Kablolu Dikey Enkoder"},
+      "specs": "Stock no 31079",
+      "symbol": "encoder_ab_24v"
+    },
+    {
+      "partNo": "XB4-BS542",
+      "manufacturer": "Schneider Electric",
+      "category": "Control devices",
+      "description": {"en": "Emergency stop button 40 mm, 1 NC", "tr": "Acil stop butonu 40 mm, 1 NK"},
+      "specs": "Stock no 19459",
+      "symbol": "estop_contact_nc"
+    },
+    {
+      "partNo": "D4DS-K2/D4NS-1AF",
+      "manufacturer": "Omron",
+      "category": "Control devices",
+      "description": {"en": "Safety door switch with key, 1 NO + 1 NC", "tr": "1NO-1NC Kapak Switchi"},
+      "specs": "",
+      "symbol": "door_switch_nc"
+    },
+    {
+      "partNo": "XVB-C4B4",
+      "manufacturer": "Telemecanique",
+      "category": "Control devices",
+      "description": {"en": "Signal lamp, red", "tr": "Signal Lamp(Red)"},
+      "specs": "Stock no 10709",
+      "symbol": "signal_lamp_s"
+    },
+    {
+      "partNo": "52000001",
+      "manufacturer": "Joucomatic",
+      "category": "Pneumatic",
+      "description": {"en": "Solenoid valve 5/2, G1/8, 24 V DC, single coil", "tr": "1/8 5/2 24V  DC-Selenoid Tek Bobin Valf"},
+      "specs": "Stock no 11886",
+      "symbol": "solenoid_valve_5_2"
+    },
+    {
+      "partNo": "PF 2500-PFA 3000",
+      "manufacturer": "",
+      "category": "Power",
+      "description": {"en": "Cabinet fan with filter 22.5 x 22.5 cm", "tr": "22,5x22,5 Fan ve Filtre Ünitesi"},
+      "specs": "",
+      "symbol": "fan_filter_unit"
     }
   ]
 }

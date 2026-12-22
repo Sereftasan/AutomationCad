@@ -20,6 +20,7 @@ namespace AutomationCad.Forms
         public readonly TreeView Tree = new TreeView();
         private readonly SearchBox searchBox = new SearchBox();
         private TextBox search { get { return searchBox.Box; } }
+        private readonly ComponentPreview preview = new ComponentPreview { Visible = false };
         private readonly SmartGrid uses = new SmartGrid();
         private readonly Panel usesPanel = new Panel { Height = 200, Visible = false };
         private readonly Splitter split = new Splitter { Dock = DockStyle.Bottom, Height = 5, BackColor = Theme.Surface, Visible = false };
@@ -89,6 +90,9 @@ namespace AutomationCad.Forms
                 if (n != null && n.Tag is string && e.Button == MouseButtons.Left)
                     Tree.DoDragDrop(new DataObject(CadCanvas.DragSymbol, (string)n.Tag), DragDropEffects.Copy);
             };
+            Tree.AfterSelect += delegate { ShowPreview(); };
+            Resize += delegate { ShowPreview(); };
+            preview.DoubleClick += delegate { PlaceNode(Tree.SelectedNode); };
             Tree.AfterSelect += delegate { if (usesPanel.Visible && SelectedId() != "" && SelectedId() != usesOf) FindUses(othersSearched); };
             // a click on a group row folds or opens it; the double-click of Windows would toggle it a second time
             Tree.MouseDown += delegate(object s, MouseEventArgs e)
@@ -141,10 +145,23 @@ namespace AutomationCad.Forms
 
             Ui.Add(this, top, DockStyle.Top);
             Ui.Add(this, bar, DockStyle.Top);
+            Ui.Add(this, preview, DockStyle.Bottom);
             Ui.Add(this, usesPanel, DockStyle.Bottom);
             Ui.Add(this, split, DockStyle.Bottom);
             Ui.Add(this, Tree, DockStyle.Fill);
             Tree.BringToFront();
+        }
+
+        private string previewOf = "";
+
+        /// <summary>The picked component's picture under the list (when there is room for it).</summary>
+        private void ShowPreview()
+        {
+            string id = SelectedId();
+            string now = id + "|" + (Height >= 360) + "|" + (GetProject != null && GetProject() != null ? GetProject().Folder : "");
+            if (now == previewOf) return;
+            previewOf = now;
+            preview.ShowSymbol(id == "" || Height < 360 ? null : App.Lib.FindSymbol(id), GetProject != null ? GetProject() : null);
         }
 
         /// <summary>Puts the cursor into the search box.</summary>
@@ -254,7 +271,7 @@ namespace AutomationCad.Forms
             Tree.BeginUpdate();
             Tree.Nodes.Clear();
             TreeNode select = null;
-            foreach (SymbolDef d in App.Lib.Symbols.Values.OrderBy(s => s.Category).ThenBy(s => s.Name.Get(L.Lang)))
+            foreach (SymbolDef d in App.Lib.Symbols.Values.OrderBy(GroupOrder).ThenBy(s => s.Category).ThenBy(s => s.Name.Get(L.Lang)))
             {
                 if (!Matches(d, q)) continue;
                 TreeNodeCollection nodes = Tree.Nodes;
@@ -278,6 +295,9 @@ namespace AutomationCad.Forms
             else if (Tree.Nodes.Count > 0) Tree.Nodes[0].EnsureVisible();
             Tree.EndUpdate();
         }
+
+        /// <summary>The company's real components first, then the general symbols, what a converted project brought along last.</summary>
+        private static int GroupOrder(SymbolDef s) { return s.Category.StartsWith("Kaban/", StringComparison.OrdinalIgnoreCase) ? 0 : s.Category.StartsWith("Caddy", StringComparison.OrdinalIgnoreCase) ? 2 : 1; }
 
         private bool Matches(SymbolDef d, string q)
         {

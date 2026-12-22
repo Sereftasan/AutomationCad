@@ -1,0 +1,462 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+using AutomationCad.Core;
+
+namespace AutomationCad.Forms
+{
+    /// <summary>
+    /// The window's frame, the same as the Automation Suite's: one row at the top (menus, icons, command search, colours,
+    /// settings), the list of pages at the left with the projects under it, the page beside them. The drawing is one of the
+    /// pages; Home, Devices, Wire Numbers, Translations and Problems are the others.
+    /// </summary>
+    public partial class MainForm
+    {
+        private readonly Panel header = new Panel { Height = 60 };
+        private readonly ToolStrip rightBar = new ToolStrip();
+        private readonly SplitContainer split = new SplitContainer();
+        private readonly Panel navPanel = new Panel(), navLine = new Panel { Height = 17 };
+        private readonly ToolStrip nav = new ToolStrip();
+        private readonly Dictionary<string, TabButton> navButtons = new Dictionary<string, TabButton>();
+        private readonly Dictionary<string, KeyValuePair<string, bool>> badges = new Dictionary<string, KeyValuePair<string, bool>>();
+        private readonly Panel views = new Panel();                      // the middle: the drawing, or one of the other pages
+        private readonly Dictionary<string, ToolPage> toolPages = new Dictionary<string, ToolPage>();
+        private readonly ProjectHome home = new ProjectHome();
+        private ToolWindow translationsWindow;
+        private ToolStripMenuItem sideListItem, focusItem;
+        private string view = "drawing";
+
+        // ================================================================== the frame
+
+        private void BuildWindow()
+        {
+            status.SizingGrip = false;
+            status.AutoSize = false;
+            status.Height = 32;
+            status.BackColor = Theme.Window;
+            status.Font = StatusFont;
+            status.Padding = new Padding(8, 0, 8, 0);
+            status.Renderer = new ModernRenderer();
+            status.ShowItemToolTips = true;
+
+            menu.ShowItemToolTips = true;
+            menu.BackColor = Theme.Window;
+            menu.Font = Theme.MenuFont;
+            menu.Padding = new Padding(6, 8, 6, 6);
+            menu.Renderer = new ModernRenderer();
+            menu.MenuActivate += delegate { HideCommandList(); RichTip.HideTip(); };
+            foreach (ToolStrip bar in new[] { toolbar, drawBar, rightBar })
+            {
+                bar.GripStyle = ToolStripGripStyle.Hidden;
+                bar.BackColor = Theme.Window;
+                bar.Renderer = new CardRenderer();
+                bar.AutoSize = false;
+                bar.ShowItemToolTips = false;
+            }
+            toolbar.Padding = new Padding(2, 2, 2, 2);
+            drawBar.Padding = new Padding(8, 3, 8, 3);
+            drawBar.Height = 42;
+            rightBar.CanOverflow = false;
+            rightBar.ShowItemToolTips = true;
+            rightBar.Padding = new Padding(0, 0, 10, 0);
+            canvas.ShowOpenEnds = App.Settings.Bool("showOpenEnds", true);
+            SetupCommandSearch();
+            SetupPageTabs();
+            zoomSlider.ValueChanged += delegate { canvas.SetZoomPercent(zoomSlider.Value); };
+
+            // the drawing: the page tabs, the drawing tools, the sheet
+            Ui.Add(pageCard, pageTabs, DockStyle.Top);
+            Ui.Add(pageCard, drawBar, DockStyle.Top);
+            Ui.Add(pageCard, canvas, DockStyle.Fill);
+            views.BackColor = Theme.Window;
+            home.Dock = DockStyle.Fill;
+            home.Visible = false;
+            pageCard.Dock = DockStyle.Fill;
+            views.Controls.Add(pageCard);
+            views.Controls.Add(home);
+
+            // the list of pages at the left (the open one a light blue pill), under it the projects with their sheets
+            nav.GripStyle = ToolStripGripStyle.Hidden;
+            nav.LayoutStyle = ToolStripLayoutStyle.VerticalStackWithOverflow;
+            nav.CanOverflow = false;
+            nav.AutoSize = false;
+            nav.BackColor = Theme.Window;
+            nav.Renderer = new NavRenderer();
+            nav.Padding = new Padding(0);
+            nav.ShowItemToolTips = true;
+            nav.Resize += delegate { FitNav(); };
+            navPanel.BackColor = Theme.Window;
+            navLine.BackColor = Theme.Window;
+            navLine.Paint += delegate(object s, PaintEventArgs e)
+            {
+                using (Pen p = new Pen(Theme.Divider)) e.Graphics.DrawLine(p, 16, 8, navLine.Width - 16, 8);
+            };
+            Ui.Add(navPanel, nav, DockStyle.Top);
+            Ui.Add(navPanel, navLine, DockStyle.Top);
+            Ui.Add(navPanel, pagesPanel, DockStyle.Fill);
+            split.Panel1.Controls.Add(navPanel);
+            navPanel.Dock = DockStyle.Fill;
+            split.Panel2.Controls.Add(host);
+            host.Dock = DockStyle.Fill;
+            split.FixedPanel = FixedPanel.Panel1;
+            split.SplitterWidth = 6;
+            split.BackColor = Theme.Window;
+            split.Panel1.BackColor = Theme.Window;
+            split.Panel2.BackColor = Theme.Window;
+            split.Panel1.Padding = new Padding(0, 4, 0, 4);
+            split.Panel1MinSize = 60;
+
+            // one row at the top: the menus from the left end, the icon row, the search, the colours and the settings
+            MainMenuStrip = menu;
+            header.BackColor = Theme.Window;
+            menu.Dock = toolbar.Dock = rightBar.Dock = DockStyle.None;
+            header.Controls.Add(menu);
+            header.Controls.Add(toolbar);
+            header.Controls.Add(rightBar);
+            header.Resize += delegate { LayoutHeader(); };
+            Ui.Add(this, header, DockStyle.Top);
+            Ui.Add(this, status, DockStyle.Bottom);
+            Ui.Add(this, split, DockStyle.Fill);
+
+            // the suite's arrangement is the default (once; later moves are remembered)
+            if (App.Settings.Num("layoutVersion", 0) < 3)
+            {
+                foreach (string k in new[] { "dock", "dockBottomWide", "dockBottomHeight", "dockLeftWidth", "dockRightWidth", "toolbarNames" }) App.Settings.Remove(k);
+                App.Settings["dockLeftCollapsed"] = false;
+                App.Settings["dockRightCollapsed"] = false;
+                App.Settings["dockBottomCollapsed"] = false;
+                App.Settings["layoutVersion"] = 3.0;
+            }
+            dock = new DockManager(host, views);
+            dock.Add(new DockTab { Key = "symbols", Icon = "symbols", Title = "Components", Content = symbolsPanel, Spot = DockSpot.RightTop });
+            dock.Add(new DockTab { Key = "options", Icon = "options", Title = "Options", Content = optionsPanel, Spot = DockSpot.RightTop });
+            dock.Add(new DockTab { Key = "properties", Icon = "properties", Title = "Properties", Content = propsPanel, Spot = DockSpot.RightBottom });
+            dock.Activate("symbols");
+            translationsWindow = new ToolWindow(dock, this, "translations", "Translations", "translate", translationsPanel) { FloatSize = new Size(1100, 560), DefaultSpot = DockSpot.Bottom };
+            Theme.Changed += delegate { BeginInvoke(new Action(AfterThemeChange)); };
+
+            home.GetProject = delegate { return project; };
+            home.Run = RunHomeAction;
+            home.OpenFolder = OpenProject;
+            home.GoTo = GoToIssue;
+            home.Checked = delegate(int errors, int warnings) { SetBadge("verify", errors + warnings, errors > 0); };
+            Load += delegate
+            {
+                compactNav = App.Settings.Bool("sideListHidden");
+                ApplyNav();
+            };
+        }
+
+        private bool layingOutHeader;
+
+        /// <summary>The top row: the menus at the left end, the search and the two buttons at the right, the icons between
+        /// them (the last ones in a \u00bb menu when the window is narrow).</summary>
+        private void LayoutHeader()
+        {
+            if (layingOutHeader || commandHost == null) return;
+            layingOutHeader = true;
+            try
+            {
+                const int gap = 28;
+                Func<ToolStrip, int> widthOf = s => s.Padding.Horizontal + s.Items.Cast<ToolStripItem>().Where(i => i.Available)
+                    .Sum(i => (i.AutoSize ? i.GetPreferredSize(Size.Empty).Width : i.Width) + i.Margin.Horizontal);
+                int w = header.ClientSize.Width, h = header.Height;
+                int mw = widthOf(menu) + 4, tw = toolbar.Visible ? widthOf(toolbar) + 8 : 0;
+                int others = rightBar.Padding.Horizontal + rightBar.Items.Cast<ToolStripItem>().Where(i => i != commandHost).Sum(i => i.Width + i.Margin.Horizontal) + commandHost.Margin.Horizontal + 4;
+                int sw = Math.Max(150, Math.Min(230, w - mw - gap - tw - others - 16));
+                if (commandHost.Width != sw) commandHost.Size = new Size(sw, 40);
+                if (commandBox.Width != sw) commandBox.Width = sw;
+                int rw = others + sw;
+                menu.AutoSize = false;
+                menu.SetBounds(0, (h - 52) / 2, mw, 52);
+                rightBar.SetBounds(Math.Max(menu.Right, w - rw), (h - 50) / 2, rw, 50);
+                rightBar.PerformLayout();
+                if (toolbar.Visible) toolbar.SetBounds(menu.Right + gap, (h - 44) / 2, Math.Max(44, rightBar.Left - 10 - menu.Right - gap), 44);
+            }
+            finally { layingOutHeader = false; }
+        }
+
+        /// <summary>The right end of the top row: command search, light / dark colours, settings.</summary>
+        private void BuildRightBar()
+        {
+            rightBar.SuspendLayout();
+            rightBar.Items.Clear();
+            commandBox.Placeholder = L.T("Search commands\u2026");
+            if (commandHost == null) commandHost = new ToolStripControlHost(commandBox) { AutoSize = false, Size = new Size(230, 40), Margin = new Padding(0, 5, 14, 5) };
+            rightBar.Items.Add(commandHost);
+            rightBar.Items.Add(new ToolStripButton("", Icons.Get(Theme.IsDark ? "sun" : "moon", 20), delegate { ToggleTheme(); })
+            {
+                DisplayStyle = ToolStripItemDisplayStyle.Image, ImageScaling = ToolStripItemImageScaling.None, AutoSize = false, Size = new Size(40, 40),
+                ToolTipText = Theme.IsDark ? L.T("Light colours") : L.T("Dark colours")
+            });
+            ToolStripDropDownButton gear = new ToolStripDropDownButton("", Icons.Get("settings", 20))
+            {
+                DisplayStyle = ToolStripItemDisplayStyle.Image, ImageScaling = ToolStripItemImageScaling.None, AutoSize = false, Size = new Size(40, 40),
+                ShowDropDownArrow = false, ToolTipText = L.T("Program paths and settings")
+            };
+            gear.DropDownItems.Add(ThemeItem());
+            ToolStripMenuItem uiEn = new ToolStripMenuItem("English", null, delegate { SetUiLanguage("en"); }) { Checked = L.Lang == "en" };
+            ToolStripMenuItem uiTr = new ToolStripMenuItem("T\u00fcrk\u00e7e", null, delegate { SetUiLanguage("tr"); }) { Checked = L.Lang == "tr" };
+            gear.DropDownItems.Add(Sub("Program Language", uiEn, uiTr));
+            gear.DropDownItems.Add(new ToolStripSeparator());
+            gear.DropDownItems.Add(Item("Projects Folder...", delegate { ChooseProjectsFolder(); }, "folder"));
+            gear.DropDownItems.Add(Item("Open Library Folder", delegate { OpenFolder(App.LibraryPath); }, "folder"));
+            Theme.Roomy(gear.DropDownItems);
+            rightBar.Items.Add(gear);
+            rightBar.ResumeLayout();
+        }
+
+        /// <summary>The right end of the drawing tools: the machine variant and the language the sheet shows.</summary>
+        private void BuildDrawBarEnd()
+        {
+            langPill = new PillButton("EN", Icons.Get("language", 16)) { Alignment = ToolStripItemAlignment.Right };
+            RichTip.Attach(langPill, () => new[] { L.T("Drawing language:").TrimEnd(':'), "", L.T("The language of the texts on the sheets.") });
+            optionsPill = new PillButton(L.T("All options"), Icons.Get("options", 16)) { Alignment = ToolStripItemAlignment.Right };
+            RichTip.Attach(optionsPill, () => new[] { L.T("Options"), "", L.T("Shown option combination (machine variants)") });
+            optionsPill.DropDownOpening += delegate { FillOptionsPill(); };
+            optionsPill.DropDownItems.Add(new ToolStripMenuItem("..."));        // filled when it opens
+            drawBar.Items.Add(langPill);
+            drawBar.Items.Add(optionsPill);
+            UpdateOptionsPill();
+            BuildRightBar();
+        }
+
+        // ================================================================== the list of pages
+
+        private void BuildNav()
+        {
+            nav.SuspendLayout();
+            nav.Items.Clear();
+            navButtons.Clear();
+            AddNav("home", "cube", "Home");
+            AddNav("drawing", "pages", "Drawing");
+            AddNav("devices", "devices", "Devices");
+            AddNav("wirenumbers", "wire_numbers", "Wire Numbers");
+            AddNav("translations", "translate", "Translations");
+            AddNav("verify", "warning", "Problems");
+            AddNav("ai", "ai_request", "AI request");
+            nav.Height = navButtons.Count * 40 + 4;
+            nav.ResumeLayout();
+            foreach (KeyValuePair<string, KeyValuePair<string, bool>> b in badges) ShowBadge(b.Key);
+            foreach (ToolPage p in toolPages.Values) p.Retitle();
+            MarkNav();
+            ApplyNav();
+        }
+
+        private TabButton AddNav(string key, string icon, string name)
+        {
+            TabButton b = new TabButton(L.T(name), Icons.Get(icon, 20), delegate { if (key == "ai") AiRequest(); else ShowView(key); }) { AutoToolTip = false, ToolTipText = L.T(name) };
+            b.Font = Theme.Font;
+            navButtons[key] = b;
+            nav.Items.Add(b);
+            return b;
+        }
+
+        private void FitNav()
+        {
+            foreach (TabButton b in navButtons.Values) b.Width = Math.Max(40, nav.ClientSize.Width - nav.Padding.Horizontal - 1);
+        }
+
+        private void MarkNav()
+        {
+            foreach (KeyValuePair<string, TabButton> kv in navButtons) kv.Value.Checked = kv.Key == view;
+            nav.Invalidate();
+        }
+
+        private void SetBadge(string key, int count, bool bad = false)
+        {
+            badges[key] = new KeyValuePair<string, bool>(count > 0 ? count.ToString() : "", bad);
+            ShowBadge(key);
+        }
+
+        private void ShowBadge(string key)
+        {
+            TabButton b;
+            if (!navButtons.TryGetValue(key, out b)) return;
+            b.Badge = badges[key].Key;
+            b.BadgeColor = badges[key].Value ? Theme.Bad : Color.Empty;
+            b.Invalidate();
+        }
+
+        private bool compactNav, focusMode, focusNav;
+
+        /// <summary>The side list narrowed to the pages' icons, or whole (View > Side List, Ctrl+B); remembered.</summary>
+        private void ToggleSideList()
+        {
+            if (focusMode) SetFocusMode(false);
+            compactNav = !compactNav;
+            App.Settings["sideListHidden"] = compactNav;
+            App.SaveSettings();
+            ApplyNav();
+        }
+
+        private void ApplyNav()
+        {
+            pagesPanel.Visible = navLine.Visible = !compactNav;
+            foreach (TabButton b in navButtons.Values) { b.Compact = compactNav; b.ToolTipText = compactNav ? b.Text : ""; }
+            try { if (split.Width > 400) split.SplitterDistance = compactNav ? 64 : Math.Max(200, (int)App.Settings.Num("sideListWidth", 280)); }
+            catch (InvalidOperationException) { /* the window is still too small */ }
+            split.IsSplitterFixed = compactNav;
+            if (sideListItem != null) sideListItem.Checked = !compactNav;
+            if (focusItem != null) focusItem.Checked = focusMode;
+            FitNav();
+        }
+
+        /// <summary>F11: the page alone - the icon row, the side list and the panels are put away for now.</summary>
+        private void SetFocusMode(bool on)
+        {
+            if (on == focusMode) return;
+            focusMode = on;
+            toolbar.Visible = !on;
+            split.Panel1Collapsed = on;
+            dock.Alone = on || view != "drawing";
+            if (focusItem != null) focusItem.Checked = on;
+            LayoutHeader();
+            if (on) SetStatus(L.T("Only the page is shown - F11 (View > Focus on the Page) shows the rest again."));
+        }
+
+        // ================================================================== the pages
+
+        /// <summary>Shows a page of the window: "home", "drawing", "devices", "wirenumbers", "translations" or "verify".</summary>
+        private void ShowView(string key)
+        {
+            if (key != "home" && key != "drawing" && project == null) key = "home";
+            Control show;
+            if (key == "home") show = home;
+            else if (key == "drawing") show = pageCard;
+            else
+            {
+                ToolWindow w = WindowOf(key);
+                ToolPage p;
+                if (!toolPages.TryGetValue(key, out p))
+                {
+                    p = new ToolPage(key == "verify" ? "Problems" : w.Title, PageHint(key)) { Dock = DockStyle.Fill };
+                    p.Beside.Click += delegate { ShowView("drawing"); w.Show(); };
+                    w.Closed += delegate { if (view == key) ShowView("drawing"); };
+                    toolPages[key] = p;
+                    views.Controls.Add(p);
+                }
+                w.AsPage(p.Body);
+                show = p;
+                if (key == "devices") devicesPanel.Fill();
+                else if (key == "verify" && view != key) verifyPanel.Run();
+                else if (key == "wirenumbers") wirePanel.SetProject(project);
+                else if (key == "translations") translationsPanel.Refill();
+            }
+            bool changed = view != key;
+            view = key;
+            views.SuspendLayout();
+            show.Visible = true;
+            show.BringToFront();
+            foreach (Control c in views.Controls) if (c != show) c.Visible = false;
+            views.ResumeLayout();
+            dock.Alone = focusMode || key != "drawing";
+            MarkNav();
+            foreach (ToolStripItem i in status.Items) if (i != statusHint) i.Visible = key == "drawing";
+            UpdateStatus();
+            if (key == "home") home.Fill();
+            if (key == "drawing" && changed) canvas.Focus();
+        }
+
+        private static string PageHint(string key)
+        {
+            switch (key)
+            {
+                case "devices": return "Every device of the project with its places, part number and description. Double-click: show it on the drawing.";
+                case "wirenumbers": return "The numbers of the wires: those without one, those used twice, and new numbers for them.";
+                case "translations": return "The texts of the drawings in every language. A key can be put on the page or dragged onto it.";
+                default: return "What the check found, with suggested corrections. Double-click: show the place on the drawing.";
+            }
+        }
+
+        private ToolWindow WindowOf(string key)
+        {
+            switch (key)
+            {
+                case "devices": MakeDevices(); return devicesWindow;
+                case "wirenumbers": MakeWires(); return wireWindow;
+                case "verify": MakeVerify(); return verifyWindow;
+                default: return translationsWindow;
+            }
+        }
+
+        /// <summary>Another project is shown: the counts in the list and Home are its own.</summary>
+        private void ProjectChanged()
+        {
+            SetBadge("verify", 0);
+            CountMissing();
+            symbolsPanel.Fill();            // the project's own components are in the list too
+            RefillHome();
+        }
+
+        private void RefillHome() { if (view == "home") home.Fill(); }
+
+        /// <summary>How many texts of the drawing have no translation in one of the project's languages.</summary>
+        private void CountMissing() { SetBadge("translations", project == null ? 0 : ProjectHome.MissingTexts(project).Count); }
+
+        private void RunHomeAction(string what)
+        {
+            switch (what)
+            {
+                case "devices": ShowView("devices"); break;
+                case "translations": ShowView("translations"); translationsPanel.ShowMissing(); break;
+                case "verify": ShowView("verify"); break;
+                case "drawing": ShowView("drawing"); break;
+                case "add": AddPage(); ShowView("drawing"); break;
+                case "save": Save(); home.Fill(); break;
+                case "database": EditComponents(); break;
+                case "lists": GenerateLists(); break;
+                case "ai": AiRequest(); break;
+                case "aihelp": AskAiForHelp(); break;
+                case "history": ShowHistory(); break;
+                case "properties": ProjectProperties(); home.Fill(); break;
+                case "preview": Print(true); break;
+                case "new": NewProject(); break;
+                case "open": OpenProjectDialog(); break;
+                case "plcio": PlcIoPages(); break;
+            }
+        }
+    }
+
+    /// <summary>A page that holds one of the program's tables whole: its title, a line about it, and the button that puts the
+    /// table beside the drawing instead.</summary>
+    public class ToolPage : Panel
+    {
+        public readonly Panel Body = new Panel { Padding = new Padding(4, 0, 0, 0) };
+        public readonly Button Beside;
+        private readonly Panel head = new Panel { Height = 64 };
+        private readonly string title, hint;
+
+        public ToolPage(string title, string hint)
+        {
+            this.title = title;
+            this.hint = hint;
+            BackColor = Theme.Window;
+            head.BackColor = Theme.Window;
+            Body.BackColor = Theme.Window;
+            Beside = Ui.IconBtn("dock_bottom", L.T("Beside the drawing"), null, 170);
+            head.Controls.Add(Beside);
+            head.Resize += delegate { Beside.Location = new Point(Math.Max(300, head.Width - Beside.Width - 12), 16); head.Invalidate(); };
+            head.Paint += delegate(object s, PaintEventArgs e)
+            {
+                using (SolidBrush b = new SolidBrush(Theme.Window)) e.Graphics.FillRectangle(b, head.ClientRectangle);
+                TextRenderer.DrawText(e.Graphics, L.T(this.title), Theme.PageTitle, new Point(10, 4), Theme.Text, TextFormatFlags.NoPrefix);
+                TextRenderer.DrawText(e.Graphics, L.T(this.hint), Theme.Font, new Rectangle(13, 38, Math.Max(10, Beside.Left - 24), 22), Theme.SubText, TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+            };
+            Ui.Add(this, head, DockStyle.Top);
+            Ui.Add(this, Body, DockStyle.Fill);
+        }
+
+        public void Retitle()
+        {
+            Beside.Text = L.T("Beside the drawing");
+            Beside.Image = Icons.Get("dock_bottom", 20);
+            Beside.Width = TextRenderer.MeasureText(Beside.Text, Theme.FontBold).Width + 64;
+            Beside.Left = Math.Max(300, head.Width - Beside.Width - 12);
+            head.Invalidate();
+        }
+    }
+}

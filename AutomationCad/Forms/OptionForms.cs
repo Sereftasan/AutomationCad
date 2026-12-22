@@ -190,7 +190,7 @@ namespace AutomationCad.Forms
                         g.DrawPath(pen, path);
                     }
                     if (active)
-                        using (Pen tick = new Pen(Color.White, 2f))
+                        using (Pen tick = new Pen(Theme.OnAccent, 2f))
                             g.DrawLines(tick, new[] { new Point(box.X + 4, box.Y + 8), new Point(box.X + 7, box.Y + 11), new Point(box.X + 12, box.Y + 5) });
                 }
             }

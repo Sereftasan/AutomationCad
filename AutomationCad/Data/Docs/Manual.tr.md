@@ -4,27 +4,32 @@ AutomationCad, makinelerin elektrik ve pnömatik şemalarını çizer. Her şey 
 
 ## 1. Ekran
 
-- **Menü satırı** (üstte): menüler; sağ uçta **komut arama** (`Ctrl+Q`: herhangi bir menü komutunun birkaç harfini yazıp Enter'a basın), gösterilen **opsiyon kombinasyonu**, **çizim dili** (dünya simgesi), **koyu tema** düğmesi (ay) ve **ayarlar** (dişli).
-- **Simge satırı** (menülerin altında): komutlar simge olarak. Fare bir düğmenin üzerinde durunca adı, kısayol tuşu ve bir satırlık açıklaması görünür. Sağ uçtaki etiket düğmesi (veya satıra sağ tıklama) simgelerin altında adları gösterir.
-- **Araç Kutusu** (solda): arama kutusu olan sembol kütüphanesi. Bir sembole çift tıklayın veya sayfaya sürükleyin. **Sık Kullanılanlar** (sembole sağ tıklayın > Sık kullanılanlara ekle) ve **Son Kullanılanlar** (son yerleştirilen 12 sembol) en alttadır.
-- **Sayfa sekmeleri** (çizimin üstünde): son gezdiğiniz sayfalar. O sayfaya dönmek için sekmeye tıklayın; × sekmeyi kaldırır (sayfanın kendisi kalır); **+** tüm sayfaları listeler.
-- **Özellikler** (sağda): seçili parça küçük bir resmi, etiketi ve yeri (sayfa, sütun, satır) ile; altında alanları (etiket, malzeme, yazı, opsiyon ...). Hiçbir şey seçili değilse sayfayı gösterir.
-- **Projeler** (sağda, ikinci sekme): açık projeler. Her projenin altında önce **Opsiyonlar** satırı, sonra sayfaları bulunur. Bir sayfayı göstermek için tıklayın. Vurgulanan proje etkin projedir: menüler, opsiyonlar, çeviriler ve kontroller onun üzerinde çalışır.
-- **Opsiyonlar** (sağda, üçüncü sekme): etkin projenin makine varyantları. Başlığında projenin adı yazar.
-- **Çeviriler** ve **Doğrulama** (çizimin altında): çizimlerdeki yazıların tüm dillerdeki karşılıkları ve **Projeyi Doğrula** (F8) sonucu; sekmesinde sorun sayısı yazar.
-- **Durum çubuğu** (altta): fare konumu, **Yapış** ve **Izgara** düğmeleri, seçili parça sayısı, seçili araç için ipucu, gösterilen opsiyonlar, çizim dili ve yakınlaştırma (− / + veya kaydırıcı).
+Pencere Automation Suite ile aynı düzendedir: üstte tek satır, solda sayfa listesi, yanında sayfa.
 
-Her panel sekmesi başka bir kenara veya çizimin altına sürüklenebilir. Panelin kenarındaki ok paneli katlar. Çizimin altındaki panelde bulunan iki oklu düğme alt köşelerin kime ait olacağını belirler: o panele (tüm pencere genişliği, geniş çeviri tablosu için uygundur) veya yan panellere.
+- **Üst satır**: menüler; sonra projenin komutları simge olarak (yeni, aç, kaydet, geri al, yinele, bul, cihazlar, tel numaraları, çeviriler, listeler, kontrol, AI, dışa aktar, yazdır, sürümler, kılavuz); sonra **komut arama** (`Ctrl+Q`: herhangi bir menü komutunun birkaç harfini yazıp Enter'a basın), **açık / koyu renkler** (ay) ve **ayarlar** (dişli). Fare bir simgenin üzerinde durunca adı, tuşu ve bir satırlık açıklaması görünür.
+- **Sayfa listesi** (solda): **Ana Sayfa**, **Çizim**, **Cihazlar**, **Tel Numaraları**, **Çeviriler**, **Sorunlar** ve **AI isteği**. Sorunlar ve Çeviriler'in yanındaki sayı kalan işlerdir. `Ctrl+B` listeyi yalnız simgelere daraltır.
+- **Projeler** (listenin altında): açık projeler, her birinin **Opsiyonlar** satırı ve sayfaları. Çizmek için bir sayfaya tıklayın. Vurgulanan proje etkin projedir: menüler, opsiyonlar, çeviriler ve kontroller onun üzerinde çalışır.
+- **Ana Sayfa**: projenin özeti - sayıları (sayfa, cihaz, sorun, çevrilecek yazı, parça numarasız cihaz), sıradaki işler düğmeli kartlar olarak, son sürümler ve diğer projeleriniz.
+- **Çizim**: son gezdiğiniz sayfaların sekmeleri (× sekmeyi kaldırır, **+** bütün sayfaları listeler), altında **çizim araçları**, sağ uçta gösterilen **opsiyon kombinasyonu** ve **çizim dili**.
+- **Malzemeler** (sağda): arama kutulu kütüphane; en üstteki **Kaban** gerçek parçaları tutar (PLC kartları, sürücüler, invertörler, röleler, sensörler). Seçilen malzeme listenin altında büyük gösterilir; projede kaç kez kullanıldığı ve parça numaraları yanındadır. Çift tıklayın ya da sayfaya sürükleyin. **Sık Kullanılanlar** (sağ tıklama > Sık kullanılanlara ekle) ve **Son Kullanılanlar** en alttadır.
+- **Özellikler** (sağda, altta): seçili parça küçük resmi, etiketi, yeri ve alanlarıyla. Hiçbir şey seçili değilse sayfayı gösterir. **Opsiyonlar** (Malzemeler'in yanındaki sekme): etkin projenin makine varyantları.
+- **Durum çubuğu** (altta): fare konumu, **Yapış** ve **Izgara** düğmeleri, seçili parça sayısı, araç için ipucu, çizim dili ve yakınlaştırma.
 
-**Görünüm > Koyu Tema** (veya menü satırındaki ay) koyu renklere geçer. Ekranda sayfa o zaman açık çizgili koyu bir kâğıttır; yazdırma, PDF ve DXF her zaman normal beyaz kâğıdı kullanır.
+Cihazlar, Tel Numaraları, Çeviriler ve Sorunlar tam sayfa açılır; sağ üstlerindeki **Çizimin yanında** aynı tabloyu çizimin altına koyar. Çizerken `F8`, `Ctrl+D` ve simgeler onları doğrudan orada açar. Bir satıra çift tıklamak parçayı sayfasında gösterir.
 
-Görünür bir şey değiştirmeyen işlemler (kopyalama, kaydetme, sayfa yapıştırma) çizimin altında kısa bir mesajla onaylanır.
+Her panel sekmesi başka bir kenara veya çizimin altına sürüklenebilir; kenarındaki ok paneli katlar. **Yalnız Sayfa** (`F11`) sayfayı tek başına gösterir.
+
+Koyu renklerde sayfa açık çizgili koyu bir kâğıttır; yazdırma, PDF ve DXF her zaman normal beyaz kâğıdı kullanır. Görünür bir şey değiştirmeyen işlemler (kopyalama, kaydetme, sayfa yapıştırma) çizimin altında kısa bir mesajla onaylanır.
+
+### 1.1 Kendi yazıları olan malzemeler
+
+Bir PLC kartı, sürücü ya da invertör **tek malzemedir**: çerçevesi, adlarıyla klemensleri ve yazılarının yerleri (her girişin görevi, sürücünün modeli, eksen) bir aradadır. Doldurmak için **çift tıklayın** (ya da sağ tıklama > **Bu malzemenin yazıları...**): her klemens bir satır, her dil bir sütun. Excel'den kopyalanan blok `Ctrl+V` ile yapıştırılır. Kart taşınınca hepsi birlikte taşınır; bağlantı noktaları telleri tutar.
 
 ## 2. Elle eksiksiz bir proje
 
 1. **Dosya > Yeni Proje...**: adı, klasörü ve dilleri girin.
 2. **Sayfa > Sayfa Ekle...**: başlığı ve türü (elektrik, pnömatik, diğer) girin. Her sayfa için tekrarlayın veya sayfaları ilerledikçe ekleyin.
-3. **Sembol yerleştirme**: sembolü Araç Kutusu'nda bulun (arama kutusuna yazın), sonra sayfaya sürükleyin; veya çift tıklayıp her kopya için sayfaya tıklayın. `R` döndürür, `M` aynalar, `Esc` yerleştirmeyi bitirir. Cihaz etiketi (`-K1`, `-Q2` ...) kendiliğinden artar; Özellikler'den değiştirebilirsiniz.
+3. **Sembol yerleştirme**: sembolü Malzemeler'de bulun (arama kutusuna yazın), sonra sayfaya sürükleyin; veya çift tıklayıp her kopya için sayfaya tıklayın. `R` döndürür, `M` aynalar, `Esc` yerleştirmeyi bitirir. Cihaz etiketi (`-K1`, `-Q2` ...) kendiliğinden artar; Özellikler'den değiştirebilirsiniz.
 4. **Tel çizme**: Tel aracını seçin ve pinden pine tıklayın. Her tıklama bir köşe oluşturur; bir pine tıklamak teli bitirir, çift tıklama veya `Enter` teli herhangi bir yerde (örneğin başka bir telin üzerinde) bitirir. Kırmızı halkalar hiçbir yere bağlı olmayan tel uçlarını gösterir.
 5. **Malzemeler**: bir sembolü seçin ve Özellikler'de parça numarasını seçin. Parçalar **Kütüphane > Malzeme Veritabanı...** içinde tutulur. Malzemeyi cihaz başına tek bir sembole verin.
 6. **Yazılar**: Yazı aracı, tıklayın, yazın. Çevrilmesi gereken yazılar için bunun yerine Çeviriler panelinden bir anahtarı sayfaya sürükleyin (bölüm 5).
@@ -97,10 +102,10 @@ Tek proje bir makinenin tüm varyantlarını içerir. Opsiyon, makinede olabilen
 ## 8. Çapraz referanslar ve listeler
 
 - **Çapraz referanslar**: aynı etiketi taşıyan semboller tek bir cihazın parçalarıdır (kontaktör bobini ve kontakları). Program her birinin altında diğerlerinin yerini mavi renkte sayfa.sütun olarak gösterir (`→ 003.2  005.4`). Oraya gitmek için sembole sağ tıklayıp **diğer parçalarına git**'i kullanın. **Görünüm > Çapraz Referansları Göster** bunları kapatır.
-- **Referans okları**: bir potansiyel başka sayfada devam ediyorsa teli *Referans: başka sayfada devam eder* sembolünde bitirin ve sonraki sayfada *Referans: başka sayfadan gelir* ile başlatın (Araç Kutusu, References grubu). Özellikler'de ikisine aynı etiketi verin, örneğin `24V`. Her ok, eşinin sayfasını gösterir.
+- **Referans okları**: bir potansiyel başka sayfada devam ediyorsa teli *Referans: başka sayfada devam eder* sembolünde bitirin ve sonraki sayfada *Referans: başka sayfadan gelir* ile başlatın (Malzemeler, References grubu). Özellikler'de ikisine aynı etiketi verin, örneğin `24V`. Her ok, eşinin sayfasını gösterir.
 - **Listeler**: **Araçlar > Liste Oluştur...** çizimlerden liste sayfaları yazar: içindekiler (sayfa 000), malzeme listesi, cihaz listesi, klemens listesi ve tel listesi. Bunlar normal sayfalardır: çizimler gibi gösterilir, yazdırılır ve kaydedilir. Çizimleri değiştirdikten sonra **Araçlar > Listeleri Güncelle**'ye (`F9`) basın. Liste sayfalarını elle düzenlemeyin; sonraki güncelleme onları değiştirir.
 - **Malzeme içe aktarma**: **Kütüphane > Malzeme İçe Aktar (JSON / CSV)...** bir dosyadan parça ekler. Tabloda `partNo` ve isteğe bağlı `manufacturer`, `group`, `tr`, `en`, `specs`, `stockNo` başlıklı bir başlık satırı olmalıdır. Mevcut parçalar korunur; yalnızca boş alanları doldurulur.
-- **Caddy++ projeleri**: dönüştürülen projeler eski çizimlerin sembollerini kendi `symbols` klasöründe tutar; bunlar Araç Kutusu'nda *Caddy* grubunda görünür. **Dosya > Proje Aç...** ile `project.json` dosyasını seçerek açın. Parça numaraları, **Kütüphane > Malzeme İçe Aktar** ile `Import/Caddy-components.json` alındıktan sonra malzeme listesinde bulunur. Bağlantı noktası olmayan çizilmiş bir kutuda biten teller **Projeyi Doğrula** listesinde açık uç olarak görünür; Caddy++'ta da öyle çizilmişlerdi.
+- **Caddy++ projeleri**: dönüştürülen projeler eski çizimlerin sembollerini kendi `symbols` klasöründe tutar; bunlar Malzemeler'de *Caddy* grubunda görünür. **Dosya > Proje Aç...** ile `project.json` dosyasını seçerek açın. Parça numaraları, **Kütüphane > Malzeme İçe Aktar** ile `Import/Caddy-components.json` alındıktan sonra malzeme listesinde bulunur. Bağlantı noktası olmayan çizilmiş bir kutuda biten teller **Projeyi Doğrula** listesinde açık uç olarak görünür; Caddy++'ta da öyle çizilmişlerdi.
 
 ## 9. Sürümler
 
@@ -150,6 +155,9 @@ Program bir yapay zekâ ile kendiliğinden konuşmaz. Yapay zekânın ihtiyaç d
 | `Ctrl+Z`, `Ctrl+Y` (veya `Ctrl+Shift+Z`), `Ctrl+A` | geri al, yinele, tümünü seç |
 | `F2` | proje listesinde seçili sayfanın veya projenin özellikleri |
 | `F1` | bu kılavuz |
+| `Alt+Home`, `Alt+1` | Ana Sayfa, çizim |
+| `Ctrl+B` | soldaki liste: adlarla ya da yalnız simgeler |
+| `F11` | sayfa tek başına ve geri |
 | `F5` | projeyi diskten yeniden yükle |
 | `F8` | projeyi doğrula |
 | `F9` | oluşturulan listeleri güncelle |

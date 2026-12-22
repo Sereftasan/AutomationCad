@@ -24,6 +24,7 @@ namespace AutomationCad.Core
 
     public class FindHit
     {
+        public TextEntity Text;          // the text found: the part itself, or a field of a symbol
         public Page Page;
         public Entity Entity;
         public FindField Field;
@@ -61,16 +62,15 @@ namespace AutomationCad.Core
                 if (o.OnlyPage != null && pg != o.OnlyPage) continue;
                 foreach (Entity e in pg.Entities)
                 {
-                    TextEntity t = e as TextEntity;
                     SymbolEntity s = e as SymbolEntity;
                     WireEntity w = e as WireEntity;
-                    if (t != null && o.Texts)
+                    foreach (TextEntity t in !o.Texts ? new List<TextEntity>() : s != null ? s.Fields : e is TextEntity ? new List<TextEntity> { (TextEntity)e } : new List<TextEntity>())
                     {
                         string shown = t.DisplayText;
                         if (t.Key != "" && shown != t.Text && rx.IsMatch(shown))
-                            hits.Add(new FindHit { Page = pg, Entity = e, Field = FindField.Translation, Value = shown, Key = t.Key });
+                            hits.Add(new FindHit { Page = pg, Entity = e, Text = t, Field = FindField.Translation, Value = shown, Key = t.Key });
                         else if (rx.IsMatch(t.Text ?? ""))
-                            hits.Add(new FindHit { Page = pg, Entity = e, Field = FindField.Text, Value = t.Text });
+                            hits.Add(new FindHit { Page = pg, Entity = e, Text = t, Field = FindField.Text, Value = t.Text });
                     }
                     if (s != null)
                     {
@@ -103,14 +103,14 @@ namespace AutomationCad.Core
                 {
                     case FindField.Text:
                         {
-                            TextEntity t = (TextEntity)h.Entity;
+                            TextEntity t = h.Text;
                             string v = rx.Replace(t.Text, rep);
                             if (v != t.Text) { t.Text = v; n++; }
                             break;
                         }
                     case FindField.Translation:
                         {
-                            TextEntity t = (TextEntity)h.Entity;
+                            TextEntity t = h.Text;
                             if (!keysDone.Add(h.Key)) break;
                             LocText lt;
                             if (p.Translations.TryGetValue(h.Key, out lt))

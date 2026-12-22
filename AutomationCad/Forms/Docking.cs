@@ -41,13 +41,22 @@ namespace AutomationCad.Forms
         private readonly List<DockTab> tabs = new List<DockTab>();
         private Rectangle dragFrame = Rectangle.Empty;
 
-        /// <summary>The space between the cards and around them.</summary>
-        public const int Gap = 10;
+        /// <summary>The room between the drawing and the panels.</summary>
+        public const int Gap = 8;
+
+        private bool alone;
+
+        /// <summary>Only the middle is shown (a page like Home or Translations, or F11): the side panels are put away for now.</summary>
+        public bool Alone
+        {
+            get { return alone; }
+            set { if (alone != value) { alone = value; UpdateLayout(); } }
+        }
 
         public DockManager(Control host, Control center)
         {
             this.host = host;
-            host.Padding = new Padding(Gap);
+            host.Padding = new Padding(0, 0, Gap, 4);
             left = new DockColumn(this, true) { Width = (int)App.Settings.Num("dockLeftWidth", 240), MinimumSize = new Size(IconStrip.StripWidth + 2, 0) };
             right = new DockColumn(this, false) { Width = (int)App.Settings.Num("dockRightWidth", 290), MinimumSize = new Size(IconStrip.StripWidth + 2, 0) };
             leftSplitter = new GapSplitter { Width = Gap, MinSize = 200 };
@@ -195,6 +204,11 @@ namespace AutomationCad.Forms
 
         public void UpdateLayout()
         {
+            if (alone)
+            {
+                foreach (Control c in new Control[] { left, right, bottom, leftSplitter, rightSplitter, bottomSplitter }) c.Visible = false;
+                return;
+            }
             left.UpdateLayout();
             right.UpdateLayout();
             bottom.UpdateLayout();
@@ -894,7 +908,24 @@ namespace AutomationCad.Forms
             Content = content;
         }
 
-        public bool IsOpen { get { return form != null || tab != null; } }
+        public bool IsOpen { get { return form != null || tab != null || page != null; } }
+
+        private Control page;
+
+        /// <summary>The window is shown as a whole page of the main window (its line in the list at the left).</summary>
+        public bool IsPage { get { return page != null; } }
+
+        /// <summary>Puts the content into a page of the main window; Show() takes it beside the drawing again.</summary>
+        public void AsPage(Control place)
+        {
+            if (page == place) return;
+            Detach();
+            page = place;
+            Content.Visible = true;
+            Content.Dock = DockStyle.Fill;
+            place.Controls.Add(Content);
+            Content.BringToFront();
+        }
         public bool IsDocked { get { return tab != null; } }
         /// <summary>Where the window is docked, or null when it floats or is closed.</summary>
         public DockSpot? DockedAt { get { return tab != null ? tab.Spot : (DockSpot?)null; } }
@@ -970,6 +1001,11 @@ namespace AutomationCad.Forms
 
         private void Detach()
         {
+            if (page != null)
+            {
+                page.Controls.Remove(Content);
+                page = null;
+            }
             if (form != null)
             {
                 FloatForm f = form;

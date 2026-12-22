@@ -1,0 +1,151 @@
+{
+ "id": "magnetic_brake",
+ "name": {
+  "en": "Magnetic brake",
+  "tr": "Manyetik fren"
+ },
+ "category": "Kaban/Loads",
+ "tagPrefix": "-Y",
+ "tagPos": [
+  -7.5,
+  -4.37
+ ],
+ "showPinNames": false,
+ "pins": [
+  {
+   "name": "",
+   "x": 0,
+   "y": 0
+  },
+  {
+   "name": "",
+   "x": 9.1,
+   "y": -8.75
+  },
+  {
+   "name": "",
+   "x": 0.1,
+   "y": -7.65
+  }
+ ],
+ "graphics": [
+  {
+   "type": "line",
+   "points": [
+    [
+     5,
+     -2.5
+    ],
+    [
+     5,
+     -7.5
+    ],
+    [
+     -5,
+     -7.5
+    ],
+    [
+     -5,
+     -2.5
+    ]
+   ],
+   "closed": true
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     0,
+     -2.5
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     8,
+     -7.45
+    ],
+    [
+     8,
+     -2.55
+    ],
+    [
+     9.1,
+     -1.73
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     8,
+     -7.45
+    ],
+    [
+     9.1,
+     -8.14
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     9.1,
+     -8.45
+    ],
+    [
+     9.1,
+     -1.35
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     9.1,
+     -8.45
+    ],
+    [
+     9.1,
+     -8.75
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     9.1,
+     -1.35
+    ],
+    [
+     9.1,
+     -1.05
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "points": [
+    [
+     5,
+     -5
+    ],
+    [
+     8,
+     -5
+    ]
+   ],
+   "style": "dashed"
+  }
+ ]
+}

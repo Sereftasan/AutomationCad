@@ -215,6 +215,8 @@ namespace AutomationCad.Core
             List<Item> symbols = new List<Item>();
             string lastNumeric = "";
             bool orderReported = false;
+            Dictionary<string, KeyValuePair<Page, List<SymbolEntity>>> unknownParts = new Dictionary<string, KeyValuePair<Page, List<SymbolEntity>>>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<SymbolEntity, Page> pageOf = new Dictionary<SymbolEntity, Page>();
             foreach (Page pg in prj.Pages)
             {
                 Page page = pg;
@@ -254,20 +256,16 @@ namespace AutomationCad.Core
                         }
                         if (s.Component != "" && lib.FindComponent(s.Component) == null)
                         {
-                            SymbolEntity sym = s;
-                            Issue issue = add(false, pg, e, string.Format(L.T("Component '{0}' ({1}) is not in the component database."), s.Component, s.Tag));
-                            issue.Fixes.Add(Fix(string.Format(L.T("Add '{0}' to the component database"), s.Component), delegate
-                            {
-                                if (lib.FindComponent(sym.Component) != null) return;
-                                lib.Components.Add(new Component { PartNo = sym.Component, Symbol = sym.Symbol, Category = sym.Def != null ? sym.Def.Category.Split('/').Last() : "" });
-                                lib.SaveComponents();
-                            }, true));
-                            issue.Fixes.Add(Fix(L.T("Remove the component from this part"), delegate { sym.Component = ""; page.Modified = true; }, false));
+                            // once per part number, however many devices have it
+                            KeyValuePair<Page, List<SymbolEntity>> uses;
+                            if (!unknownParts.TryGetValue(s.Component, out uses)) unknownParts[s.Component] = uses = new KeyValuePair<Page, List<SymbolEntity>>(pg, new List<SymbolEntity>());
+                            uses.Value.Add(s);
+                            pageOf[s] = pg;
                         }
                         symbols.Add(new Item { Page = pg, Symbol = s, Expr = OptionExpr.And(pg.Opt, s.Opt) });
                     }
-                    TextEntity t = e as TextEntity;
-                    if (t != null && t.Key != "" && App.FindTranslationIn(prj, lib, t.Key) == null)
+                    foreach (TextEntity t in e is SymbolEntity ? ((SymbolEntity)e).Fields : e is TextEntity ? new List<TextEntity> { (TextEntity)e } : new List<TextEntity>())
+                    if (t.Key != "" && App.FindTranslationIn(prj, lib, t.Key) == null)
                     {
                         TextEntity text = t;
                         Issue issue = add(false, pg, e, string.Format(L.T("Translation key '{0}' does not exist."), t.Key));
@@ -355,6 +353,25 @@ namespace AutomationCad.Core
                     Issue issue = add(false, pg, null, string.Format(L.T("{0} potential(s) have no wire number."), unnumbered));
                     issue.Fixes.Add(new IssueFix { Text = L.T("Open wire numbering..."), Command = "wire-numbers" });
                 }
+            }
+            foreach (KeyValuePair<string, KeyValuePair<Page, List<SymbolEntity>>> u in unknownParts)
+            {
+                List<SymbolEntity> devices = u.Value.Value;
+                SymbolEntity first = devices[0];
+                string partNo = first.Component;
+                List<string> tags = devices.Select(x => x.Tag).Where(x => x != "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                string who = tags.Count == 0 ? L.T("no tag") : string.Join(", ", tags.Take(4)) + (tags.Count > 4 ? string.Format(L.T(" and {0} more"), tags.Count - 4) : "");
+                Issue issue = add(false, u.Value.Key, first, string.Format(L.T("Component '{0}' ({1}) is not in the component database."), partNo, who));
+                issue.Fixes.Add(Fix(string.Format(L.T("Add '{0}' to the component database"), partNo), delegate
+                {
+                    if (lib.FindComponent(partNo) != null) return;
+                    lib.Components.Add(new Component { PartNo = partNo, Symbol = first.Symbol, Category = first.Def != null ? first.Def.Category.Split('/').Last() : "" });
+                    lib.SaveComponents();
+                }, true));
+                issue.Fixes.Add(Fix(devices.Count == 1 ? L.T("Remove the component from this part") : string.Format(L.T("Remove the component from these {0} parts"), devices.Count), delegate
+                {
+                    foreach (SymbolEntity x in devices) { x.Component = ""; pageOf[x].Modified = true; }
+                }, false));
             }
 
             // ----- designations that must be unique, unless the options make sure the two never exist together

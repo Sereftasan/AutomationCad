@@ -115,6 +115,8 @@ namespace AutomationCad.Drawing
 
         /// <summary>Double click on a text that uses a translation key.</summary>
         public event Action<TextEntity> KeyTextDoubleClicked;
+        /// <summary>A symbol was double-clicked: its texts are filled in.</summary>
+        public Action<SymbolEntity> EditFields;
         /// <summary>Asked first on Ctrl+V: returns true when the clipboard held something else than drawing parts and it was pasted (a page).</summary>
         public Func<bool> PasteOther;
 
@@ -1180,7 +1182,10 @@ namespace AutomationCad.Drawing
         {
             base.OnMouseDoubleClick(e);
             if (Tool != CadTool.Select || !Editable || e.Button != MouseButtons.Left) return;
-            TextEntity t = HitTest(ToPage(e.Location)) as TextEntity;
+            Entity hit = HitTest(ToPage(e.Location));
+            SymbolEntity component = hit as SymbolEntity;
+            if (component != null && EditFields != null) { drag = Drag.None; EditFields(component); return; }
+            TextEntity t = hit as TextEntity;
             if (t == null || TextPrompt == null) return;
             drag = Drag.None;
             if (!string.IsNullOrEmpty(t.Key) && KeyTextDoubleClicked != null) { KeyTextDoubleClicked(t); return; }

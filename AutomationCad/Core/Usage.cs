@@ -30,7 +30,7 @@ namespace AutomationCad.Core
         {
             List<KeyUsage> list = new List<KeyUsage>();
             foreach (Page pg in p.Pages)
-                foreach (TextEntity t in pg.Entities.OfType<TextEntity>())
+                foreach (TextEntity t in pg.AllTexts())
                     if (string.Equals(t.Key, key, StringComparison.Ordinal))
                         list.Add(new KeyUsage { ProjectName = p.Name, ProjectFolder = p.Folder, PageId = pg.Id, EntityId = t.Id, Text = t.Text });
             return list;
@@ -40,7 +40,7 @@ namespace AutomationCad.Core
         {
             Dictionary<string, int> d = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (Page pg in p.Pages)
-                foreach (TextEntity t in pg.Entities.OfType<TextEntity>())
+                foreach (TextEntity t in pg.AllTexts())
                     if (!string.IsNullOrEmpty(t.Key)) d[t.Key] = (d.ContainsKey(t.Key) ? d[t.Key] : 0) + 1;
             return d;
         }
@@ -126,6 +126,11 @@ namespace AutomationCad.Core
                 if (ents == null) continue;
                 foreach (JsonObject e in ents.OfType<JsonObject>())
                 {
+                    JsonObject fields = e.Str("type") == "symbol" ? e.Obj("fields") : null;
+                    if (fields != null)
+                        foreach (JsonObject x in fields.Keys.Select(k => fields[k]).OfType<JsonObject>())
+                            if (x.Str("key") != "")
+                                yield return new KeyValuePair<string, KeyUsage>(x.Str("key"), new KeyUsage { ProjectName = name, ProjectFolder = folder, PageId = Path.GetFileNameWithoutExtension(file), EntityId = e.Str("id"), Text = x.Str("text") });
                     string key = e.Str("key");
                     if (key == "" || e.Str("type") != "text") continue;
                     yield return new KeyValuePair<string, KeyUsage>(key, new KeyUsage

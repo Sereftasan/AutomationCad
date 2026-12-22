@@ -13,7 +13,7 @@ using AutomationCad.Drawing;
 
 namespace AutomationCad.Forms
 {
-    public class MainForm : Form
+    public partial class MainForm : Form
     {
         private Project project;                                         // the active project
         private readonly List<Project> projects = new List<Project>();   // all open projects (shown in the Pages panel)
@@ -22,7 +22,9 @@ namespace AutomationCad.Forms
         private const int HeaderHeight = 38, PageRowHeight = 30;
         private readonly CadCanvas canvas = new CadCanvas();
         private readonly MenuStrip menu = new MenuStrip();
-        private readonly ToolStrip toolbar = new ToolStrip();
+        private readonly ToolStrip toolbar = new ToolStrip();          // the icon row beside the menus: the project's commands
+        private readonly ToolStrip drawBar = new ToolStrip();          // over the drawing: the drawing tools
+        private ToolStrip toolTarget;                                  // the bar Tool() adds to
         private readonly StatusStrip status = new StatusStrip();
         private readonly ToolStripStatusLabel statusHint = new ToolStripStatusLabel();
         private readonly ToolStripStatusLabel statusOptions = new ToolStripStatusLabel();
@@ -45,8 +47,8 @@ namespace AutomationCad.Forms
         private readonly CommandPopup commandPopup = new CommandPopup();
         private ToolStripControlHost commandHost;
         private PillButton optionsPill, langPill;
-        private ToolStripButton namesToggle, xrefButton;
-        private bool toolbarNames;
+        private ToolStripButton xrefButton;
+        private const int ToolIcon = 20;
 
         // side panels
         private readonly Panel pagesPanel = new Panel();
@@ -56,7 +58,7 @@ namespace AutomationCad.Forms
         private readonly TranslationsPanel translationsPanel = new TranslationsPanel();
         private readonly PropertyGrid props = new PropertyGrid();
         private readonly OptionsPanel optionsPanel;
-        private readonly DockManager dock;
+        private DockManager dock;
 
         private readonly Dictionary<CadTool, ToolStripButton> toolButtons = new Dictionary<CadTool, ToolStripButton>();
         private ToolStripButton gridButton, snapButton, namesButton, openEndsButton, duplicateButton;
@@ -79,11 +81,10 @@ namespace AutomationCad.Forms
             MinimumSize = new Size(900, 560);
             WindowState = FormWindowState.Maximized;
             showPageNames = App.Settings.Bool("showPageNames", true);
-            toolbarNames = App.Settings.Bool("toolbarNames", false);
             ToolStripManager.Renderer = new ModernRenderer();
 
             // ----- pages panel
-            pagesPanel.BackColor = Theme.Surface;
+            pagesPanel.BackColor = pageList.BackColor = Theme.Window;
             StyleBar(pagesBar);
             pageList.DrawMode = DrawMode.OwnerDrawVariable;
             pageList.IntegralHeight = false;
@@ -104,16 +105,17 @@ namespace AutomationCad.Forms
             Ui.Add(pagesPanel, pageList, DockStyle.Fill);
 
             // ----- symbols panel
-            symbolsPanel.Place = delegate(string id) { if (canvas.Page != null) canvas.StartPlaceSymbol(id); };
+            symbolsPanel.Place = delegate(string id) { ShowView("drawing"); if (canvas.Page != null) canvas.StartPlaceSymbol(id); };
             canvas.SymbolPlaced += delegate(string id) { symbolsPanel.NoteRecent(id); };
             symbolsPanel.GoTo = GoToUsage;
             symbolsPanel.GetProject = delegate { return project; };
             symbolsPanel.ExtraFolders = OtherProjectFolders;
             translationsPanel.GoTo = GoToUsage;
             translationsPanel.ExtraFolders = OtherProjectFolders;
-            translationsPanel.PlaceKey = delegate(string key, string text) { if (canvas.Page != null) canvas.StartPlaceKey(key, text); };
+            translationsPanel.PlaceKey = delegate(string key, string text) { ShowView("drawing"); if (canvas.Page != null) canvas.StartPlaceKey(key, text); };
             translationsPanel.Saved = delegate
             {
+                CountMissing();
                 FillLanguages();
                 canvas.Invalidate();
                 RefreshPages(canvas.Page);
@@ -132,60 +134,7 @@ namespace AutomationCad.Forms
             optionsPanel.Export = ExportCombination;
             optionsPanel.OptionsChanged += delegate { OptionsChanged(); };
 
-            // ----- window layout: menu row, icon row (a card in the white top band), the cards, the status bar
-            status.SizingGrip = false;
-            status.AutoSize = false;
-            status.Height = 30;
-            status.BackColor = Theme.Surface;
-            status.Font = StatusFont;
-            status.Padding = new Padding(8, 0, 8, 0);
-            status.Renderer = new ModernRenderer();
-            status.ShowItemToolTips = true;
-            menu.ShowItemToolTips = true;
-            menu.BackColor = Theme.Surface;
-            menu.Font = Theme.MenuFont;
-            menu.Padding = new Padding(8, 3, 8, 3);
-            menu.Renderer = new ModernRenderer();
-            menu.MenuActivate += delegate { HideCommandList(); RichTip.HideTip(); };
-            toolbar.GripStyle = ToolStripGripStyle.Hidden;
-            toolbar.BackColor = Theme.Surface;
-            toolbar.Renderer = new CardRenderer();
-            toolbar.AutoSize = false;
-            toolbar.ShowItemToolTips = false;
-            toolbar.MouseUp += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Right && toolbar.GetItemAt(e.Location) == null) ToolbarMenu().Show(toolbar, e.Location); };
-            canvas.ShowOpenEnds = App.Settings.Bool("showOpenEnds", true);
-            SetupCommandSearch();
-            SetupPageTabs();
-            zoomSlider.ValueChanged += delegate { canvas.SetZoomPercent(zoomSlider.Value); };
-
-            // the page card: page tabs over the drawing
-            Ui.Add(pageCard, pageTabs, DockStyle.Top);
-            Ui.Add(pageCard, canvas, DockStyle.Fill);
-
-            MainMenuStrip = menu;
-            Ui.Add(this, menu, DockStyle.Top);
-            Ui.Add(this, toolbar, DockStyle.Top);
-            Ui.Add(this, status, DockStyle.Bottom);
-            Ui.Add(this, host, DockStyle.Fill);
-
-            // the new window design has its own default arrangement of the panels (once; later moves are remembered)
-            if (App.Settings.Num("layoutVersion", 0) < 2)
-            {
-                foreach (string k in new[] { "dock", "dockBottomWide", "dockBottomHeight", "dockLeftWidth", "dockRightWidth" }) App.Settings.Remove(k);
-                App.Settings["dockLeftCollapsed"] = false;
-                App.Settings["dockRightCollapsed"] = false;
-                App.Settings["dockBottomCollapsed"] = false;
-                App.Settings["layoutVersion"] = 2.0;
-            }
-            dock = new DockManager(host, pageCard);
-            dock.Add(new DockTab { Key = "symbols", Icon = "symbols", Title = "Toolbox", Content = symbolsPanel, Spot = DockSpot.LeftTop });
-            dock.Add(new DockTab { Key = "properties", Icon = "properties", Title = "Properties", Content = propsPanel, Spot = DockSpot.RightTop });
-            dock.Add(new DockTab { Key = "pages", Icon = "project", Title = "Projects", Content = pagesPanel, Spot = DockSpot.RightTop });
-            dock.Add(new DockTab { Key = "options", Icon = "options", Title = "Options", Content = optionsPanel, Spot = DockSpot.RightTop });
-            dock.Add(new DockTab { Key = "translations", Icon = "translate", Title = "Translations", Content = translationsPanel, Spot = DockSpot.Bottom });
-            dock.Activate("symbols");
-            dock.Activate("properties");
-            Theme.Changed += delegate { BeginInvoke(new Action(AfterThemeChange)); };
+            BuildWindow();
 
             canvas.TextPrompt = delegate(string current) { return InputBox.Show(this, L.T("Text"), L.T("Text:"), current, true); };
             canvas.AskSplitNumbers = delegate(string label, List<WireEntity> pieces)
@@ -193,6 +142,7 @@ namespace AutomationCad.Forms
                 using (SplitNumbersForm f = new SplitNumbersForm(project, canvas.Page, label, pieces)) f.ShowDialog(this);
             };
             canvas.ContextMenuRequested += ShowCanvasMenu;
+            canvas.EditFields = EditFields;
             canvas.KeyTextDoubleClicked += delegate(TextEntity t) { EditTranslations(t.Key); };
             canvas.AutoBreakWires = App.Settings.Bool("autoBreakWires", true);
             optionsPanel.GoToPage = delegate(Page pg) { if (pg != canvas.Page) RefreshPages(pg); };
@@ -237,6 +187,8 @@ namespace AutomationCad.Forms
                     if (SameFolder(folder, last)) activate = p;
                 }
                 Activate(activate ?? projects.FirstOrDefault(), null);
+                ShowView(StartRequest == null ? "home" : "drawing");
+                ActiveControl = StartRequest == null ? (Control)pageList : canvas;
                 canvas.ZoomFit();
                 UpdateZoom();
                 if (App.Lib.Warnings.Count > 0)
@@ -263,8 +215,8 @@ namespace AutomationCad.Forms
         private static void StyleBar(ToolStrip bar)
         {
             bar.GripStyle = ToolStripGripStyle.Hidden;
-            bar.BackColor = Theme.Surface;
-            bar.Renderer = new ModernRenderer();
+            bar.BackColor = Theme.Window;
+            bar.Renderer = new CardRenderer();
             bar.Padding = new Padding(4, 2, 4, 2);
         }
 
@@ -287,77 +239,36 @@ namespace AutomationCad.Forms
         }
 
         /// <summary>
-        /// Button of the icon row: the icon, and its short name under it when the names are switched on. The rich tooltip
+        /// Button of the icon row or of the drawing tools: the icon. The rich tooltip
         /// shows the full name, the shortcut key and one line of help.
         /// </summary>
         private ToolStripButton Tool(string icon, string name, string shortName, EventHandler click, string key, string help)
         {
-            ToolStripButton b = new ToolStripButton(L.T(shortName), Icons.Get(icon, 24), click) { ImageScaling = ToolStripItemImageScaling.None, Tag = icon };
+            ToolStripButton b = new ToolStripButton(L.T(shortName), Icons.Get(icon, ToolIcon), click) { ImageScaling = ToolStripItemImageScaling.None, Tag = icon };
             AddTool(b, name, key, help);
             return b;
         }
 
         private void AddTool(ToolStripItem b, string name, string key, string help)
         {
-            b.Margin = new Padding(1, 0, 1, 0);
+            b.Margin = new Padding(0);
             b.AutoToolTip = false;
             StyleToolItem(b);
             string title = L.T(name), h = L.T(help);
             RichTip.Attach(b, () => new[] { title, key ?? "", h });
-            toolbar.Items.Add(b);
+            toolTarget.Items.Add(b);
         }
 
-        /// <summary>Icon only (36 x 36), or the icon over its name (at least 50 px wide) when the names are switched on.</summary>
         private void StyleToolItem(ToolStripItem b)
         {
             b.AutoSize = false;
             b.ImageScaling = ToolStripItemImageScaling.None;
-            if (toolbarNames)
-            {
-                b.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText;
-                b.TextImageRelation = TextImageRelation.ImageAboveText;
-                b.Font = Theme.ButtonName;
-                b.Size = new Size(Math.Max(50, TextRenderer.MeasureText(b.Text, Theme.ButtonName).Width + 12), 56);
-            }
-            else
-            {
-                b.DisplayStyle = ToolStripItemDisplayStyle.Image;
-                b.Size = new Size(36, 36);
-            }
+            b.DisplayStyle = ToolStripItemDisplayStyle.Image;
+            int s = toolTarget == drawBar ? 34 : 38;
+            b.Size = new Size(s, s);
         }
 
-        private void Group() { toolbar.Items.Add(new ToolStripSeparator { Margin = new Padding(5, 0, 5, 0) }); }
-
-        /// <summary>The height of the icon row follows the buttons (set explicitly: an auto-sized tool strip does not always grow).</summary>
-        private void LayoutToolbar()
-        {
-            int itemH = toolbarNames ? 56 : 36;
-            toolbar.Padding = new Padding(CardRenderer.SideMargin + 6, CardRenderer.TopMargin + 4, CardRenderer.SideMargin + 6, CardRenderer.BottomMargin + 4);
-            toolbar.Height = itemH + toolbar.Padding.Vertical + 1;
-            toolbar.PerformLayout();
-            toolbar.Invalidate();
-        }
-
-        /// <summary>Shows or hides the names under the toolbar buttons (remembered; the same setting name as the Automation Suite).</summary>
-        private void SetToolbarNames(bool on)
-        {
-            toolbarNames = on;
-            App.Settings["toolbarNames"] = on;
-            App.SaveSettings();
-            toolbar.SuspendLayout();
-            foreach (ToolStripItem i in toolbar.Items) if (!(i is ToolStripSeparator)) StyleToolItem(i);
-            toolbar.ResumeLayout();
-            SetChecked(namesToggle, on);
-            LayoutToolbar();
-        }
-
-        private ContextMenuStrip ToolbarMenu()
-        {
-            ContextMenuStrip m = new ContextMenuStrip { Renderer = new ModernRenderer() };
-            m.Items.Add(NamesItem());
-            Theme.Roomy(m.Items);
-            return m;
-        }
+        private void Group() { toolTarget.Items.Add(new ToolStripSeparator { Margin = new Padding(3, 0, 3, 0) }); }
 
         /// <summary>A toggle or the active tool: soft-green background and the icon in the accent colour.</summary>
         private static void SetChecked(ToolStripButton b, bool on)
@@ -365,7 +276,7 @@ namespace AutomationCad.Forms
             if (b == null) return;
             b.Checked = on;
             string icon = b.Tag as string;
-            if (icon != null) b.Image = on ? Icons.Accent(icon, 24) : Icons.Get(icon, 24);
+            if (icon != null) b.Image = on ? Icons.Accent(icon, ToolIcon) : Icons.Get(icon, ToolIcon);
         }
 
         private ToolStripButton Small(ToolStrip bar, string icon, string name, EventHandler click)
@@ -450,6 +361,12 @@ namespace AutomationCad.Forms
                 Item("Renumber Pages", delegate { RenumberPages(); }, "renumber")));
 
             menu.Items.Add(Sub("&View",
+                Item("Home", delegate { ShowView("home"); }, "cube", Keys.Alt | Keys.Home),
+                Item("Drawing", delegate { ShowView("drawing"); }, "pages", Keys.Alt | Keys.D1),
+                new ToolStripSeparator(),
+                sideListItem = Item("Side List", delegate { ToggleSideList(); }, "dock_left", Keys.Control | Keys.B),
+                focusItem = Item("Focus on the Page", delegate { SetFocusMode(!focusMode); }, "zoom_fit", Keys.F11),
+                new ToolStripSeparator(),
                 Item("Zoom to Fit", delegate { canvas.ZoomFit(); }, "zoom_fit", Keys.None, "F"),
                 Item("Show Grid", delegate { ToggleGrid(); }, "grid"),
                 Item("Snap to Grid (2.5 mm)", delegate { ToggleSnap(); }, "snap"),
@@ -461,21 +378,16 @@ namespace AutomationCad.Forms
                 Sub("Side Panels",
                     Item("Toolbox", delegate { dock.Activate("symbols"); }, "symbols"),
                     Item("Properties", delegate { dock.Activate("properties"); }, "properties"),
-                    Item("Projects", delegate { dock.Activate("pages"); }, "project"),
                     Item("Options", delegate { dock.Activate("options"); }, "options"),
-                    Item("Translations", delegate { dock.Activate("translations"); }, "translate")),
+                    Item("Translations", delegate { EditTranslations(null); }, "translate")),
                 new ToolStripSeparator(),
                 ThemeItem(),
-                NamesItem(),
                 Sub("Program Language", uiEn, uiTr)));
-
-            menu.Items.Add(Sub("&Options",
-                Item("Options Panel", delegate { dock.Activate("options"); }, "options"),
-                Item("Verify Project", delegate { ShowVerify(); }, "verify", Keys.F8),
-                Item("Export Shown Combination as Project...", delegate { ExportCombination(); }, "export")));
 
             menu.Items.Add(Sub("&Tools",
                 Item("Verify Project", delegate { ShowVerify(); }, "verify", Keys.F8),
+                Item("Export Shown Combination as Project...", delegate { ExportCombination(); }, "export"),
+                new ToolStripSeparator(),
                 Item("Wire Numbers...", delegate { ShowWireNumbers(); }, "wire_numbers"),
                 Item("Devices...", delegate { ShowDevices(); }, "devices", Keys.Control | Keys.D),
                 Item("Renumber Devices...", delegate { RenumberDevices(); }, "renumber"),
@@ -516,21 +428,46 @@ namespace AutomationCad.Forms
                                   "\n\n" + L.T("Library:") + " " + App.LibraryPath);
                 }, "help")));
             Theme.Roomy(menu.Items);
-            foreach (ToolStripItem top in menu.Items) top.Padding = new Padding(8, 3, 8, 3);
-            BuildMenuRowEnd();
+            foreach (ToolStripItem top in menu.Items) top.Padding = new Padding(8, 4, 8, 4);
 
-            // ----- icon row: line icons in groups, the active tool in soft green, names under the icons as an option
+            // ----- the icon row beside the menus: the project's commands, in the Automation Suite's order
             toolbar.SuspendLayout();
             toolbar.Items.Clear();
-            toolButtons.Clear();
+            toolTarget = toolbar;
             Tool("new", "New Project", "New", delegate { NewProject(); }, "Ctrl+N", "Make a new, empty project in a folder of its own.");
             Tool("open", "Open Project", "Open", delegate { OpenProjectDialog(); }, "Ctrl+O", "Open a project. It is added to the projects that are open.");
             Tool("save", "Save", "Save", delegate { Save(); }, "Ctrl+S", "Save the active project. Every save is also kept as a version.");
-            Tool("history", "Version History...", "History", delegate { ShowHistory(); }, null, "Compare, restore or open the earlier saved versions.");
             Group();
             Tool("undo", "Undo", "Undo", delegate { canvas.Undo(); canvas.Focus(); }, "Ctrl+Z", "Undo the last change on this page.");
             Tool("redo", "Redo", "Redo", delegate { canvas.Redo(); canvas.Focus(); }, "Ctrl+Y", "Do the undone change again.");
             Group();
+            Tool("find", "Find and Replace...", "Find", delegate { ShowFind(); }, "Ctrl+F", "Find tags, texts, wire numbers and parts in the project, and replace them.");
+            Tool("devices", "Devices...", "Devices", delegate { ShowDevices(); }, "Ctrl+D", "Every device of the project: its places, part number and description.");
+            Tool("wire_numbers", "Wire Numbers...", "Wire numbers", delegate { ShowWireNumbers(); }, null, "Number the wires that have no number yet.");
+            Tool("translate", "Translations...", "Translations", delegate { EditTranslations(null); }, null, "Open the translations of the drawing texts.");
+            Tool("lists", "Generate Lists (parts, terminals, wires, contents)...", "Lists", delegate { GenerateLists(); }, null, "Make the parts list, the terminal, wire and cable lists and the table of contents as pages of the project.");
+            Tool("verify", "Verify Project", "Verify", delegate { ShowVerify(); }, "F8", "Check the project for problems, with suggested corrections.");
+            Group();
+            Tool("ai_request", "AI Request", "Ask AI", delegate { AiRequest(); }, "Ctrl+R", "Make a prompt for an AI chat from your request and the project files.");
+            Tool("ai_import", "Import AI Response", "AI import", delegate { AiImport(); }, "Ctrl+I", "Paste the answer of the AI and write the files it contains.");
+            Group();
+            ToolStripDropDownButton export = new ToolStripDropDownButton(L.T("Export"), Icons.Get("export", ToolIcon)) { ShowDropDownArrow = false, Tag = "export" };
+            export.DropDownItems.Add(Item("Export Bill of Materials (CSV)...", delegate { ExportBom(); }, "table"));
+            export.DropDownItems.Add(Item("Export Page as DXF (AutoCAD)...", delegate { ExportDxf(false); }, "dxf"));
+            export.DropDownItems.Add(Item("Export All Pages as DXF...", delegate { ExportDxf(true); }, "dxf"));
+            Theme.Roomy(export.DropDownItems);
+            AddTool(export, "Export", null, "Export the bill of materials, or the pages as DXF files for AutoCAD.");
+            Tool("print", "Print...", "Print", delegate { Print(false); }, "Ctrl+P", "Print the pages of the shown option combination.");
+            Group();
+            Tool("history", "Version History...", "History", delegate { ShowHistory(); }, null, "Compare, restore or open the earlier saved versions.");
+            Tool("help", "Manual", "Manual", delegate { ShowManual(); }, "F1", "How everything in the program works.");
+            toolbar.ResumeLayout();
+
+            // ----- the drawing tools over the page
+            drawBar.SuspendLayout();
+            drawBar.Items.Clear();
+            toolButtons.Clear();
+            toolTarget = drawBar;
             AddToolButton(CadTool.Select, "select", "Select", "Select", "Esc", "Click a part to select it, drag to move it. Drag over empty paper to select with a box.");
             AddToolButton(CadTool.Wire, "wire", "Wire", "Wire", null, "Click the points of the wire. Right-click or Enter finishes, Esc cancels.");
             AddToolButton(CadTool.Line, "line", "Line", "Line", null, "Click the points of the line. Right-click or Enter finishes, Esc cancels.");
@@ -540,11 +477,10 @@ namespace AutomationCad.Forms
             Tool("symbols", "Symbol", "Symbol", delegate { dock.Activate("symbols"); symbolsPanel.FocusSearch(); }, null, "Open the toolbox: double-click a symbol or drag it onto the page.");
             AddToolButton(CadTool.Trim, "trim", "Trim (cut away parts of lines and wires)", "Trim", "T", "Click the part of a line or wire to cut away, up to the next crossing.");
             Group();
-            // one rotate and one mirror: the other directions are rarely needed (Edit menu, Shift+R / Shift+M)
             Tool("rotate_cw", "Rotate Clockwise", "Rotate right", delegate { canvas.RotateSelection(true); canvas.Focus(); }, "R", "Turn the selected parts 90° to the right.");
             Tool("mirror", "Mirror Left / Right", "Mirror", delegate { canvas.MirrorSelection(); canvas.Focus(); }, "M", "Mirror the selected parts left and right.");
-            Group();
             Tool("delete", "Delete", "Delete", delegate { canvas.DeleteSelection(); canvas.Focus(); }, "Del", "Delete the selected parts.");
+            Group();
             Tool("make_symbol", "Create Symbol from Selection...", "Make symbol", delegate { CreateSymbol(); }, null, "Save the selected lines, wires and texts as a new library symbol.");
             Tool("explode", "Explode Symbol (to change it)", "Explode", delegate { ExplodeSymbol(); }, null, "Turn a placed symbol into lines and texts so it can be changed.");
             Group();
@@ -552,35 +488,15 @@ namespace AutomationCad.Forms
             gridButton = Tool("grid", "Show Grid", "Grid", delegate { ToggleGrid(); }, null, "Show or hide the grid dots.");
             snapButton = Tool("snap", "Snap to Grid (2.5 mm)", "Snap", delegate { ToggleSnap(); }, null, "Points jump to the 2.5 mm grid while you draw.");
             openEndsButton = Tool("open_ends", "Show Open Wire Ends", "Open ends", delegate { ToggleOpenEnds(); }, null, "Mark the wire ends that are not connected (on the screen only).");
-            Group();
-            Tool("wire_numbers", "Wire Numbers...", "Wire numbers", delegate { ShowWireNumbers(); }, null, "Number the wires that have no number yet.");
-            Tool("verify", "Verify Project", "Verify", delegate { ShowVerify(); }, "F8", "Check the project for problems, with suggested corrections.");
             xrefButton = Tool("xref", "Show Cross-references", "Cross-refs", delegate { ToggleXrefs(); }, null, "Show under each symbol where the other parts of its device are.");
-            Tool("options", "Options", "Options", delegate { dock.Activate("options"); }, null, "Machine variants: show, edit and verify the options.");
-            Tool("translate", "Translations...", "Translations", delegate { EditTranslations(null); }, null, "Open the translations of the drawing texts.");
-            Group();
-            Tool("ai_request", "AI Request", "Ask AI", delegate { AiRequest(); }, "Ctrl+R", "Make a prompt for an AI chat from your request and the project files.");
-            Tool("ai_import", "Import AI Response", "AI import", delegate { AiImport(); }, "Ctrl+I", "Paste the answer of the AI and write the files it contains.");
-            Group();
-            ToolStripDropDownButton export = new ToolStripDropDownButton(L.T("Export"), Icons.Get("export", 24)) { ShowDropDownArrow = false, Tag = "export" };
-            export.DropDownItems.Add(Item("Export Bill of Materials (CSV)...", delegate { ExportBom(); }, "table"));
-            export.DropDownItems.Add(Item("Export Page as DXF (AutoCAD)...", delegate { ExportDxf(false); }, "dxf"));
-            export.DropDownItems.Add(Item("Export All Pages as DXF...", delegate { ExportDxf(true); }, "dxf"));
-            Theme.Roomy(export.DropDownItems);
-            AddTool(export, "Export", null, "Export the bill of materials, or the pages as DXF files for AutoCAD.");
-            Tool("print", "Print...", "Print", delegate { Print(false); }, "Ctrl+P", "Print the pages of the shown option combination.");
-            namesToggle = new ToolStripButton(L.T("Names"), Icons.Get("names", 24), delegate { SetToolbarNames(!toolbarNames); })
-            {
-                Alignment = ToolStripItemAlignment.Right, Tag = "names", ImageScaling = ToolStripItemImageScaling.None
-            };
-            AddTool(namesToggle, "Show the buttons' names", null, "Show or hide the names under the toolbar buttons.");
-            SetChecked(namesToggle, toolbarNames);
+            BuildDrawBarEnd();
             SetChecked(gridButton, canvas.ShowGrid);
             SetChecked(snapButton, canvas.SnapEnabled);
             SetChecked(openEndsButton, canvas.ShowOpenEnds);
             SetChecked(xrefButton, Renderer.ShowXrefs);
-            toolbar.ResumeLayout();
-            LayoutToolbar();
+            drawBar.ResumeLayout();
+            BuildNav();
+            LayoutHeader();
 
             // ----- pages panel toolbar
             pagesBar.Items.Clear();
@@ -616,54 +532,9 @@ namespace AutomationCad.Forms
         // =================================================================
         //  Menu row, right end: command search, options, text language, theme, settings
         // =================================================================
-        private void BuildMenuRowEnd()
-        {
-            // right-aligned items are laid out from the right edge in the order they are added
-            ToolStripDropDownButton settings = new ToolStripDropDownButton(Icons.Get("settings", 20)) { ShowDropDownArrow = false, Alignment = ToolStripItemAlignment.Right, ToolTipText = L.T("Settings") };
-            settings.DropDownItems.Add(ThemeItem());
-            settings.DropDownItems.Add(NamesItem());
-            ToolStripMenuItem uiEn = new ToolStripMenuItem("English", null, delegate { SetUiLanguage("en"); }) { Checked = L.Lang == "en" };
-            ToolStripMenuItem uiTr = new ToolStripMenuItem("Türkçe", null, delegate { SetUiLanguage("tr"); }) { Checked = L.Lang == "tr" };
-            settings.DropDownItems.Add(Sub("Program Language", uiEn, uiTr));
-            settings.DropDownItems.Add(new ToolStripSeparator());
-            settings.DropDownItems.Add(Item("Projects Folder...", delegate { ChooseProjectsFolder(); }, "folder"));
-            settings.DropDownItems.Add(Item("Open Library Folder", delegate { OpenFolder(App.LibraryPath); }, "folder"));
-            Theme.Roomy(settings.DropDownItems);
-            settings.Margin = new Padding(2, 1, 0, 1);
-            menu.Items.Add(settings);
-
-            ToolStripButton theme = new ToolStripButton(null, Glyphs.Get(Theme.IsDark ? "sun" : "moon", 20, Theme.IconNeutral), delegate { ToggleTheme(); })
-            {
-                Alignment = ToolStripItemAlignment.Right, ToolTipText = Theme.IsDark ? L.T("Light theme") : L.T("Dark theme"), Margin = new Padding(2, 1, 2, 1)
-            };
-            menu.Items.Add(theme);
-
-            langPill = new PillButton("EN", Icons.Get("language", 16)) { Alignment = ToolStripItemAlignment.Right, ToolTipText = L.T("Drawing language:") };
-            menu.Items.Add(langPill);
-
-            optionsPill = new PillButton(L.T("All options"), Icons.Get("options", 16)) { Alignment = ToolStripItemAlignment.Right, ToolTipText = L.T("Shown option combination (machine variants)") };
-            optionsPill.DropDownOpening += delegate { FillOptionsPill(); };
-            optionsPill.DropDownItems.Add(new ToolStripMenuItem("..."));        // filled when it opens
-            menu.Items.Add(optionsPill);
-
-            commandBox.Placeholder = L.T("Search commands…");
-            if (commandHost == null)
-                commandHost = new ToolStripControlHost(commandBox) { AutoSize = false, Size = new Size(230, 28), Margin = new Padding(6, 1, 6, 1) };
-            commandHost.Alignment = ToolStripItemAlignment.Right;
-            menu.Items.Add(commandHost);
-            UpdateOptionsPill();
-        }
-
         private ToolStripMenuItem ThemeItem()
         {
             ToolStripMenuItem item = new ToolStripMenuItem(L.T("Dark Theme"), null, delegate { ToggleTheme(); }) { Checked = Theme.IsDark };
-            return item;
-        }
-
-        private ToolStripMenuItem NamesItem()
-        {
-            ToolStripMenuItem item = Item("Show the names under the toolbar buttons", delegate { SetToolbarNames(!toolbarNames); }, "names");
-            item.Checked = toolbarNames;
             return item;
         }
 
@@ -676,10 +547,12 @@ namespace AutomationCad.Forms
         private void AfterThemeChange()
         {
             BuildUi();
+            RefillHome();
             symbolsPanel.Fill();
             canvas.Invalidate();
             host.Invalidate(true);
             pageList.Invalidate();
+            Theme.FreshBars(this);
             UpdateProperties();
         }
 
@@ -1191,13 +1064,14 @@ namespace AutomationCad.Forms
                 case CadTool.Trim: hint = L.T("Click the part of a line or wire to cut away (up to the next crossing on both sides). Esc or right-click: stop."); break;
                 default: hint = L.T("Click: select. Drag: move (connected wires follow). Right/middle drag: pan. Wheel: zoom, Shift/Ctrl+wheel: scroll. Double-click a symbol in the list to place it."); break;
             }
+            if (view != "drawing") hint = project == null ? "" : ShortName(project) + "  \u00b7  " + string.Format(L.T("{0} pages"), project.Pages.Count) + "  \u00b7  " + project.Folder;
             statusHint.Text = statusMessage != null && DateTime.Now < statusUntil ? statusMessage : hint;
             // a page is duplicated only for option variants: the button is there when the project has options
             bool hasOptions = project != null && project.Options.Count > 0;
             if (duplicateButton != null) duplicateButton.Visible = hasOptions;
             if (duplicateMenuItem != null) duplicateMenuItem.Visible = hasOptions;
             statusOptions.Text = hasOptions ? L.T("Options:") + " " + OptionsText() : "";
-            statusOptions.Visible = hasOptions;
+            statusOptions.Visible = hasOptions && view == "drawing";
             statusText.Text = L.T("Text:") + " " + App.Lang.ToUpperInvariant();
             int n = canvas.Selection.Count;
             statusSel.Text = n == 0 ? "" : string.Format(L.T("{0} selected"), n);
@@ -1285,13 +1159,13 @@ namespace AutomationCad.Forms
             object item = pageList.Items[e.Index];
             Graphics g = e.Graphics;
             Rectangle r = e.Bounds;
-            using (SolidBrush back = new SolidBrush(Theme.Surface)) g.FillRectangle(back, r);
+            using (SolidBrush back = new SolidBrush(Theme.Window)) g.FillRectangle(back, r);
             Project hp = item as Project;
             if (hp != null)
             {
                 // project header: arrow (fold), name, close button
                 bool activeProject = hp == project;
-                Theme.FillRound(g, activeProject ? Theme.AccentSoft : Theme.Surface2, new RectangleF(r.X + 3, r.Y + 4, r.Width - 6, r.Height - 6), 7);
+                if (activeProject) Theme.FillRound(g, Theme.Surface2, new RectangleF(r.X - 30, r.Y + 3, r.Width + 30 - 8, r.Height - 6), (r.Height - 6) / 2f);
                 Glyphs.Draw(g, collapsed.Contains(hp) ? "right" : "down", new RectangleF(r.X + 8, r.Y + (r.Height - 14) / 2f, 14, 14), Theme.SubText);
                 Image icon = Icons.Get("folder", 20);
                 if (icon != null) g.DrawImage(icon, r.X + 24, r.Y + (r.Height - 20) / 2, 20, 20);
@@ -1307,10 +1181,11 @@ namespace AutomationCad.Forms
             Project owner = ProjectOf(page);
             if (page == null || owner == null) return;
             if ((e.State & DrawItemState.Selected) != 0)
-                Theme.FillRound(g, Theme.AccentSoft, new RectangleF(r.X + 3, r.Y + 2, r.Width - 6, r.Height - 4), 7);
+                Theme.FillRound(g, Theme.AccentSoft, new RectangleF(r.X - 30, r.Y + 2, r.Width + 30 - 8, r.Height - 4), (r.Height - 4) / 2f);
 
             bool active = owner.PageActive(page);
-            Color textColor = active ? Theme.Text : Theme.Blend(Theme.SubText, Theme.Surface, 0.45f);
+            bool picked = (e.State & DrawItemState.Selected) != 0;
+            Color textColor = picked ? (Theme.IsDark ? Theme.OnAccentSoft : Theme.AccentText) : active ? Theme.Text : Theme.Blend(Theme.SubText, Theme.Window, 0.45f);
             int indent = 28;
             int idWidth = Math.Max(40, TextRenderer.MeasureText(page.Id, Theme.FontBold).Width + 6);
             TextRenderer.DrawText(g, page.Id, Theme.FontBold, new Rectangle(r.X + indent, r.Y, idWidth, r.Height), textColor,
@@ -1334,7 +1209,7 @@ namespace AutomationCad.Forms
             }
             if (showPageNames)
                 TextRenderer.DrawText(g, page.Title.Get(App.Lang) + (page.Modified ? " *" : ""), Theme.Font,
-                    new Rectangle(r.X + indent + idWidth, r.Y, Math.Max(0, right - (r.X + indent + idWidth)), r.Height), active ? Theme.SubText : textColor,
+                    new Rectangle(r.X + indent + idWidth, r.Y, Math.Max(0, right - (r.X + indent + idWidth)), r.Height), active && !picked ? Theme.SubText : textColor,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
         }
 
@@ -1402,6 +1277,7 @@ namespace AutomationCad.Forms
         {
             object item = pageList.SelectedItem;
             if (item is OptionsRow) return;                 // handled by the mouse click
+            ShowView("drawing");
             Page page = item as Page;
             Project owner = page != null ? ProjectOf(page) : item as Project;
             if (owner != null && owner != project) { Activate(owner, page); return; }
@@ -1482,6 +1358,7 @@ namespace AutomationCad.Forms
                 if (verifyWindow != null && verifyWindow.IsOpen) verifyPanel.Run();     // the lists are for the active project
                 if (wireWindow != null && wireWindow.IsOpen) wirePanel.SetProject(p);
                 translationsPanel.SetProject(p);
+                ProjectChanged();
                 SaveOpenList();
             }
             if (p != null && page == null)
@@ -1778,7 +1655,7 @@ namespace AutomationCad.Forms
             }
 
             // ----- anywhere else (side panels, toolbars): the shortcuts work on the drawing
-            if (canvas.Page == null) return base.ProcessCmdKey(ref msg, keyData);
+            if (canvas.Page == null || view != "drawing") return base.ProcessCmdKey(ref msg, keyData);
             switch (keyData)
             {
                 case Keys.Control | Keys.C: canvas.CopySelection(); return true;
@@ -2045,6 +1922,15 @@ namespace AutomationCad.Forms
         private void ShowVerify()
         {
             if (project == null) return;
+            MakeVerify();
+            verifyPanel.Run();
+            if (view != "drawing") { ShowView("verify"); return; }
+            verifyWindow.Show();
+            if (verifyWindow.DockedAt == DockSpot.Bottom) dock.EnsureBottomHeight(320);
+        }
+
+        private void MakeVerify()
+        {
             if (verifyWindow == null)
             {
                 verifyPanel = new VerifyPanel();
@@ -2062,11 +1948,8 @@ namespace AutomationCad.Forms
                 verifyPanel.RunCommand = delegate(string cmd) { if (cmd == "wire-numbers") ShowWireNumbers(); };
                 verifyWindow = new ToolWindow(dock, this, "verify", "Verification", "verify", verifyPanel) { FloatSize = new Size(980, 460), DefaultSpot = DockSpot.Bottom };
                 verifyPanel.CloseRequested = verifyWindow.Close;
-                verifyPanel.Ran = delegate(int count) { verifyWindow.SetBadge(count > 0 ? count.ToString() : null); };
+                verifyPanel.Ran = delegate(int count) { verifyWindow.SetBadge(count > 0 ? count.ToString() : null); SetBadge("verify", count, true); };
             }
-            verifyPanel.Run();
-            verifyWindow.Show();
-            if (verifyWindow.DockedAt == DockSpot.Bottom) dock.EnsureBottomHeight(320);
         }
 
         private void GoToIssue(Issue issue)
@@ -2074,6 +1957,7 @@ namespace AutomationCad.Forms
             if (project == null || issue.PageId == "") return;
             Page page = project.Pages.FirstOrDefault(p => p.Id == issue.PageId);
             if (page == null) return;
+            ShowView("drawing");
             if (page != canvas.Page) RefreshPages(page);
             if (issue.EntityId != "")
             {
@@ -2165,7 +2049,8 @@ namespace AutomationCad.Forms
         /// <summary>Translation manager (shared and project keys, a side panel); focusKey selects a key.</summary>
         private void EditTranslations(string focusKey)
         {
-            dock.Activate("translations");
+            if (view != "drawing") ShowView("translations");
+            else { translationsWindow.Show(); translationsPanel.Refill(); }
             if (!string.IsNullOrEmpty(focusKey))
             {
                 translationsPanel.FocusKey(focusKey);
@@ -2179,8 +2064,20 @@ namespace AutomationCad.Forms
             if (p == null) { OpenProject(folder); p = projects.FirstOrDefault(x => SameFolder(x.Folder, folder)); }
             if (p == null) return;
             Page pg = p.Pages.FirstOrDefault(x => x.Id == pageId);
+            ShowView("drawing");
             Activate(p, pg);
             if (!string.IsNullOrEmpty(entityId)) canvas.SelectById(entityId);
+        }
+
+        /// <summary>The texts of a component (a PLC card's functions, a drive's model) in a table.</summary>
+        private void EditFields(SymbolEntity s)
+        {
+            if (project == null || !FieldsForm.Has(s)) return;
+            using (FieldsForm f = new FieldsForm(project, s))
+                if (f.ShowDialog(this) != DialogResult.OK) return;
+            canvas.CommitChange();
+            translationsPanel.ReloadIfClean();
+            UpdateProperties();
         }
 
         /// <summary>Gives a text a translation key: an existing key with the same text is offered first, so texts are not translated twice.</summary>
@@ -2243,11 +2140,20 @@ namespace AutomationCad.Forms
         private void ShowWireNumbers()
         {
             if (project == null) return;
+            MakeWires();
+            wirePanel.SetProject(project);
+            if (view != "drawing") { ShowView("wirenumbers"); return; }
+            wireWindow.Show();
+        }
+
+        private void MakeWires()
+        {
             if (wireWindow == null)
             {
                 wirePanel = new WireNumbersPanel();
                 wirePanel.ShowWires = delegate(Page pg, List<Entity> parts)
                 {
+                    ShowView("drawing");
                     if (pg != canvas.Page) RefreshPages(pg);
                     canvas.SelectEntities(parts);
                 };
@@ -2261,8 +2167,6 @@ namespace AutomationCad.Forms
                 wireWindow = new ToolWindow(dock, this, "wirenumbers", "Wire Numbers", "wire_numbers", wirePanel) { FloatSize = new Size(980, 520) };
                 wirePanel.CloseRequested = wireWindow.Close;
             }
-            wirePanel.SetProject(project);
-            wireWindow.Show();
         }
 
         private void ShowHistory()
@@ -2375,6 +2279,10 @@ namespace AutomationCad.Forms
             }, "make_common"));
             opt.Enabled = any;
             m.Items.Add(opt);
+
+            // a component's texts
+            SymbolEntity one = sel.Count == 1 ? sel[0] as SymbolEntity : null;
+            if (FieldsForm.Has(one)) m.Items.Add(Item("Texts of this component...", delegate { EditFields(one); }, "edit", Keys.None, L.T("Double-click")));
 
             // texts: translation keys
             TextEntity text = sel.Count == 1 ? sel[0] as TextEntity : null;
@@ -2533,6 +2441,7 @@ namespace AutomationCad.Forms
                 optionsPanel.Reload();
                 OptionsChanged();
             }
+            ShowView("drawing");
             if (pg != canvas.Page) RefreshPages(pg);
             canvas.SelectEntities(parts);
         }
@@ -2568,6 +2477,14 @@ namespace AutomationCad.Forms
         private void ShowDevices()
         {
             if (project == null) return;
+            MakeDevices();
+            if (view != "drawing") { ShowView("devices"); return; }
+            devicesWindow.Show();
+            devicesPanel.Fill();
+        }
+
+        private void MakeDevices()
+        {
             if (devicesWindow == null)
             {
                 devicesPanel = new DevicesPanel();
@@ -2578,8 +2495,6 @@ namespace AutomationCad.Forms
                 devicesWindow = new ToolWindow(dock, this, "devices", "Devices", "devices", devicesPanel) { FloatSize = new Size(1000, 520) };
                 devicesPanel.CloseRequested = devicesWindow.Close;
             }
-            devicesWindow.Show();
-            devicesPanel.Fill();
         }
 
         private void RenumberDevices()

@@ -297,11 +297,8 @@ namespace AutomationCad.Drawing
             // Texts stay upright and readable whatever the rotation of the symbol.
             bool flip = s.Mirror ^ (s.Rot == 180);
             bool sideways = s.Rot == 90 || s.Rot == 270;
-            foreach (TextEntity t in def.Graphics.OfType<TextEntity>())
-            {
-                PointF p = s.ToPage(t.X, t.Y);
-                DrawText(g, t.DisplayText, p.X, p.Y, t.Size, FlipAlign(t.Align, flip), t.VAlign, 0, t.Bold, color);
-            }
+            foreach (TextEntity t in s.PageTexts())
+                DrawText(g, t.DisplayText, t.X, t.Y, t.Size, t.Align, t.VAlign, t.Rot, t.Bold, string.IsNullOrEmpty(t.Color) ? color : ParseColor(t.Color, color));
 
             if (def.ShowPinNames)
             {
@@ -320,7 +317,7 @@ namespace AutomationCad.Drawing
             {
                 PointF p = s.ToPage(def.TagX, def.TagY);
                 HAlign a = sideways ? HAlign.Left : FlipAlign(HAlign.Left, flip);
-                DrawText(g, s.Tag, p.X, p.Y, 3f, a, VAlign.Bottom, 0, true, color);
+                DrawText(g, s.Tag, p.X, p.Y, def.TagSize, a, VAlign.Bottom, 0, def.TagBold, color);
                 DrawText(g, s.Description, p.X, p.Y + 0.5f, 2.2f, a, VAlign.Top, 0, false, color);
             }
             // where the other parts of the same device are (page.column), in blue under the description
