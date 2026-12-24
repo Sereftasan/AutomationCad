@@ -85,9 +85,8 @@ namespace AutomationCad.Forms
             Button again = Ui.Btn(L.T("Check again"), delegate { Run(); }, 130);
             applyAll = Ui.Btn(L.T("Apply all safe fixes"), delegate { ApplyAllSafe(); }, 190);
             Theme.Style(applyAll, true);
-            Button close = Ui.Btn(L.T("Close"), delegate { if (CloseRequested != null) CloseRequested(); }, 100);
             showAside.CheckedChanged += delegate { Run(); };
-            Ui.Add(this, Ui.Row(DockStyle.Bottom, again, applyAll, close, showAside, summary), DockStyle.Bottom);
+            Ui.Add(this, Ui.Row(DockStyle.Bottom, again, applyAll, showAside, summary), DockStyle.Bottom);
             Ui.Add(this, bottom, DockStyle.Bottom);
             Ui.Add(this, table, DockStyle.Fill);
         }

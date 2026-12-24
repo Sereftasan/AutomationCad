@@ -29,6 +29,8 @@ The dark colours show the sheet as dark paper with light lines; printing, PDF an
 
 A double-click on a **text** opens the text: what it says in every language, its size, how it is turned, its option (`Ctrl+Enter` is OK). A text that stands in several places changes only here, unless you tick *also at the other places*. The Text tool opens the same window for a new text. A double-click on the **title block** opens the project's properties, on a line or a frame its properties.
 
+**Dashed lines:** right-click a wire, a line or a frame > **Line Style**: solid, dashed, dash-dot (earth wires) or dotted. It is also in Properties (*Style*).
+
 **Connection points** (button in the drawing tools): a blue dot where a wire holds a component, a ring where nothing is connected yet - on the screen only, never printed. A wire end that stops just beside its point is on the Problems page, with a correction.
 
 A PLC card, a drive or an inverter is **one component**: its frame, its terminals with their names, and the places for its texts (the function of each input, the drive's model, the axis). Its window has them under the part number: one line per terminal, one column per language. `Ctrl+C` and `Ctrl+V` take the texts to Excel and back: a text with several lines stays in one cell, and whole rows find their own terminals again, in any order. The same in every table of the program (Devices, Inputs / Outputs, Translations, Cables ...): cells that cannot be edited stay as they are, and a pasted block is one step to undo on a sheet. Moving the card moves everything with it, and its connection points hold the wires.

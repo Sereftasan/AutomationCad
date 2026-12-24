@@ -1039,5 +1039,14 @@
   "{0} - copy": "{0} - kopya",
   "The machine {0} in the Automation Suite uses the new project from now on": "Automation Suite'teki {0} makinesi bundan sonra yeni projeyi kullansın",
   "The machine {0} uses it too.": "{0} makinesi de onu kullanıyor.",
-  "The Automation Suite could not change the machine {0}. Choose the new drawing in its Machine Properties.": "Automation Suite {0} makinesini değiştiremedi. Yeni çizimi Makine Özellikleri'nde seçin."
+  "The Automation Suite could not change the machine {0}. Choose the new drawing in its Machine Properties.": "Automation Suite {0} makinesini değiştiremedi. Yeni çizimi Makine Özellikleri'nde seçin.",
+  "Line Style": "Çizgi Türü",
+  "Solid line": "Düz çizgi",
+  "Dashed line": "Kesik çizgi",
+  "Dash-dot line (earth wires)": "Kesik noktalı çizgi (topraklama telleri)",
+  "Dotted line": "Noktalı çizgi",
+  "To see the PLC and the HMI here too, open the machine with this drawing in the Automation Suite once.": "PLC ve HMI'ı da burada görmek için bu çizimin makinesini Automation Suite'te bir kez açın.",
+  "Machine {0}, read by the Automation Suite {1}": "{0} makinesi, Automation Suite {1} tarihinde okudu",
+  "Type a tag, description or part number: a new tag goes to every part of the device. Double-click: show it on the drawing.": "Etiket, açıklama ya da parça numarası yazın: yeni etiket cihazın her parçasına verilir. Çift tık: çizimde gösterir.",
+  "Every PLC input and output with its device, wire and text: type here instead of on the sheets, also a device at a free terminal. Double-click: show it on the drawing.": "Her PLC girişi ve çıkışı, cihazı, teli ve yazısıyla: sayfalar yerine burada yazın, boş klemense cihaz da. Çift tık: çizimde gösterir."
 }

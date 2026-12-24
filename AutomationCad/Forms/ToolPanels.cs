@@ -227,19 +227,12 @@ namespace AutomationCad.Forms
             showTerminals.CheckedChanged += delegate { Fill(); };
             Button refresh = Ui.Btn(L.T("Refresh"), delegate { Fill(); }, 100);
             Button renumber = Ui.Btn(L.T("Renumber Devices..."), delegate { if (Renumber != null) Renumber(); }, 240);
-            Button close = Ui.Btn(L.T("Close"), delegate { if (CloseRequested != null) CloseRequested(); }, 90);
             status.AutoSize = true;
             status.Margin = new Padding(12, 10, 3, 3);
             status.ForeColor = Theme.SubText;
-            FlowLayoutPanel buttons = Ui.Row(DockStyle.Bottom, refresh, renumber, close, showTerminals, status);
+            FlowLayoutPanel buttons = Ui.Row(DockStyle.Bottom, refresh, renumber, showTerminals, status);
             buttons.AutoSize = true;
             buttons.WrapContents = true;
-            Label hint = new Label
-            {
-                Text = L.T("Change a tag, description or part number right in the table: a new tag goes to every part of the device. Right-click a line to go to one of its parts."),
-                Dock = DockStyle.Top, Height = 30, Padding = new Padding(10, 7, 10, 0), ForeColor = Theme.SubText, BackColor = Theme.Window
-            };
-            Ui.Add(this, hint, DockStyle.Top);
             Ui.Add(this, buttons, DockStyle.Bottom);
             Ui.Add(this, table, DockStyle.Fill);
             table.BringToFront();

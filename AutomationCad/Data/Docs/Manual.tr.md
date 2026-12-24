@@ -29,6 +29,8 @@ Herhangi bir malzemeye **çift tıklayın** (ya da seçip `Enter`'a basın): eti
 
 Bir **yazıya** çift tıklamak onu açar: her dildeki hâli, boyutu, dönüşü, opsiyonu (`Ctrl+Enter` Tamam demektir). Birkaç yerde geçen bir yazı yalnız burada değişir; hepsinde değişsin isterseniz *diğer yerlerde de* tikini koyun. Yazı aracı yeni bir yazı için aynı pencereyi açar. **Antet**e çift tıklamak proje özelliklerini, bir çizgi ya da çerçeveye çift tıklamak onun özelliklerini açar.
 
+**Kesik çizgiler:** bir tele, çizgiye ya da çerçeveye sağ tıklayın > **Çizgi Türü**: düz, kesik, kesik noktalı (topraklama telleri) ya da noktalı. Özellikler'de de vardır (*Style*).
+
 **Bağlantı noktaları** (çizim araçlarındaki düğme): telin malzemeye bağlı olduğu yerde mavi nokta, henüz boş olan yerde halka - yalnız ekranda, yazdırılmaz. Noktasının hemen yanında biten bir tel ucu Sorunlar sayfasında düzeltmesiyle birlikte görünür.
 
 Bir PLC kartı, sürücü ya da invertör **tek malzemedir**: çerçevesi, adlarıyla klemensleri ve yazılarının yerleri (her girişin görevi, sürücünün modeli, eksen) bir aradadır. Penceresinde parça numarasının altında durur: her klemens bir satır, her dil bir sütun. `Ctrl+C` ve `Ctrl+V` yazıları Excel'e götürür ve geri getirir: çok satırlı bir yazı tek hücrede kalır, bütün satırlar hangi sırada olursa olsun kendi klemensini bulur. Programın her tablosunda aynıdır (Cihazlar, Giriş / Çıkışlar, Çeviriler, Kablolar ...): düzenlenemeyen hücreler değişmez, sayfada yapıştırılan blok tek adımda geri alınır. Kart taşınınca hepsi birlikte taşınır; bağlantı noktaları telleri tutar.

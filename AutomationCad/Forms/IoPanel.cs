@@ -172,8 +172,8 @@ namespace AutomationCad.Forms
             if (other && first >= 0 && first < g.Rows.Count && g.Rows[first].Visible) try { g.FirstDisplayedScrollingRowIndex = first; } catch (InvalidOperationException) { }
             filling = false;
             machineLine.Text = p == null ? "" : machine == null
-                ? L.T("Type in the table: it is written on the sheets. To see the PLC and the HMI here too, open the machine with this drawing in the Automation Suite once.")
-                : string.Format(L.T("Machine {0}, read by the Automation Suite {1}. Type in the table: it is written on the sheets; a device typed at a free terminal is drawn there."), machine.Name, machine.Synced);
+                ? L.T("To see the PLC and the HMI here too, open the machine with this drawing in the Automation Suite once.")
+                : string.Format(L.T("Machine {0}, read by the Automation Suite {1}"), machine.Name, machine.Synced);
             status.Text = string.Format(L.T("{0} terminals, {1} used, {2} free"), lines.Count, lines.Count(l => !l.Free), lines.Count(l => l.Free)) + (changes.Count > 0 ? "  \u00b7  " + string.Format(L.T("{0} changes"), changes.Count) : "");
             Buttons();
         }

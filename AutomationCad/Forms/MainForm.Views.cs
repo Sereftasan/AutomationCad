@@ -452,8 +452,8 @@ namespace AutomationCad.Forms
         {
             switch (key)
             {
-                case "devices": return "Every device of the project with its places, part number and description. Double-click: show it on the drawing.";
-                case "io": return "Every PLC input and output with its device, wire and text: type here instead of on the sheets. Double-click: show it on the drawing.";
+                case "devices": return "Type a tag, description or part number: a new tag goes to every part of the device. Double-click: show it on the drawing.";
+                case "io": return "Every PLC input and output with its device, wire and text: type here instead of on the sheets, also a device at a free terminal. Double-click: show it on the drawing.";
                 case "wirenumbers": return "The numbers of the wires: those without one, those used twice, and new numbers for them.";
                 case "translations": return "The texts of the drawings in every language. A key can be put on the page or dragged onto it.";
                 default: return "What the check found, with suggested corrections. Double-click: show the place on the drawing.";

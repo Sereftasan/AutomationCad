@@ -1636,6 +1636,20 @@ namespace AutomationCad.Forms
 
         private bool Save() { return SaveProject(project); }
 
+        private static Image LineSample(LineStyle s)
+        {
+            Bitmap b = new Bitmap(22, 16);
+            using (Graphics g = Graphics.FromImage(b))
+            using (Pen p = new Pen(Theme.Text, 2f))
+            {
+                if (s == LineStyle.Dashed) p.DashPattern = new[] { 2.5f, 1.4f };
+                else if (s == LineStyle.DashDot) p.DashPattern = new[] { 3.5f, 1.2f, 1f, 1.2f };
+                else if (s == LineStyle.Dotted) p.DashPattern = new[] { 1f, 1.2f };
+                g.DrawLine(p, 0, 8, 22, 8);
+            }
+            return b;
+        }
+
         private void SaveAs(Project p = null)
         {
             p = p ?? project;
@@ -2658,6 +2672,22 @@ namespace AutomationCad.Forms
             }, "make_common"));
             opt.Enabled = any;
             m.Items.Add(opt);
+
+            // solid, dashed ...: each as it looks, for wires, lines and frames
+            List<StrokeEntity> strokes = sel.OfType<StrokeEntity>().ToList();
+            if (strokes.Count > 0)
+            {
+                ToolStripMenuItem kind = Sub("Line Style");
+                kind.Image = Icons.Get("line", 16);
+                foreach (LineStyle ls in new[] { LineStyle.Solid, LineStyle.Dashed, LineStyle.DashDot, LineStyle.Dotted })
+                {
+                    LineStyle to = ls;
+                    kind.DropDownItems.Add(new ToolStripMenuItem(L.T(ls == LineStyle.Solid ? "Solid line" : ls == LineStyle.Dashed ? "Dashed line" : ls == LineStyle.DashDot ? "Dash-dot line (earth wires)" : "Dotted line"), LineSample(ls),
+                        delegate { foreach (StrokeEntity x in strokes) x.Style = to; canvas.CommitChange(); UpdateProperties(); })
+                        { ImageScaling = ToolStripItemImageScaling.None, Font = strokes.All(x => x.Style == ls) ? Theme.FontBold : Theme.Font });
+                }
+                m.Items.Add(kind);
+            }
 
             // a component: its tag, part number, texts
             SymbolEntity one = sel.Count == 1 ? sel[0] as SymbolEntity : null;

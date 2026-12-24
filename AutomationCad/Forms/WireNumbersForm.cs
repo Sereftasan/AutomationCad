@@ -104,8 +104,7 @@ namespace AutomationCad.Forms
 
             Button apply = Ui.Btn(L.T("Apply"), delegate { if (Apply()) { if (Changed != null) Changed(); Fill(); } }, 110);
             Theme.Style(apply, true);
-            Button close = Ui.Btn(L.T("Close"), delegate { if (CloseRequested != null) CloseRequested(); }, 100);
-            FlowLayoutPanel buttons = Ui.Row(DockStyle.Bottom, apply, close, markRest, showMarked);
+            FlowLayoutPanel buttons = Ui.Row(DockStyle.Bottom, apply, markRest, showMarked);
             buttons.AutoSize = true;
             buttons.WrapContents = true;
             Ui.Add(this, top, DockStyle.Top);
