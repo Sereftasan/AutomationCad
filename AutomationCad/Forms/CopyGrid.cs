@@ -85,6 +85,13 @@ namespace AutomationCad.Forms
 
         private static string TextOf(DataGridViewCell c) { return Convert.ToString(c.FormattedValue is string ? c.FormattedValue : c.Value); }
 
+        /// <summary>While the table is put together again: no news about the selection.</summary>
+        public bool Quiet;
+
+        protected override void OnSelectionChanged(EventArgs e) { if (!Quiet) base.OnSelectionChanged(e); }
+
+        public void TellSelection() { OnSelectionChanged(EventArgs.Empty); }
+
         public override DataObject GetClipboardContent()
         {
             List<DataGridViewCell> cells = SelectedCells.Cast<DataGridViewCell>().Where(c => c.Visible && c.RowIndex >= 0 && !Rows[c.RowIndex].IsNewRow).ToList();

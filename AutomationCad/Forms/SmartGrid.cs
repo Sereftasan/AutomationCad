@@ -436,6 +436,33 @@ namespace AutomationCad.Forms
             return true;
         }
 
+        /// <summary>Many rows shown or hidden: a table lays itself out again for each row it shows - out of the table and back in, all
+        /// at once, two thousand rows take a moment instead of seconds.</summary>
+        private void ShowAtOnce(List<DataGridViewRow> other)
+        {
+            CopyGrid g = (CopyGrid)Grid;
+            DataGridViewRow at = g.CurrentCell == null ? null : g.CurrentCell.OwningRow;
+            int col = g.CurrentCell == null ? 0 : g.CurrentCell.ColumnIndex;
+            List<DataGridViewCell> picked = g.SelectionMode != DataGridViewSelectionMode.FullRowSelect ? g.SelectedCells.Cast<DataGridViewCell>().ToList() : new List<DataGridViewCell>();
+            List<DataGridViewRow> pickedRows = g.SelectedRows.Cast<DataGridViewRow>().ToList();
+            DataGridViewRow[] all = g.Rows.Cast<DataGridViewRow>().ToArray();
+            bool was = fillingRows;
+            g.Quiet = fillingRows = true;
+            try
+            {
+                g.CurrentCell = null;
+                g.Rows.Clear();
+                foreach (DataGridViewRow r in other) r.Visible = !r.Visible;
+                g.Rows.AddRange(all);
+                if (at != null && at.Visible && g.Columns[col].Visible) g.CurrentCell = at.Cells[col];
+                g.ClearSelection();
+                foreach (DataGridViewRow r in pickedRows) if (r.Visible) r.Selected = true;
+                foreach (DataGridViewCell c in picked) if (c.OwningRow.Visible) c.Selected = true;
+            }
+            finally { g.Quiet = false; fillingRows = was; }
+            if (g.CurrentCell == null || g.CurrentCell.OwningRow != at) g.TellSelection();       // the row that was open is not shown any more
+        }
+
         public void ApplyFilter()
         {
             applying = true;
@@ -444,12 +471,9 @@ namespace AutomationCad.Forms
             {
                 Grid.EndEdit();
                 if (Grid.CurrentRow != null && !Grid.CurrentRow.IsNewRow && !RowMatches(Grid.CurrentRow)) Grid.CurrentCell = null;
-                foreach (DataGridViewRow row in Grid.Rows)
-                {
-                    if (row.IsNewRow) continue;
-                    bool show = RowMatches(row);
-                    if (row.Visible != show) row.Visible = show;        // changing a row is slow, most stay as they are
-                }
+                List<DataGridViewRow> other = Grid.Rows.Cast<DataGridViewRow>().Where(r => !r.IsNewRow && r.Visible != RowMatches(r)).ToList();
+                if (other.Count > 80 && !Grid.AllowUserToAddRows) ShowAtOnce(other);
+                else foreach (DataGridViewRow row in other) row.Visible = !row.Visible;
             }
             finally { applying = false; Redraw(true); }
             UpdateCount();
