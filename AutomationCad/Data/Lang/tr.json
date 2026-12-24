@@ -1019,5 +1019,22 @@
   "also at the other places with this text ({0})": "bu yazının olduğu diğer yerlerde de ({0})",
   "Size (mm)": "Boyut (mm)",
   "Bold": "Kalın",
-  "Turned": "Dönüş"
+  "Turned": "Dönüş",
+  "Save As": "Farklı Kaydet",
+  "Save As...": "Farklı Kaydet...",
+  "Save Project As": "Projeyi Farklı Kaydet",
+  "New name:": "Yeni ad:",
+  "Make its folder in:": "Klasörünün yapılacağı yer:",
+  "Only make a copy - I go on working in this project": "Yalnız kopya çıkar - ben bu projede çalışmaya devam edeceğim",
+  "The new project needs a name.": "Yeni projenin bir adı olmalı.",
+  "This folder does not exist.": "Bu klasör yok.",
+  "Choose a place outside this project's own folder.": "Bu projenin kendi klasörünün dışında bir yer seçin.",
+  "There is already a folder with this name:": "Bu adda bir klasör zaten var:",
+  "AutomationCad project": "AutomationCad projesi",
+  "Save the project under a new name in a folder of its own. The project it was made from stays as it was saved last.": "Projeyi yeni bir adla, kendi klasörüne kaydeder. Asıl proje son kaydedildiği gibi kalır.",
+  "Copy saved: {0}. You are still working in {1}.": "Kopya kaydedildi: {0}. Hâlâ {1} projesinde çalışıyorsunuz.",
+  "Saved as a new project from {0}": "{0} projesinden farklı kaydedildi",
+  "You are working in {0} now. {1} stays as it was saved last, without the latest changes.": "Artık {0} projesinde çalışıyorsunuz. {1} son kaydedildiği gibi kalır, son değişiklikler onda yok.",
+  "You are working in {0} now. {1} stays as it was.": "Artık {0} projesinde çalışıyorsunuz. {1} olduğu gibi kalır.",
+  "{0} - copy": "{0} - kopya"
 }

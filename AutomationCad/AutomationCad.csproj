@@ -60,6 +60,10 @@
     <Compile Include="Core\Tools.cs" />
     <Compile Include="Core\Usage.cs" />
     <Compile Include="Core\OpenRequest.cs" />
+    <Compile Include="Core\ProjectLink.cs" />
+    <Compile Include="Forms\SaveAsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Core\MachineLink.cs" />
     <Compile Include="Core\IoMap.cs" />
     <Compile Include="Drawing\CadCanvas.cs">

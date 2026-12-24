@@ -667,6 +667,48 @@ namespace AutomationCad.Core
             if (TranslationsModified) SaveTranslations();
             if (IoState != null && IoState.Modified) IoState.Save(this);
             Modified = false;
+            ProjectLink.Ensure(this);
+        }
+
+        /// <summary>
+        /// Saves the project as it is on the screen into a new folder, under a new name. After it this project is the new one and the
+        /// folder it came from is as it was saved last; with onlyCopy this project stays what it is, with its unsaved changes.
+        /// Versions (_history) and backups stay with the old folder.
+        /// </summary>
+        public void SaveAs(string folder, string name, bool onlyCopy)
+        {
+            string oldFolder = Folder, oldName = Name;
+            bool made = !Directory.Exists(folder), modified = Modified, translations = TranslationsModified, io = IoState != null && IoState.Modified, done = false;
+            List<string> deleted = deletedFiles.ToList();
+            var pages = Pages.Select(p => new { Page = p, p.FileId, p.Modified }).ToList();
+            try
+            {
+                Directory.CreateDirectory(folder);
+                foreach (string f in Directory.GetFiles(oldFolder))
+                    if (!ProjectLink.Is(f) && !f.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)) File.Copy(f, Path.Combine(folder, Path.GetFileName(f)), true);
+                foreach (string d in Directory.GetDirectories(oldFolder))
+                    if (!Path.GetFileName(d).StartsWith("_", StringComparison.Ordinal) && !Path.GetFileName(d).StartsWith(".", StringComparison.Ordinal)) App.CopyDir(d, Path.Combine(folder, Path.GetFileName(d)));
+                foreach (string f in Directory.GetFiles(folder, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);     // a read-only original
+                Folder = folder;
+                Name = name;
+                Save();
+                done = true;
+            }
+            finally
+            {
+                if (!done || onlyCopy)
+                {
+                    Folder = oldFolder;
+                    Name = oldName;
+                    Modified = modified;
+                    TranslationsModified = translations;
+                    if (IoState != null) IoState.Modified = io;
+                    deletedFiles.Clear();
+                    deletedFiles.AddRange(deleted);
+                    foreach (var p in pages) { p.Page.FileId = p.FileId; p.Page.Modified = p.Modified; }
+                }
+                if (!done && made) try { Directory.Delete(folder, true); } catch (Exception) { }
+            }
         }
 
         /// <summary>A page that uses a symbol of another project (pasted from a converted project, for example) gets a

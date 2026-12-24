@@ -10,6 +10,7 @@
   pages/002.json
   symbols/<id>.json       symbols used only by this project (optional, same format as library symbols)
   io_state.json           what the PLC and the HMI had when the drawing was last compared with them (written by the program; leave it out)
+  <name>.acproj           opens the project by a double-click (written by the program; leave it out)
   _history/, _backup/     old versions kept by the program - never read or write these
 <library folder>/         shared by all projects
   symbols/<id>.json       one file per symbol

@@ -24,6 +24,7 @@ namespace AutomationCad
                 App.Init();
                 Theme.Init();
                 SlowLog.Install();
+                ProjectLink.Register();
             }
             catch (Exception ex)
             {

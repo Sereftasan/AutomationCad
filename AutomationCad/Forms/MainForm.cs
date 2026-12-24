@@ -324,6 +324,7 @@ namespace AutomationCad.Forms
                 recent,
                 Item("Save", delegate { Save(); }, "save", Keys.Control | Keys.S),
                 Item("Save All", delegate { SaveAll(); }, "save_all", Keys.Control | Keys.Shift | Keys.S),
+                Item("Save As...", delegate { SaveAs(); }, "save_as", Keys.F12),
                 Item("Close Project", delegate { if (project != null) CloseProject(project); }, "close"),
                 Item("Reload from Disk", delegate { Reload(true); }, "reload", Keys.F5),
                 new ToolStripSeparator(),
@@ -461,6 +462,7 @@ namespace AutomationCad.Forms
             Tool("new", "New Project", "New", delegate { NewProject(); }, "Ctrl+N", "Make a new, empty project in a folder of its own.");
             Tool("open", "Open Project", "Open", delegate { OpenProjectDialog(); }, "Ctrl+O", "Open a project. It is added to the projects that are open.");
             Tool("save", "Save", "Save", delegate { Save(); }, "Ctrl+S", "Save the active project. Every save is also kept as a version.");
+            Tool("save_as", "Save As", "Save As", delegate { SaveAs(); }, "F12", "Save the project under a new name in a folder of its own. The project it was made from stays as it was saved last.");
             Group();
             Tool("undo", "Undo", "Undo", delegate { canvas.Undo(); canvas.Focus(); }, "Ctrl+Z", "Undo the last change on this page.");
             Tool("redo", "Redo", "Redo", delegate { canvas.Redo(); canvas.Focus(); }, "Ctrl+Y", "Do the undone change again.");
@@ -775,9 +777,13 @@ namespace AutomationCad.Forms
             pageTabs.AddClicked += ShowPageMenu;
         }
 
-        private static string ShortName(Project p)
+        /// <summary>The project's name; with its folder's when two open projects have the same name (a folder copied in the Explorer).</summary>
+        private string ShortName(Project p)
         {
-            return p == null ? "" : p.Name != "" ? p.Name : Path.GetFileName(p.Folder.TrimEnd('\\', '/'));
+            if (p == null) return "";
+            string folder = Path.GetFileName(p.Folder.TrimEnd('\\', '/'));
+            if (p.Name == "") return folder;
+            return projects.Any(x => x != p && string.Equals(x.Name, p.Name, StringComparison.CurrentCultureIgnoreCase)) && folder != p.Name ? p.Name + "  (" + folder + ")" : p.Name;
         }
 
         private void GoToTab(PageTab t)
@@ -1258,7 +1264,7 @@ namespace AutomationCad.Forms
                 Glyphs.Draw(g, collapsed.Contains(hp) ? "right" : "down", new RectangleF(r.X + 8, r.Y + (r.Height - 14) / 2f, 14, 14), Theme.SubText);
                 Image icon = Icons.Get("folder", 20);
                 if (icon != null) g.DrawImage(icon, r.X + 24, r.Y + (r.Height - 20) / 2, 20, 20);
-                string name = (hp.Name != "" ? hp.Name : Path.GetFileName(hp.Folder)) + (hp.AnyModified ? " *" : "");
+                string name = ShortName(hp) + (hp.AnyModified ? " *" : "");
                 TextRenderer.DrawText(g, name, Theme.FontBold, new Rectangle(r.X + 50, r.Y, r.Width - 50 - 32, r.Height), activeProject ? Theme.AccentText : Theme.Text,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
                 Glyphs.Draw(g, "close", Rectangle.Inflate(CloseRect(r), -4, -4), Theme.SubText);
@@ -1331,6 +1337,7 @@ namespace AutomationCad.Forms
                 if (hp != null)
                 {
                     m.Items.Add(Item("Save", delegate { SaveProject(hp); }, "save"));
+                    m.Items.Add(Item("Save As...", delegate { SaveAs(hp); }, "save_as"));
                     m.Items.Add(Item("Project Properties...", delegate { ProjectProperties(); }, "settings"));
                     m.Items.Add(Item("Version History...", delegate { ShowHistory(); }, "history"));
                     m.Items.Add(Item("Open Project Folder", delegate { OpenFolder(hp.Folder); }, "folder"));
@@ -1466,6 +1473,7 @@ namespace AutomationCad.Forms
             {
                 Project p = Project.Load(folder);
                 p.SeenFile = p.NewestFile();
+                ProjectLink.Ensure(p);
                 RestoreOptionView(p);
                 AddRecent(folder);
                 if (p.Warnings.Count > 0)
@@ -1569,7 +1577,7 @@ namespace AutomationCad.Forms
             using (OpenFileDialog d = new OpenFileDialog
             {
                 Title = L.T("Open Project"),
-                Filter = "AutomationCad project (project.json)|project.json",
+                Filter = L.T("AutomationCad project") + " (*" + ProjectLink.Ext + ", project.json)|*" + ProjectLink.Ext + ";project.json",
                 InitialDirectory = App.ProjectsDir
             })
                 if (d.ShowDialog(this) == DialogResult.OK) OpenProject(Path.GetDirectoryName(d.FileName));
@@ -1627,6 +1635,38 @@ namespace AutomationCad.Forms
         }
 
         private bool Save() { return SaveProject(project); }
+
+        private void SaveAs(Project p = null)
+        {
+            p = p ?? project;
+            if (p == null) return;
+            if (p != project) Activate(p, null);
+            CheckDisk();                                    // what another program wrote meanwhile belongs to the copy too
+            p = project;
+            if (p == null) return;
+            using (SaveAsForm f = new SaveAsForm(p))
+            {
+                if (f.ShowDialog(this) != DialogResult.OK) return;
+                string from = p.Folder, was = ShortName(p);
+                bool unsaved = p.AnyModified;
+                try { p.SaveAs(f.Target, f.ProjectName, f.Stay); }
+                catch (Exception ex) { Ui.Error(this, L.T("The project could not be saved:") + "\n" + ex.Message); return; }
+                AddRecent(f.Target);
+                if (f.Stay)
+                {
+                    AddRecent(from);
+                    App.SaveSettings();
+                    SetStatus(string.Format(L.T("Copy saved: {0}. You are still working in {1}."), f.Target, was));
+                    return;
+                }
+                p.SeenFile = p.NewestFile();
+                try { History.Save(p, string.Format(L.T("Saved as a new project from {0}"), from), false); } catch (Exception) { }
+                Page pg = canvas.Page;
+                project = null;                             // everything shown is read for the new project
+                Activate(p, pg);
+                SetStatus(string.Format(unsaved ? L.T("You are working in {0} now. {1} stays as it was saved last, without the latest changes.") : L.T("You are working in {0} now. {1} stays as it was."), p.Name, was));
+            }
+        }
 
         private void SaveAll()
         {

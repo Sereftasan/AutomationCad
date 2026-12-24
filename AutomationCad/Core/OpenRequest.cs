@@ -11,8 +11,8 @@ namespace AutomationCad.Core
 {
     /// <summary>
     /// What the program is asked to open on its command line (the Automation Suite does it this way):
-    /// AutomationCad.exe "project folder" [--page 012] [--select e5]. The project's project.json may be given instead
-    /// of its folder. An AutomationCad that is open already takes the request over (a named pipe), so its window shows
+    /// AutomationCad.exe "project folder" [--page 012] [--select e5]. The project's project.json, or the .acproj
+    /// file beside it (a double-click in the Explorer), may be given instead of its folder. An AutomationCad that is open already takes the request over (a named pipe), so its window shows
     /// the drawing instead of a second one opening.
     /// </summary>
     public class OpenRequest
@@ -34,7 +34,7 @@ namespace AutomationCad.Core
             try
             {
                 r.Folder = Path.GetFullPath(r.Folder);
-                if (Path.GetFileName(r.Folder).Equals("project.json", StringComparison.OrdinalIgnoreCase)) r.Folder = Path.GetDirectoryName(r.Folder);
+                if (Path.GetFileName(r.Folder).Equals("project.json", StringComparison.OrdinalIgnoreCase) || (ProjectLink.Is(r.Folder) && !Directory.Exists(r.Folder))) r.Folder = Path.GetDirectoryName(r.Folder);
             }
             catch (Exception) { /* not a path: the window says that there is no project there */ }
             return r;

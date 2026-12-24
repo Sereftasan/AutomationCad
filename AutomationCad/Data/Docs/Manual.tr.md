@@ -54,6 +54,10 @@ Program her etiketi sembolün yanında, çizgi ve yazı olmayan bir yere koyar. 
 9. **Yazdırma ve PDF**: **Dosya > Yazdır...** (`Ctrl+P`) sayfaları yazdırılacakları gibi gösterir. Sağda sayfaları seçin (tümü, gösterilen ya da `1-5, 12`), sonra **PDF olarak kaydet...** veya **Yazdır**. PDF'i programın kendisi yazar, yazıcı gerekmez: gerçek sayfa boyutu, keskin çizgiler, aranabilir yazılar, yer imi olarak sayfalar ve tıklanabilen sayfa referansları. Yazdırmak için yazıcıyı, A3 veya A4'ü, kopya sayısını, siyah beyazı ve kağıda sığdırmayı ya da 1:1'i seçin. **Dosya > PDF olarak kaydet...** tüm sayfaları bir kerede yazar. Gösterilen opsiyon kombinasyonu yazdırılır. **Dosya > Malzeme Listesini Dışa Aktar (CSV)...** parça listesini yazar.
 10. `Ctrl+S` ile **kaydedin**. Her kayıt ayrıca bir sürüm saklar (bölüm 9).
 
+**Farklı Kaydet** (`F12` ya da Kaydet'in yanındaki düğme) projeyi ekrandaki hâliyle yeni bir adla, kendi klasörüne kaydeder. Yeni projede devam edersiniz; eskisi son kaydedildiği gibi kalır. Eskisinde kalmak için *Yalnız kopya çıkar* tikini koyun. Sürümler ve yedekler eski projede kalır. Automation Suite'teki makine, orada yenisini seçene kadar eski klasöre bağlı kalır.
+
+**Klasörden açma.** Her proje klasöründe projenin adını ve AutomationCad'in simgesini taşıyan bir dosya vardır, örneğin `FA 2020.acproj`: çift tıklamak projeyi açar, AutomationCad açıksa onun içinde. Bulunduğu klasörü açar; klasör taşınsa, kopyalansa ya da adı değişse de çalışır. Eski projeler açıldıklarında ya da kaydedildiklerinde bu dosyayı alır. Bir bilgisayar bu dosyaları, AutomationCad orada bir kez çalıştırıldıktan sonra tanır. Açık iki projenin adı aynıysa yanlarında klasörleri yazar.
+
 ## 3. Çizim ve düzenleme
 
 | İşlem | Nasıl |
@@ -175,7 +179,7 @@ Program bir yapay zekâ ile kendiliğinden konuşmaz. Yapay zekânın ihtiyaç d
 
 | Tuş | İşlem |
 |---|---|
-| `Ctrl+N`, `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S` | yeni, aç, kaydet, tümünü kaydet |
+| `Ctrl+N`, `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`, `F12` | yeni, aç, kaydet, tümünü kaydet, farklı kaydet |
 | `Ctrl+P` | yazdır |
 | `Ctrl+R`, `Ctrl+I` | yapay zekâ isteği, yapay zekâ yanıtını al |
 | `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Del` | seçili parçaları kopyala, kes, yapıştır, sil; proje listesinde sayfaları kopyalar, yapıştırır ve siler |

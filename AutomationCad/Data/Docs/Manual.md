@@ -54,6 +54,10 @@ The **Parameters** button (or **Tools > Parameter table...**) makes a table for 
 9. **Print and PDF**: **File > Print...** (`Ctrl+P`) shows the pages as they will be printed. At the right choose the pages (all, the one shown, or `1-5, 12`), then **Save as PDF...** or **Print**. The PDF is written by the program itself, no printer is needed: real sheet size, sharp lines, texts that can be searched, the pages as bookmarks, and page references that can be clicked. For printing choose the printer, A3 or A4, the copies, black and white, and fitted to the paper or 1:1. **File > Save as PDF...** writes all pages at once. The shown option combination is what is printed. **File > Export Bill of Materials (CSV)...** writes the parts list.
 10. **Save** with `Ctrl+S`. Every save also keeps a version (chapter 9).
 
+**Save As** (`F12`, or the button beside Save) saves the project as it is on the screen under a new name, in a folder of its own. You go on in the new project; the old one stays as it was saved last. Tick *Only make a copy* to stay in the old one. Versions and backups stay with the old project. A machine in the Automation Suite stays linked to the old folder until you choose the new one there.
+
+**Opening from the Explorer.** Each project folder has a file with the project's name and AutomationCad's icon, for example `FA 2020.acproj`: a double-click opens the project, in the AutomationCad that is open already. It opens the folder it lies in, so it still works after the folder was moved, copied or renamed. Older projects get it when they are opened or saved. A PC knows these files once AutomationCad was started there. When two open projects have the same name, their folder stands beside it.
+
 ## 3. Drawing and editing
 
 | Action | How |
@@ -175,7 +179,7 @@ The program does not talk to an AI by itself. It writes a **prompt** (a text wit
 
 | Key | Action |
 |---|---|
-| `Ctrl+N`, `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S` | new, open, save, save all |
+| `Ctrl+N`, `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`, `F12` | new, open, save, save all, save as |
 | `Ctrl+P` | print |
 | `Ctrl+R`, `Ctrl+I` | AI request, import AI response |
 | `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Del` | copy, cut, paste, delete the selected parts; in the project list they copy, paste and delete pages |
