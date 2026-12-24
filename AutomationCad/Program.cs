@@ -16,6 +16,12 @@ namespace AutomationCad
             // show it, write it to a log file and keep running.
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += delegate(object s, System.Threading.ThreadExceptionEventArgs e) { Report(e.Exception); };
+            // --change "request.json": an input or output changed from the Automation Suite, no window
+            if (args.Length == 2 && args[0] == "--change")
+            {
+                try { App.Init(); Environment.ExitCode = SignalChange.Run(args[1]); } catch (Exception) { Environment.ExitCode = 1; }
+                return;
+            }
             // "project folder" --page 012 --select e5: an AutomationCad that is open shows it, else this one does
             OpenRequest request = OpenRequest.Parse(args);
             if (request != null && request.HandOver()) return;

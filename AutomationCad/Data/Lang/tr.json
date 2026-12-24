@@ -1048,5 +1048,14 @@
   "To see the PLC and the HMI here too, open the machine with this drawing in the Automation Suite once.": "PLC ve HMI'ı da burada görmek için bu çizimin makinesini Automation Suite'te bir kez açın.",
   "Machine {0}, read by the Automation Suite {1}": "{0} makinesi, Automation Suite {1} tarihinde okudu",
   "Type a tag, description or part number: a new tag goes to every part of the device. Double-click: show it on the drawing.": "Etiket, açıklama ya da parça numarası yazın: yeni etiket cihazın her parçasına verilir. Çift tık: çizimde gösterir.",
-  "Every PLC input and output with its device, wire and text: type here instead of on the sheets, also a device at a free terminal. Double-click: show it on the drawing.": "Her PLC girişi ve çıkışı, cihazı, teli ve yazısıyla: sayfalar yerine burada yazın, boş klemense cihaz da. Çift tık: çizimde gösterir."
+  "Every PLC input and output with its device, wire and text: type here instead of on the sheets, also a device at a free terminal. Double-click: show it on the drawing.": "Her PLC girişi ve çıkışı, cihazı, teli ve yazısıyla: sayfalar yerine burada yazın, boş klemense cihaz da. Çift tık: çizimde gösterir.",
+  "The drawing has no terminal {0} of PLC {1}.": "Çizimde PLC {1}'in {0} klemensi yok.",
+  "Nothing is drawn at {0} yet: draw its device in AutomationCad first.": "{0} klemensinde henüz bir şey çizili değil: önce cihazını AutomationCad'de çizin.",
+  "The drawing has {0} there now, not {1}. Sync first.": "Çizimde orada artık {1} değil {0} var. Önce eşitleyin.",
+  "The device needs a tag.": "Cihazın bir etiketi olmalı.",
+  "{0} is another device already (page {1}).": "{0} zaten başka bir cihaz (sayfa {1}).",
+  "The drawing has wire {0} there now, not {1}. Sync first.": "Çizimde orada artık {1} değil {0} numaralı tel var. Önce eşitleyin.",
+  "Wire {0} is also on page {1}.": "{0} numaralı tel {1} sayfasında da var.",
+  "The drawing has no texts in {0}.": "Çizimde {0} dilinde yazı yok.",
+  "{0} changed in the Automation Suite": "{0} Automation Suite'te değiştirildi"
 }

@@ -61,6 +61,7 @@
     <Compile Include="Core\Usage.cs" />
     <Compile Include="Core\OpenRequest.cs" />
     <Compile Include="Core\ProjectLink.cs" />
+    <Compile Include="Core\SignalChange.cs" />
     <Compile Include="Forms\SaveAsForm.cs">
       <SubType>Form</SubType>
     </Compile>
