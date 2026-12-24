@@ -35,6 +35,10 @@ namespace AutomationCad.Core
         public List<PinDef> Pins = new List<PinDef>();
         public List<Entity> Graphics = new List<Entity>();
         public string FilePath = "";
+        /// <summary>From library\symbols_old: not offered any more, still drawn where a drawing has it.</summary>
+        public bool Retired;
+        public Replacement ReplacedBy;         // the present component that takes its place, if there is one
+        public int Rev = 1;                    // counts the times its pins were moved; the earlier drawings are id@1, id@2 ...
         public string ProjectFolder = "";      // not empty: a symbol of a project (project folder\symbols), not of the library
 
         private RectangleF? bounds;
@@ -75,6 +79,8 @@ namespace AutomationCad.Core
             d.Category = o.Str("category");
             d.TagPrefix = o.Str("tagPrefix");
             d.ShowPinNames = o.Bool("showPinNames", true);
+            d.Rev = Math.Max(1, (int)o.Num("rev", 1));
+            d.ReplacedBy = Replacement.FromJson(o.Obj("replacedBy"));
             d.TagSize = o.F("tagSize", 3f);
             d.TagAlign = Geo.ParseEnum(o.Str("tagAlign"), HAlign.Left);
             d.TagBold = o.Bool("tagBold", true);
@@ -153,6 +159,10 @@ namespace AutomationCad.Core
         public readonly List<string> Warnings = new List<string>();
 
         public string SymbolsFolder { get { return Path.Combine(Folder, "symbols"); } }
+        /// <summary>Components that were replaced: kept for the drawings that have them.</summary>
+        public string OldSymbolsFolder { get { return Path.Combine(Folder, "symbols_old"); } }
+        /// <summary>The components one can place (without the retired ones).</summary>
+        public IEnumerable<SymbolDef> Listed { get { return Symbols.Values.Where(d => !d.Retired); } }
         public string MacrosFolder { get { return Path.Combine(Folder, "macros"); } }
         /// <summary>Circuit macros: groups of parts saved from a drawing (library\macros\*.json).</summary>
         public readonly Dictionary<string, MacroDef> Macros = new Dictionary<string, MacroDef>(StringComparer.OrdinalIgnoreCase);
@@ -183,7 +193,7 @@ namespace AutomationCad.Core
             LoadSymbolFolder(folder, false, warnings ?? Warnings);
         }
 
-        private void LoadSymbolFolder(string folder, bool library, List<string> warnings)
+        private void LoadSymbolFolder(string folder, bool library, List<string> warnings, bool retired = false)
         {
             foreach (string file in Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories).OrderBy(f => f))
             {
@@ -191,7 +201,8 @@ namespace AutomationCad.Core
                 {
                     SymbolDef d = SymbolDef.FromJson(Json.ParseObject(File.ReadAllText(file, Encoding.UTF8)));
                     if (d.Id == "") d.Id = Path.GetFileNameWithoutExtension(file);
-                    if (!library && Symbols.ContainsKey(d.Id)) continue;
+                    if (!library && Symbols.ContainsKey(d.Id)) continue;       // (a replaced one stays replaced, also where an older program copied its file back)
+                    d.Retired = retired || d.Id.IndexOf('@') > 0;
                     d.FilePath = file;
                     d.ProjectFolder = library ? "" : folder;
                     Symbols[d.Id] = d;
@@ -207,6 +218,8 @@ namespace AutomationCad.Core
         {
             Library lib = new Library { Folder = folder };
             if (Directory.Exists(lib.SymbolsFolder)) lib.LoadSymbolFolder(lib.SymbolsFolder, true, lib.Warnings);
+            if (Directory.Exists(lib.OldSymbolsFolder))
+                lib.LoadSymbolFolder(lib.OldSymbolsFolder, true, lib.Warnings, true);
             List<string> extra;
             lock (projectSymbolFolders) extra = projectSymbolFolders.ToList();
             foreach (string f in extra)
@@ -366,6 +379,7 @@ namespace AutomationCad.Core
                     seen.Add(e.Id);
                 }
             }
+            if (App.Lib != null) SymbolUpdate.KeepEarlier(this);
         }
 
         private static string NewId(HashSet<string> used)
@@ -1331,8 +1345,9 @@ namespace AutomationCad.Core
                 foreach (string file in Directory.GetFiles(src, "*.json"))
                 {
                     string target = Path.Combine(dst, Path.GetFileName(file));
-                    if (!File.Exists(target)) File.Copy(file, target);
+                    if (!File.Exists(target) && !File.Exists(Path.Combine(userLib, "symbols_old", Path.GetFileName(file)))) File.Copy(file, target);
                 }
+                SeedOld(userLib);
                 // example macros: only when the user has no macros folder yet (a macro the user deleted stays deleted)
                 string msrc = Path.Combine(ExeDataDir, "Library", "macros"), mdst = Path.Combine(userLib, "macros");
                 if (Directory.Exists(msrc) && !Directory.Exists(mdst))
@@ -1343,6 +1358,16 @@ namespace AutomationCad.Core
             }
             catch (IOException) { /* the library is usable without the new symbols */ }
             catch (UnauthorizedAccessException) { }
+        }
+
+        /// <summary>The replaced components of the starter library, for a library that does not have them (drawings may use them).</summary>
+        private static void SeedOld(string userLib)
+        {
+            string src = Path.Combine(ExeDataDir, "Library", "symbols_old"), dst = Path.Combine(userLib, "symbols_old");
+            if (!Directory.Exists(src)) return;
+            Directory.CreateDirectory(dst);
+            foreach (string file in Directory.GetFiles(src, "*.json"))
+                if (!File.Exists(Path.Combine(dst, Path.GetFileName(file))) && !File.Exists(Path.Combine(userLib, "symbols", Path.GetFileName(file)))) File.Copy(file, Path.Combine(dst, Path.GetFileName(file)));
         }
 
         /// <summary>

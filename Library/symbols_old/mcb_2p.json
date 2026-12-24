@@ -1,0 +1,24 @@
+{
+ "id": "mcb_2p",
+ "name": {"en": "Circuit breaker 2-pole", "tr": "Otomatik sigorta 2 kutuplu"},
+ "category": "Electrical/Protection",
+ "tagPrefix": "-F",
+ "tagPos": [-12, -3],
+ "pins": [
+  {"name": "1", "x": 0, "y": -10},
+  {"name": "3", "x": 10, "y": -10},
+  {"name": "2", "x": 0, "y": 10},
+  {"name": "4", "x": 10, "y": 10}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [0, -10], [0, -5] ]},
+  {"type": "line", "points": [ [0, 10], [0, 5] ]},
+  {"type": "line", "points": [ [0, 5], [-4, -6] ]},
+  {"type": "line", "points": [ [10, -10], [10, -5] ]},
+  {"type": "line", "points": [ [10, 10], [10, 5] ]},
+  {"type": "line", "points": [ [10, 5], [6, -6] ]},
+  {"type": "line", "points": [ [-2, 0], [8, 0] ], "style": "dashed"},
+  {"type": "rect", "x": -4.5, "y": -2, "w": 2.5, "h": 3}
+ ],
+ "replacedBy": {"symbol": "mcb_2p_s", "dy": -5, "pins": [ 0, 1, 2, 3 ]}
+}

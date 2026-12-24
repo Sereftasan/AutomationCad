@@ -1,189 +1,29 @@
 {
  "id": "mcb_2p_s",
- "name": {
-  "en": "Circuit breaker 2 pole (L + N)",
-  "tr": "Otomatik sigorta 2 kutuplu (F + N)"
- },
+ "name": {"en": "Circuit breaker 2 pole (L + N)", "tr": "Otomatik sigorta 2 kutuplu (F + N)"},
  "category": "Kaban/Protection",
- "tagPrefix": "-Q",
- "tagPos": [
-  -8,
-  5.6
- ],
+ "tagPrefix": "-F",
+ "tagPos": [-8, 5.6],
  "showPinNames": false,
  "pins": [
-  {
-   "name": "",
-   "x": 0,
-   "y": 0
-  },
-  {
-   "name": "",
-   "x": 7.5,
-   "y": 10.4
-  },
-  {
-   "name": "",
-   "x": 0,
-   "y": 10.4
-  },
-  {
-   "name": "",
-   "x": 7.5,
-   "y": 2.9
-  }
+  {"name": "1", "x": 0, "y": 0},
+  {"name": "N", "x": 7.5, "y": 0},
+  {"name": "2", "x": 0, "y": 10},
+  {"name": "N'", "x": 7.5, "y": 10}
  ],
  "graphics": [
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     2.5
-    ],
-    [
-     0,
-     0
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     7.5
-    ],
-    [
-     -3.42,
-     1.58
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     -1.25,
-     2.5
-    ],
-    [
-     1.25,
-     2.5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     5.19,
-     3.9
-    ],
-    [
-     -4.3,
-     3.9
-    ],
-    [
-     -4.3,
-     3
-    ],
-    [
-     -5.8,
-     3
-    ],
-    [
-     -5.8,
-     3.9
-    ],
-    [
-     -7.8,
-     3.9
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     6,
-     5.3
-    ],
-    [
-     -7.7,
-     5.3
-    ],
-    [
-     -6.8,
-     5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     -7.7,
-     5.3
-    ],
-    [
-     -6.9,
-     5.6
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     7.5,
-     2.9
-    ],
-    [
-     7.5,
-     0.4
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     7.5,
-     7.9
-    ],
-    [
-     7.5,
-     10.4
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     7.5,
-     7.9
-    ],
-    [
-     4.08,
-     1.98
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     7.5
-    ],
-    [
-     0,
-     10.4
-    ]
-   ]
-  }
+  {"type": "line", "points": [ [0, 0], [0, 2.5] ]},
+  {"type": "line", "points": [ [0, 7.5], [0, 10] ]},
+  {"type": "line", "points": [ [0, 7.5], [-3.42, 1.58] ]},
+  {"type": "line", "points": [ [-1.25, 2.5], [1.25, 2.5] ]},
+  {"type": "line", "points": [ [7.5, 0], [7.5, 2.5] ]},
+  {"type": "line", "points": [ [7.5, 7.5], [7.5, 10] ]},
+  {"type": "line", "points": [ [7.5, 7.5], [4.08, 1.58] ]},
+  {"type": "line", "points": [ [6.25, 2.5], [8.75, 2.5] ]},
+  {"type": "line", "points": [ [5.42, 3.9], [-4.3, 3.9], [-4.3, 3], [-5.8, 3], [-5.8, 3.9], [-7.8, 3.9] ]},
+  {"type": "line", "points": [ [6.23, 5.3], [-7.7, 5.3], [-6.8, 5] ]},
+  {"type": "line", "points": [ [-7.7, 5.3], [-6.9, 5.6] ]}
  ],
- "tagAlign": "right"
+ "tagAlign": "right",
+ "rev": 2
 }

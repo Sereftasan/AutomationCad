@@ -1,0 +1,23 @@
+{
+ "id": "power_supply_24v",
+ "name": {"en": "Power supply 230VAC / 24VDC", "tr": "Güç kaynağı 230VAC / 24VDC"},
+ "category": "Electrical/Power",
+ "tagPrefix": "-G",
+ "tagPos": [17, -2],
+ "pins": [
+  {"name": "L", "x": -5, "y": -15},
+  {"name": "N", "x": 5, "y": -15},
+  {"name": "+", "x": -5, "y": 15},
+  {"name": "-", "x": 5, "y": 15}
+ ],
+ "graphics": [
+  {"type": "rect", "x": -15, "y": -10, "w": 30, "h": 20},
+  {"type": "line", "points": [ [-15, 10], [15, -10] ]},
+  {"type": "text", "x": -8, "y": -4, "text": "AC", "size": 3, "align": "center", "valign": "middle"},
+  {"type": "text", "x": 8, "y": 4, "text": "DC", "size": 3, "align": "center", "valign": "middle"},
+  {"type": "line", "points": [ [-5, -15], [-5, -10] ]},
+  {"type": "line", "points": [ [5, -15], [5, -10] ]},
+  {"type": "line", "points": [ [-5, 10], [-5, 15] ]},
+  {"type": "line", "points": [ [5, 10], [5, 15] ]}
+ ]
+}

@@ -292,6 +292,10 @@ namespace AutomationCad.Core
         public bool HasTagPos;
         public float TagX, TagY;
         public HAlign TagAlign;
+        public float TagSize = 3f;
+        public bool TagBold = true;
+        public int Rev = 1;
+        public Replacement ReplacedBy;
         public LocText ExistingName;                  // other languages of a symbol that is saved again
         public List<Entity> Graphics = new List<Entity>();
         public List<PinDef> Pins = new List<PinDef>();
@@ -447,7 +451,7 @@ namespace AutomationCad.Core
                     d.Id = def.Id; d.Name = def.Name.Get(App.Lang); d.ExistingName = def.Name.Clone();
                     d.Category = def.Category; d.TagPrefix = def.TagPrefix; d.ShowPinNames = def.ShowPinNames; d.Unique = def.Unique;
                     d.FieldNames = def.FieldNames;
-                    d.HasTagPos = true; d.TagX = def.TagX; d.TagY = def.TagY; d.TagAlign = def.TagAlign;
+                    d.HasTagPos = true; d.TagX = def.TagX; d.TagY = def.TagY; d.TagAlign = def.TagAlign; d.TagSize = def.TagSize; d.TagBold = def.TagBold; d.Rev = def.Rev;
                     foreach (PinDef p in def.Pins) d.Pins.Add(new PinDef { Name = p.Name, X = p.X, Y = p.Y, HasLabelPos = p.HasLabelPos, LabelX = p.LabelX, LabelY = p.LabelY });
                 }
             }
@@ -495,7 +499,11 @@ namespace AutomationCad.Core
             }
             o["tagPos"] = new List<object> { (double)d.TagX, (double)d.TagY };
             if (d.HasTagPos && d.TagAlign != HAlign.Left) o["tagAlign"] = d.TagAlign.ToString().ToLowerInvariant();
+            if (d.TagSize != 3f) o["tagSize"] = (double)d.TagSize;
+            if (!d.TagBold) o["tagBold"] = false;
             o.SetIf("unique", d.Unique);
+            o.SetIf("rev", d.Rev, 1);
+            if (d.ReplacedBy != null) o["replacedBy"] = d.ReplacedBy.ToJson();
             if (d.FieldNames.Count > 0)
             {
                 JsonObject fn = new JsonObject();

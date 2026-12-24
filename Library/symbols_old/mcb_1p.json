@@ -1,0 +1,19 @@
+{
+ "id": "mcb_1p",
+ "name": {"en": "Circuit breaker 1-pole", "tr": "Otomatik sigorta 1 kutuplu"},
+ "category": "Electrical/Protection",
+ "tagPrefix": "-F",
+ "tagPos": [6, -1],
+ "pins": [
+  {"name": "1", "x": 0, "y": -10},
+  {"name": "2", "x": 0, "y": 10}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [0, -10], [0, -5] ]},
+  {"type": "line", "points": [ [0, 5], [-4, -4] ]},
+  {"type": "line", "points": [ [0, 5], [0, 10] ]},
+  {"type": "line", "points": [ [-1.2, -6.2], [1.2, -3.8] ]},
+  {"type": "line", "points": [ [-1.2, -3.8], [1.2, -6.2] ]}
+ ],
+ "replacedBy": {"symbol": "mcb_1p_s", "dy": -5, "pins": [0, 1]}
+}

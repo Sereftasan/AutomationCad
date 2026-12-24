@@ -462,8 +462,8 @@ namespace AutomationCad.Core
         public string PartNo = "";
         public int PerPage = 8;
         public bool Octal = true;                     // Mitsubishi: X0..X7, X10..X17
-        public string InputSymbol = "contact_no";
-        public string OutputSymbol = "coil";
+        public string InputSymbol = "contact_no_s";
+        public string OutputSymbol = "relay_coil_24vdc";
         public string TerminalStrip = "-X2";          // empty = no terminals
         public string Plus = "24V", Minus = "0V";
         public bool AddressAsWireNumber = true;
@@ -597,19 +597,19 @@ namespace AutomationCad.Core
             string id = null;
             if (!r.IsOutput)
             {
-                if (letter == "B") id = "sensor_pnp";
+                if (letter == "B") id = "sensor_proximity_pnp";
                 else if (letter == "S") id = "pushbutton_no";
-                else if (letter == "K") id = "contact_no";
+                else if (letter == "K") id = "contact_no_s";
             }
             else
             {
-                if (letter == "Y") id = "solenoid_coil";
-                else if (letter == "H" || letter == "P") id = "lamp";
-                else if (letter == "K" || letter == "Q") id = "coil";
+                if (letter == "Y") id = "solenoid_valve_5_2";
+                else if (letter == "H" || letter == "P") id = "lamp_s";
+                else if (letter == "K" || letter == "Q") id = "relay_coil_24vdc";
             }
             if (id != null && lib.FindSymbol(id) != null) return id;
             string def = r.IsOutput ? s.OutputSymbol : s.InputSymbol;
-            return lib.FindSymbol(def) != null ? def : (r.IsOutput ? "coil" : "contact_no");
+            return lib.FindSymbol(def) != null ? def : (r.IsOutput ? "relay_coil_24vdc" : "contact_no_s");
         }
 
         // layout (mm)
@@ -665,22 +665,28 @@ namespace AutomationCad.Core
                         string term = s.TerminalStrip != "" ? s.TerminalStrip + ":" + terminal++ : "";
                         if (!output)
                         {
-                            PinDef sig = def != null ? def.Pins.FirstOrDefault(pin => pin.X != 0 && pin.Y == 0) : null;    // 3-wire sensor: signal pin at the side
-                            float sx = sig != null ? x - sig.X : x;
-                            dev.X = sx; dev.Y = InSym;
+                            bool wires3 = def != null && def.Pins.Count == 3;                    // a sensor: +, - and its signal
+                            PinDef sig = wires3 ? def.Pins[2] : null;
+                            dev.X = sig != null ? x - sig.X : x; dev.Y = def == null ? InSym : InSym - (def.Pins[0].Y + def.Pins[def.Pins.Count - 1].Y) / 2;
                             Add(pg, dev);
                             PointF top = dev.ToPage(0, -10), bottom = dev.ToPage(0, 10);
                             if (def != null && def.Pins.Count > 0) top = dev.ToPage(def.Pins[0].X, def.Pins[0].Y);
                             if (def != null && def.Pins.Count > 1) bottom = dev.ToPage(def.Pins[1].X, def.Pins[1].Y);
                             Add(pg, Wire(Pts(top.X, RailTop, top.X, top.Y), ""));
                             PointF outPin = sig != null ? dev.ToPage(sig.X, sig.Y) : bottom;
-                            if (sig != null) { three = true; Add(pg, Wire(Pts(bottom.X, bottom.Y, bottom.X, InZero), "")); }
+                            if (sig != null)
+                            {
+                                // the - goes round the sensor down to its rail
+                                three = true;
+                                float side = dev.Bounds().Right + 2.5f;
+                                Add(pg, Wire(new List<PointF> { bottom, new PointF(bottom.X, bottom.Y - 5), new PointF(side, bottom.Y - 5), new PointF(side, InZero) }, ""));
+                            }
                             float plcPin = InPlc - 10;
                             if (term != "")
                             {
-                                Add(pg, new SymbolEntity { Symbol = "terminal", X = x, Y = InTerm, Tag = term });
-                                Add(pg, Wire(Route(outPin, new PointF(x, InTerm - 5)), wireNo));
-                                Add(pg, Wire(Pts(x, InTerm + 5, x, plcPin), wireNo));
+                                Add(pg, new SymbolEntity { Symbol = "terminal_v", X = x, Y = InTerm - 2.5f, Tag = term });
+                                Add(pg, Wire(Route(outPin, new PointF(x, InTerm - 2.5f)), wireNo));
+                                Add(pg, Wire(Pts(x, InTerm + 2.5f, x, plcPin), wireNo));
                             }
                             else Add(pg, Wire(Route(outPin, new PointF(x, plcPin)), wireNo));
                             Add(pg, new SymbolEntity { Symbol = "plc_input", X = x, Y = InPlc, Description = r.Address });
@@ -688,7 +694,7 @@ namespace AutomationCad.Core
                         else
                         {
                             Add(pg, new SymbolEntity { Symbol = "plc_output", X = x, Y = OutPlc, Description = r.Address });
-                            dev.X = x; dev.Y = OutLoad;
+                            dev.X = def != null && def.Pins.Count > 0 ? x - def.Pins[0].X : x; dev.Y = def == null || def.Pins.Count < 2 ? OutLoad : OutLoad - (def.Pins[0].Y + def.Pins[1].Y) / 2;
                             Add(pg, dev);
                             PointF top = dev.ToPage(0, -10), bottom = dev.ToPage(0, 10);
                             if (def != null && def.Pins.Count > 0) top = dev.ToPage(def.Pins[0].X, def.Pins[0].Y);
@@ -696,9 +702,9 @@ namespace AutomationCad.Core
                             float plcPin = OutPlc + 10;
                             if (term != "")
                             {
-                                Add(pg, Wire(Pts(x, plcPin, x, OutTerm - 5), wireNo));
-                                Add(pg, new SymbolEntity { Symbol = "terminal", X = x, Y = OutTerm, Tag = term });
-                                Add(pg, Wire(Route(new PointF(x, OutTerm + 5), top), wireNo));
+                                Add(pg, Wire(Pts(x, plcPin, x, OutTerm - 2.5f), wireNo));
+                                Add(pg, new SymbolEntity { Symbol = "terminal_v", X = x, Y = OutTerm - 2.5f, Tag = term });
+                                Add(pg, Wire(Route(new PointF(x, OutTerm + 2.5f), top), wireNo));
                             }
                             else Add(pg, Wire(Route(new PointF(x, plcPin), top), wireNo));
                             Add(pg, Wire(Pts(bottom.X, bottom.Y, bottom.X, OutZero), ""));
@@ -715,7 +721,7 @@ namespace AutomationCad.Core
         }
 
         // ------------------------------------------------------------ whole cards, as on Kaban's sheets
-        private const string InCard = "plc_fx5_16ex_es", OutCard = "plc_fx5_16eyt_ess_b";
+        private const string InCard = "plc_fx5_16ex_es", OutCard = "plc_fx5_16eyt_ess";
 
         /// <summary>Whether the points can be drawn on the library's FX5 cards: X / Y addresses counted in octal.</summary>
         public static bool CanUseCards(Library lib, List<IoRow> rows)
@@ -747,8 +753,8 @@ namespace AutomationCad.Core
                 foreach (var line in new[] { new { Y = yMinus, Name = s.Minus }, new { Y = yPlus, Name = s.Plus } })
                 {
                     Add(pg, Wire(Pts(25, line.Y, 395.5f, line.Y), line.Name));
-                    Add(pg, new SymbolEntity { Symbol = lib.FindSymbol("ref_in_s") != null ? "ref_in_s" : "ref_in", X = 25, Y = line.Y, Tag = line.Name });
-                    Add(pg, new SymbolEntity { Symbol = lib.FindSymbol("ref_continue") != null ? "ref_continue" : "ref_out", X = 395.5f, Y = line.Y, Tag = line.Name });
+                    Add(pg, new SymbolEntity { Symbol = "ref_continue", X = 25, Y = line.Y, Tag = line.Name });
+                    Add(pg, new SymbolEntity { Symbol = "ref_continue", X = 395.5f, Y = line.Y, Tag = line.Name });
                 }
                 if (output) foreach (string v in new[] { "+V0", "+V1" }) { PointF q = pin(v); Add(pg, Wire(Pts(q.X, q.Y, q.X, yPlus), "")); }
                 else { PointF q = pin("S/S"); Add(pg, Wire(Pts(q.X, q.Y, q.X, yMinus), "")); }
@@ -762,7 +768,7 @@ namespace AutomationCad.Core
                     if (r.Symbol == "")
                     {
                         // Kaban's own symbols for the usual parts
-                        string own = !output && Regex.IsMatch(r.Tag, "^-?SN\\d", RegexOptions.IgnoreCase) ? "sensor_magnetic_pnp" : id == "coil" ? "relay_coil_24vdc" : id == "sensor_pnp" ? "sensor_proximity_pnp" : id;
+                        string own = !output && Regex.IsMatch(r.Tag, "^-?SN\\d", RegexOptions.IgnoreCase) ? "sensor_magnetic_pnp" : id;
                         if (lib.FindSymbol(own) != null) id = own;
                     }
                     SymbolDef dd = lib.FindSymbol(id);
@@ -799,9 +805,9 @@ namespace AutomationCad.Core
         private static void Rail(Page pg, float y, float right, string name)
         {
             const float left = 25;
-            if (!string.IsNullOrEmpty(name)) Add(pg, new SymbolEntity { Symbol = "ref_in", X = left, Y = y, Tag = name });
+            if (!string.IsNullOrEmpty(name)) Add(pg, new SymbolEntity { Symbol = "ref_continue", X = left, Y = y, Tag = name });
             Add(pg, Wire(Pts(left, y, right, y), name));
-            if (!string.IsNullOrEmpty(name)) Add(pg, new SymbolEntity { Symbol = "ref_out", X = right, Y = y, Tag = name });
+            if (!string.IsNullOrEmpty(name)) Add(pg, new SymbolEntity { Symbol = "ref_continue", X = right, Y = y, Tag = name });
         }
 
         private static WireEntity Wire(List<PointF> pts, string label)

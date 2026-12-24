@@ -1,85 +1,19 @@
 {
  "id": "fuse_1p_s",
- "name": {
-  "en": "Fuse, 1 pole",
-  "tr": "Sigorta, 1 kutuplu"
- },
+ "name": {"en": "Fuse, 1 pole", "tr": "Sigorta, 1 kutuplu"},
  "category": "Kaban/Protection",
  "tagPrefix": "-F",
- "tagPos": [
-  -2.8,
-  6.9
- ],
+ "tagPos": [-2.8, 6.9],
  "showPinNames": false,
  "pins": [
-  {
-   "name": "",
-   "x": 0,
-   "y": 0
-  },
-  {
-   "name": "",
-   "x": 0,
-   "y": 10
-  }
+  {"name": "", "x": 0, "y": 0},
+  {"name": "", "x": 0, "y": 10}
  ],
  "graphics": [
-  {
-   "type": "line",
-   "points": [
-    [
-     -1,
-     8.5
-    ],
-    [
-     -1,
-     1.5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     1,
-     8.5
-    ],
-    [
-     1,
-     1.5
-    ],
-    [
-     -1,
-     1.5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     10
-    ],
-    [
-     0,
-     0
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     1,
-     8.5
-    ],
-    [
-     -1,
-     8.5
-    ]
-   ]
-  }
+  {"type": "line", "points": [ [-1, 8.5], [-1, 1.5] ]},
+  {"type": "line", "points": [ [1, 8.5], [1, 1.5], [-1, 1.5] ]},
+  {"type": "line", "points": [ [0, 10], [0, 0] ]},
+  {"type": "line", "points": [ [1, 8.5], [-1, 8.5] ]}
  ],
  "tagAlign": "right"
 }

@@ -1,261 +1,49 @@
 {
  "id": "plc_fx5_ssc_connector",
- "name": {
-  "en": "FX5 SSC-S module, external connector",
-  "tr": "FX5 SSC-S modülü, harici soket"
- },
+ "name": {"en": "FX5 SSC-S module, external connector", "tr": "FX5 SSC-S modülü, harici soket"},
  "category": "Kaban/PLC",
  "tagPrefix": "-U",
- "tagPos": [
-  0.0,
-  -2.0
- ],
+ "tagPos": [0.0, -2.0],
  "tagSize": 6,
  "tagBold": false,
  "showPinNames": false,
  "fieldNames": {
-  "model": {
-   "en": "Model",
-   "tr": "Model"
-  }
+  "model": {"en": "Model", "tr": "Model"}
  },
  "pins": [
-  {
-   "name": "26 COM",
-   "x": 0.0,
-   "y": 0.0
-  },
-  {
-   "name": "13 COM",
-   "x": 0.0,
-   "y": 10.0
-  },
-  {
-   "name": "11 DI1",
-   "x": 0.0,
-   "y": 20.0
-  },
-  {
-   "name": "24 DI2",
-   "x": 0.0,
-   "y": 30.0
-  },
-  {
-   "name": "12 DI3",
-   "x": 0.0,
-   "y": 40.0
-  },
-  {
-   "name": "25 DI4",
-   "x": 0.0,
-   "y": 50.0
-  },
-  {
-   "name": "4 A+",
-   "x": 0.0,
-   "y": 60.0
-  },
-  {
-   "name": "5 A-",
-   "x": 0.0,
-   "y": 70.0
-  },
-  {
-   "name": "17 B+",
-   "x": 0.0,
-   "y": 80.0
-  },
-  {
-   "name": "18 B-",
-   "x": 0.0,
-   "y": 90.0
-  }
+  {"name": "26 COM", "x": 0.0, "y": 0.0},
+  {"name": "13 COM", "x": 0.0, "y": 10.0},
+  {"name": "11 DI1", "x": 0.0, "y": 20.0},
+  {"name": "24 DI2", "x": 0.0, "y": 30.0},
+  {"name": "12 DI3", "x": 0.0, "y": 40.0},
+  {"name": "25 DI4", "x": 0.0, "y": 50.0},
+  {"name": "4 A+", "x": 0.0, "y": 60.0},
+  {"name": "5 A-", "x": 0.0, "y": 70.0},
+  {"name": "17 B+", "x": 0.0, "y": 80.0},
+  {"name": "18 B-", "x": 0.0, "y": 90.0}
  ],
  "graphics": [
-  {
-   "type": "text",
-   "x": 5.0,
-   "y": 2.5,
-   "text": "26",
-   "size": 6,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 5.0,
-   "y": 12.0,
-   "text": "13",
-   "size": 6,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 10.0,
-   "y": 12.0,
-   "text": "(COM)",
-   "size": 6
-  },
-  {
-   "type": "text",
-   "x": 5.0,
-   "y": 22.5,
-   "text": "11",
-   "size": 6,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 10.0,
-   "y": 22.5,
-   "text": "(DI1)",
-   "size": 6
-  },
-  {
-   "type": "text",
-   "x": 5.0,
-   "y": 32.5,
-   "text": "24",
-   "size": 6,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 10.0,
-   "y": 32.5,
-   "text": "(DI2)",
-   "size": 6
-  },
-  {
-   "type": "text",
-   "x": 5.0,
-   "y": 42.5,
-   "text": "12",
-   "size": 6,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 10.0,
-   "y": 42.5,
-   "text": "(DI3)",
-   "size": 6
-  },
-  {
-   "type": "text",
-   "x": 5.0,
-   "y": 52.5,
-   "text": "25",
-   "size": 6,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 10.0,
-   "y": 52.5,
-   "text": "(DI4)",
-   "size": 6
-  },
-  {
-   "type": "text",
-   "x": 10.0,
-   "y": 2.0,
-   "text": "(COM)",
-   "size": 6
-  },
-  {
-   "type": "text",
-   "x": 5.0,
-   "y": 62.5,
-   "text": "4",
-   "size": 6,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 10.0,
-   "y": 62.5,
-   "text": "(HAH)A+",
-   "size": 6
-  },
-  {
-   "type": "text",
-   "x": 5.0,
-   "y": 72.5,
-   "text": "5",
-   "size": 6,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 10.0,
-   "y": 72.5,
-   "text": "(HAL)A-",
-   "size": 6
-  },
-  {
-   "type": "text",
-   "x": 5.0,
-   "y": 82.5,
-   "text": "17",
-   "size": 6,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 10.0,
-   "y": 82.5,
-   "text": "(HBH)B+",
-   "size": 6
-  },
-  {
-   "type": "text",
-   "x": 5.0,
-   "y": 92.5,
-   "text": "18",
-   "size": 6,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 10.0,
-   "y": 92.5,
-   "text": "(HBL)B-",
-   "size": 6
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0.0,
-     70.0
-    ],
-    [
-     0.0,
-     95.0
-    ],
-    [
-     42.5,
-     95.0
-    ],
-    [
-     42.5,
-     -7.5
-    ],
-    [
-     0.0,
-     -7.5
-    ]
-   ],
-   "closed": true
-  },
-  {
-   "type": "text",
-   "x": 20.0,
-   "y": -6.5,
-   "text": "",
-   "size": 6,
-   "field": "model",
-   "align": "center"
-  }
+  {"type": "text", "x": 5.0, "y": 2.5, "text": "26", "size": 6, "align": "center"},
+  {"type": "text", "x": 5.0, "y": 12.0, "text": "13", "size": 6, "align": "center"},
+  {"type": "text", "x": 10.0, "y": 12.0, "text": "(COM)", "size": 6},
+  {"type": "text", "x": 5.0, "y": 22.5, "text": "11", "size": 6, "align": "center"},
+  {"type": "text", "x": 10.0, "y": 22.5, "text": "(DI1)", "size": 6},
+  {"type": "text", "x": 5.0, "y": 32.5, "text": "24", "size": 6, "align": "center"},
+  {"type": "text", "x": 10.0, "y": 32.5, "text": "(DI2)", "size": 6},
+  {"type": "text", "x": 5.0, "y": 42.5, "text": "12", "size": 6, "align": "center"},
+  {"type": "text", "x": 10.0, "y": 42.5, "text": "(DI3)", "size": 6},
+  {"type": "text", "x": 5.0, "y": 52.5, "text": "25", "size": 6, "align": "center"},
+  {"type": "text", "x": 10.0, "y": 52.5, "text": "(DI4)", "size": 6},
+  {"type": "text", "x": 10.0, "y": 2.0, "text": "(COM)", "size": 6},
+  {"type": "text", "x": 5.0, "y": 62.5, "text": "4", "size": 6, "align": "center"},
+  {"type": "text", "x": 10.0, "y": 62.5, "text": "(HAH)A+", "size": 6},
+  {"type": "text", "x": 5.0, "y": 72.5, "text": "5", "size": 6, "align": "center"},
+  {"type": "text", "x": 10.0, "y": 72.5, "text": "(HAL)A-", "size": 6},
+  {"type": "text", "x": 5.0, "y": 82.5, "text": "17", "size": 6, "align": "center"},
+  {"type": "text", "x": 10.0, "y": 82.5, "text": "(HBH)B+", "size": 6},
+  {"type": "text", "x": 5.0, "y": 92.5, "text": "18", "size": 6, "align": "center"},
+  {"type": "text", "x": 10.0, "y": 92.5, "text": "(HBL)B-", "size": 6},
+  {"type": "line", "points": [ [0.0, 70.0], [0.0, 95.0], [42.5, 95.0], [42.5, -7.5], [0.0, -7.5] ], "closed": true},
+  {"type": "text", "x": 20.0, "y": -6.5, "text": "", "size": 6, "field": "model", "align": "center"}
  ]
 }

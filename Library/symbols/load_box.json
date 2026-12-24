@@ -1,13 +1,16 @@
 {
-  "id": "load_box",
-  "name": {"en": "Load / device 230VAC (box)", "tr": "Yük / cihaz 230VAC (kutu)"},
-  "category": "Electrical/Power",
-  "tagPrefix": "-U",
-  "tagPos": [-20, -11],
-  "pins": [{"name": "L", "x": -25, "y": -5}, {"name": "N", "x": -25, "y": 5}],
-  "graphics": [
-    {"type": "rect", "x": -20, "y": -10, "w": 40, "h": 20},
-    {"type": "line", "points": [[-25, -5], [-20, -5]]},
-    {"type": "line", "points": [[-25, 5], [-20, 5]]}
-  ]
+ "id": "load_box",
+ "name": {"en": "Load / device 230VAC (box)", "tr": "Yük / cihaz 230VAC (kutu)"},
+ "category": "Kaban/Loads",
+ "tagPrefix": "-U",
+ "tagPos": [-20, -11],
+ "pins": [
+  {"name": "L", "x": -25, "y": -5},
+  {"name": "N", "x": -25, "y": 5}
+ ],
+ "graphics": [
+  {"type": "rect", "x": -20, "y": -10, "w": 40, "h": 20},
+  {"type": "line", "points": [ [-25, -5], [-20, -5] ]},
+  {"type": "line", "points": [ [-25, 5], [-20, 5] ]}
+ ]
 }

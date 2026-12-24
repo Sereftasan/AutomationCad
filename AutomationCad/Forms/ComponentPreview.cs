@@ -14,13 +14,17 @@ namespace AutomationCad.Forms
     public class ComponentPreview : Control
     {
         private SymbolDef def;
-        private string detail = "";
+        private string detail = "", link = "";
+        private Rectangle linkAt;
+        /// <summary>The count was clicked: show the places.</summary>
+        public event EventHandler UsesClicked;
+        public int UseCount { get; private set; }
         private Point down = Point.Empty;
 
         public ComponentPreview()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-            Height = 168;
+            Height = 186;
         }
 
         public void ShowSymbol(SymbolDef d, Project p)
@@ -31,14 +35,14 @@ namespace AutomationCad.Forms
             List<string> parts = new List<string>();
             if (p != null)
             {
-                int n = Usage.SymbolInProject(p, d.Id).Count;
-                parts.Add(n == 0 ? L.T("not used in this project") : string.Format(L.T("{0} times in this project"), n));
+                int n = UseCount = Usage.SymbolInProject(p, d.Id).Count;
+                link = n == 0 ? L.T("not in this project - look in the others") : n == 1 ? L.T("once in this project - show it") : string.Format(L.T("{0} times in this project - show them"), n);
             }
-            parts.Add(string.Format(L.T("{0} terminals"), d.Pins.Count));
+            else link = "";
+            parts.Add(d.Pins.Count == 1 ? L.T("1 connection point") : string.Format(L.T("{0} connection points"), d.Pins.Count));
             List<string> numbers = App.Lib.Components.Where(c => string.Equals(c.Symbol, d.Id, StringComparison.OrdinalIgnoreCase)).Select(c => c.PartNo).ToList();
             if (numbers.Count > 0) parts.Add(string.Join(", ", numbers.Take(3)) + (numbers.Count > 3 ? " ..." : ""));
             detail = string.Join("  \u00b7  ", parts);
-            Cursor = Cursors.Hand;
             Invalidate();
         }
 
@@ -47,10 +51,12 @@ namespace AutomationCad.Forms
             Graphics g = e.Graphics;
             using (SolidBrush b = new SolidBrush(Looks.ParentBack(this))) g.FillRectangle(b, ClientRectangle);
             if (def == null) return;
-            RectangleF box = new RectangleF(8, 4, Width - 17, Height - 48);
+            RectangleF box = new RectangleF(8, 4, Width - 17, Height - 66);
             Theme.FillRound(g, Theme.Surface2, box, 10);
-            TextRenderer.DrawText(g, def.Name.Get(L.Lang), Theme.FontBold, new Rectangle(8, Height - 42, Width - 16, 20), Theme.Text, TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
-            TextRenderer.DrawText(g, detail, Theme.FontSmall, new Rectangle(8, Height - 23, Width - 16, 18), Theme.SubText, TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+            TextRenderer.DrawText(g, def.Name.Get(L.Lang), Theme.FontBold, new Rectangle(8, Height - 60, Width - 16, 20), Theme.Text, TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+            TextRenderer.DrawText(g, detail, Theme.FontSmall, new Rectangle(8, Height - 41, Width - 16, 18), Theme.SubText, TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+            linkAt = link == "" ? Rectangle.Empty : new Rectangle(8, Height - 23, Math.Min(Width - 16, TextRenderer.MeasureText(link, Theme.FontSmall).Width + 4), 18);
+            if (link != "") TextRenderer.DrawText(g, link, Theme.FontSmall, linkAt, Theme.AccentText, TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
 
             RectangleF r = def.LocalBounds;
             foreach (PinDef p in def.Pins) r = RectangleF.Union(r, new RectangleF(p.X - 0.5f, p.Y - 0.5f, 1, 1));
@@ -73,11 +79,18 @@ namespace AutomationCad.Forms
             finally { g.Restore(st); }
         }
 
-        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); down = e.Button == MouseButtons.Left ? e.Location : Point.Empty; }
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); down = e.Button == MouseButtons.Left && !linkAt.Contains(e.Location) ? e.Location : Point.Empty; }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (e.Button == MouseButtons.Left && linkAt.Contains(e.Location) && UsesClicked != null) UsesClicked(this, EventArgs.Empty);
+        }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
+            Cursor = linkAt.Contains(e.Location) ? Cursors.Hand : Cursors.SizeAll;
             if (def == null || down.IsEmpty || e.Button != MouseButtons.Left || Math.Abs(e.X - down.X) + Math.Abs(e.Y - down.Y) < 8) return;
             down = Point.Empty;
             DoDragDrop(new DataObject(CadCanvas.DragSymbol, def.Id), DragDropEffects.Copy);

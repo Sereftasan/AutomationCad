@@ -1,0 +1,13 @@
+{
+ "id": "plc_module",
+ "name": {"en": "PLC / I/O module (device)", "tr": "PLC / G/Ç modülü (cihaz)"},
+ "category": "Electrical/PLC",
+ "tagPrefix": "-A",
+ "tagPos": [16, -1],
+ "pins": [],
+ "graphics": [
+  {"type": "rect", "x": -14, "y": -5, "w": 28, "h": 10},
+  {"type": "line", "points": [ [-14, -2], [-11, -2], [-11, 2], [-14, 2] ]},
+  {"type": "text", "x": 1.5, "y": 0, "text": "PLC", "size": 3.5, "bold": true, "align": "center", "valign": "middle"}
+ ]
+}

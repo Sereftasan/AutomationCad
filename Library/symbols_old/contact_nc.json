@@ -1,0 +1,17 @@
+{
+ "id": "contact_nc",
+ "name": {"en": "Contact NC", "tr": "Kontak NK"},
+ "category": "Electrical/Contacts",
+ "tagPrefix": "-K",
+ "tagPos": [7, -1],
+ "pins": [
+  {"name": "11", "x": 0, "y": -10},
+  {"name": "12", "x": 0, "y": 10}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [0, -10], [0, -5], [4, -5] ]},
+  {"type": "line", "points": [ [0, 5], [5, -6] ]},
+  {"type": "line", "points": [ [0, 5], [0, 10] ]}
+ ],
+ "replacedBy": {"symbol": "contact_nc_s", "terminals": "11 12", "dy": -5, "pins": [0, 1]}
+}

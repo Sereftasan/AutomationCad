@@ -1,61 +1,18 @@
 {
  "id": "terminal_v",
- "name": {
-  "en": "Terminal, vertical",
-  "tr": "Klemens, dikey"
- },
+ "name": {"en": "Terminal", "tr": "Klemens"},
  "category": "Kaban/Connection",
  "tagPrefix": "",
- "tagPos": [
-  0.2,
-  1.55
- ],
+ "tagPos": [0.2, 1.55],
  "showPinNames": false,
  "pins": [
-  {
-   "name": "",
-   "x": 0,
-   "y": 0
-  },
-  {
-   "name": "",
-   "x": 0,
-   "y": 5
-  }
+  {"name": "", "x": 0, "y": 0},
+  {"name": "", "x": 0, "y": 5}
  ],
  "graphics": [
-  {
-   "type": "circle",
-   "x": 0,
-   "y": 2.5,
-   "r": 0.75
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     1.75
-    ],
-    [
-     0,
-     0
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     5
-    ],
-    [
-     0,
-     3.25
-    ]
-   ]
-  }
+  {"type": "circle", "x": 0, "y": 2.5, "r": 0.75},
+  {"type": "line", "points": [ [0, 1.75], [0, 0] ]},
+  {"type": "line", "points": [ [0, 5], [0, 3.25] ]}
  ],
  "unique": false
 }

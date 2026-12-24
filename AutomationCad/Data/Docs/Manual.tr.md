@@ -11,7 +11,7 @@ Pencere Automation Suite ile aynı düzendedir: üstte tek satır, solda sayfa l
 - **Projeler** (listenin altında): açık projeler, her birinin **Opsiyonlar** satırı ve sayfaları. Çizmek için bir sayfaya tıklayın. Vurgulanan proje etkin projedir: menüler, opsiyonlar, çeviriler ve kontroller onun üzerinde çalışır.
 - **Ana Sayfa**: projenin özeti - sayıları (sayfa, cihaz, sorun, çevrilecek yazı, parça numarasız cihaz), sıradaki işler düğmeli kartlar olarak, son sürümler ve diğer projeleriniz.
 - **Çizim**: son gezdiğiniz sayfaların sekmeleri (× sekmeyi kaldırır, **+** bütün sayfaları listeler), altında **çizim araçları**, sağ uçta gösterilen **opsiyon kombinasyonu** ve **çizim dili**.
-- **Malzemeler** (sağda): arama kutulu kütüphane; en üstteki **Kaban** gerçek parçaları tutar (PLC kartları, sürücüler, invertörler, röleler, sensörler). Seçilen malzeme listenin altında büyük gösterilir; projede kaç kez kullanıldığı ve parça numaraları yanındadır. Çift tıklayın ya da sayfaya sürükleyin. **Sık Kullanılanlar** (sağ tıklama > Sık kullanılanlara ekle) ve **Son Kullanılanlar** en alttadır.
+- **Malzemeler** (sağda): arama kutulu kütüphane; en üstteki **Kaban** gerçek parçaları tutar (PLC kartları, sürücüler, invertörler, röleler, sensörler). Seçilen malzeme listenin altında büyük gösterilir; parça numaraları ve bağlantı olarak projede kaç kez kullanıldığı altındadır: tıklayınca yerleri listelenir, bir yere tıklayınca sayfası açılır (projede yoksa diğer projelerde aranır). Çift tıklayın ya da sayfaya sürükleyin. **Düzenle...** onu değiştirir (1.3). **Sık Kullanılanlar** (sağ tıklama > Sık kullanılanlara ekle) ve **Son Kullanılanlar** en alttadır.
 - **Özellikler** (sağda, altta): seçili parça küçük resmi, etiketi, yeri ve alanlarıyla. Hiçbir şey seçili değilse sayfayı gösterir. **Opsiyonlar** (Malzemeler'in yanındaki sekme): etkin projenin makine varyantları.
 - **Durum çubuğu** (altta): fare konumu, **Yapış** ve **Izgara** düğmeleri, seçili parça sayısı, araç için ipucu, çizim dili ve yakınlaştırma.
 
@@ -42,6 +42,18 @@ Program her etiketi sembolün yanında, çizgi ve yazı olmayan bir yere koyar. 
 ### 1.3 Parametre tabloları
 
 **Parametreler** düğmesi (ya da **Araçlar > Parametre tablosu...**) invertör ve sürücü parametreleri için tablo yapar: ad, değer ve istenirse not. Yan yana kaç sütun duracağını seçin. `Ctrl+V` Excel'den bir listeyi ya da `P7 = 0.1` gibi satırları yapıştırır. Yerleştirmek için sayfaya tıklayın, değiştirmek için tabloya çift tıklayın. Önce cihazı seçerseniz etiketi başlığın önüne gelir.
+
+### 1.3 Kütüphanedeki bir malzemeyi değiştirmek
+
+**Düzenle...** (Malzemeler paneli ya da yerleştirilmiş birine sağ tık > **Bu Malzemeyi Düzenle...**) malzemeyi çizim araçlarıyla birlikte kendi sayfasında açar. Kırmızı halkalar bağlantı noktalarıdır: diğer parçalar gibi taşıyın, **Bağlantı noktası** ile yenisini ekleyin, adlarını ve tam yerlerini sağdaki tabloya yazın. **Kaydet...** sonra onu içeren çizimler için neyin doğru olduğunu sorar:
+
+- Noktaların yeri aynı: değişiklik malzemenin kullanıldığı her yerde görünür; hiçbir bağlantı kopmaz.
+- Noktaların yeri değişti ya da silindi: **Kaydet, bu projeyi de güncelle** yerlerine yenisini koyar ve telleri yeni noktalara götürür; **Kaydet, çizimler olduğu gibi kalsın** yerleştirilmiş olanlarda öncekini korur. Diğer projeler siz güncelleyene kadar her zaman öncekini korur.
+- **Başka bir malzeme olarak kaydet** şimdikine dokunmaz.
+
+**Birçok yerine tek malzeme.** Kütüphane her parçayı bir kez tutar: tellerin yönüne göre döndürün (`R`), aynalayın (`M`). Numaraları farklı bir kontak (23-24, 11-14) aynı malzemedir; kendi **Klemens numaraları** Özellikler'dedir. Motorun yıldız ya da üçgen bağlantısı *Component values* altındadır. O zamandan beri yenisiyle değiştirilmiş malzemelerle yapılmış bir çizim bunu Malzemeler panelinde turuncu bir satırla söyler: tıklayın (ya da **Kütüphane > Bu Çizimin Malzemelerini Güncelle...**), eskiyle yeniyi yan yana görün ve yenileri koyun. Teller gelir; bir yer ancak her şey önceki gibi bağlı kalıyorsa değiştirilir; `Ctrl+Z` geri alır.
+
+**Listeden çıkar** (sağ tık) kimsenin kullanmadığı bir malzemeyi gizler; onu içeren çizimlerde kalır. Geri koymak için bir gruba sağ tık > **Listeden çıkarılanları da göster**.
 
 ## 2. Elle eksiksiz bir proje
 
@@ -77,7 +89,7 @@ Program her etiketi sembolün yanında, çizgi ve yazı olmayan bir yere koyar. 
 
 - Bir telin üzerine bırakılan sembol teli pinlerinde keser. Telin numarası varsa program parçaların numaralarını sorar.
 - Uç uca çizilen teller tek tel olur. Yalnızca kesişen teller bağlı değildir; bağlantıyı bir nokta gösterir.
-- **Kendi sembolleriniz**: sembolü çizgilerle çizin, hepsini seçin ve **Düzen > Seçimden Sembol Oluştur...** komutunu kullanın. Bağlantı noktalarını belirlemek için önizlemeye tıklayın. Bir sembolü değiştirmek için: seçin, **Sembolü Parçala**, düzenleyin, aynı kimlikle yeniden oluşturun.
+- **Kendi sembolleriniz**: sembolü çizgilerle çizin, hepsini seçin ve **Düzen > Seçimden Sembol Oluştur...** komutunu kullanın. Bağlantı noktalarını belirlemek için önizlemeye tıklayın. Listede olan birini değiştirmek için: **Düzenle...** (1.3).
 
 ## 4. Sayfalar
 
@@ -131,7 +143,7 @@ Tek proje bir makinenin tüm varyantlarını içerir. Opsiyon, makinede olabilen
 
 - **Çapraz referanslar**: aynı etiketi taşıyan semboller tek bir cihazın parçalarıdır (kontaktör bobini ve kontakları). Her birinin yanında mavi bir liste diğerlerinin yerini alt alta sayfa.sütun olarak gösterir (`10.3` = sayfa 010, sütun 3), Kaban çizimlerindeki gibi. En çok dört satır yazılır; `+12`, on iki yer daha var demektir. **Görünüm > Çapraz Referansları Göster** bunları kapatır.
 - **Mavi numaralar bağlantıdır**: tıklayınca o sayfaya gidilir, malzeme kısa süre halka içinde gösterilir. `+12` tüm yerlerin listesini açar. **Geri** (sol alttaki düğme, araç çubuğundaki ok, `Alt+Sol` ya da farenin geri düğmesi) tam geldiğiniz görünüme döner, `Alt+Sağ` yeniden ileri gider.
-- **Referans okları**: bir potansiyel başka sayfada devam ediyorsa teli *Referans: başka sayfada devam eder* sembolünde bitirin ve sonraki sayfada *Referans: başka sayfadan gelir* ile başlatın (Malzemeler, References grubu). Özellikler'de ikisine aynı etiketi verin, örneğin `24V`. Her ok, eşinin sayfasını gösterir. Etiketsiz bir ok, telinin numarası yerine geçer; bir cihazın ve soketinin adını taşıyan ok (`E5 CN1A`) o cihaza götürür. Oka elle yazılmış sayfa.sütun yalnızca program başka uç bulamadığında kullanılır. **Projeyi Doğrula** hiçbir yere gitmeyen okları ve iki farklı cihazda olan etiketleri listeler.
+- **Referans okları**: bir potansiyel başka sayfada devam ediyorsa teli *Sayfa referansı* sembolünde bitirin (Malzemeler, Reference grubu) ve sonraki sayfada aynı sembolle, telin yönüne göre döndürüp ya da aynalayıp başlatın; etiket kendiliğinden telin üstünde durur. Özellikler'de ikisine aynı etiketi verin, örneğin `24V`. Her ok, eşinin sayfasını gösterir. Etiketsiz bir ok, telinin numarası yerine geçer; bir cihazın ve soketinin adını taşıyan ok (`E5 CN1A`) o cihaza götürür. Oka elle yazılmış sayfa.sütun yalnızca program başka uç bulamadığında kullanılır. **Projeyi Doğrula** hiçbir yere gitmeyen okları ve iki farklı cihazda olan etiketleri listeler.
 - **Listeler**: **Araçlar > Liste Oluştur...** çizimlerden liste sayfaları yazar: içindekiler (sayfa 000), malzeme listesi, cihaz listesi, klemens listesi ve tel listesi. Bunlar normal sayfalardır: çizimler gibi gösterilir, yazdırılır ve kaydedilir. Çizimleri değiştirdikten sonra **Araçlar > Listeleri Güncelle**'ye (`F9`) basın. Liste sayfalarını elle düzenlemeyin; sonraki güncelleme onları değiştirir.
 - **Malzemenin değerleri**: bir sürücünün modeli, ekseni ve döner anahtarı (SW1), bir invertörün görevi ya da PLC kartının klemens yazıları **Özellikler**'de *Component values* altındadır. (*Geometry* altındaki *Turned on the page*, sembolün sayfada nasıl döndürüldüğüdür, anahtar değildir.) Çevrilmiş yazılar malzemeye çift tıklanarak değiştirilir.
 - **Antetteki açıklama**: proje özelliklerindeki **Title Block Text** her sayfada aynıdır (Elektrik Devre Baglanti Semasi); sayfaların kendi adları o zaman yalnızca sayfa listesinde durur.

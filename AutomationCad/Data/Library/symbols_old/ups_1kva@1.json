@@ -1,0 +1,25 @@
+{
+ "id": "ups_1kva@1",
+ "name": {"en": "Online UPS 1 kVA", "tr": "Online UPS 1 kVA"},
+ "category": "Kaban/Power",
+ "tagPrefix": "-U",
+ "tagPos": [-2.5, -17.5],
+ "showPinNames": false,
+ "pins": [
+  {"name": "", "x": 0, "y": 0},
+  {"name": "", "x": 10.0, "y": 0.0},
+  {"name": "", "x": 40.0, "y": 0.0},
+  {"name": "", "x": 22.0, "y": -35.0},
+  {"name": "", "x": 38.5, "y": -35.0}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [0, -35], [0, 0] ]},
+  {"type": "line", "points": [ [50, 0], [50, -35] ]},
+  {"type": "line", "points": [ [0, -35], [50, -35] ]},
+  {"type": "line", "points": [ [0, 0], [50, 0] ]},
+  {"type": "text", "x": 20, "y": -30, "text": "GIRIS", "size": 4},
+  {"type": "text", "x": 20, "y": 0, "text": "CIKIS", "size": 4},
+  {"type": "text", "x": 20, "y": -15, "text": "UPS", "size": 6}
+ ],
+ "replacedBy": {"symbol": "ups_1kva", "pins": [ -1, 2, 3, 0, 1 ]}
+}

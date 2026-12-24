@@ -1,0 +1,28 @@
+{
+ "id": "sensor_proximity_pnp",
+ "name": {"en": "Sensor PNP, 3 wire (inductive, photoelectric)", "tr": "Sensör PNP, 3 telli (endüktif, fotoelektrik)"},
+ "category": "Kaban/Sensors",
+ "tagPrefix": "SN",
+ "tagPos": [10, 18],
+ "pins": [
+  {"name": "1", "x": 0, "y": 0, "lx": -0.25, "ly": 2.3},
+  {"name": "2", "x": 8, "y": 0, "lx": 7.75, "ly": 2.3},
+  {"name": "3", "x": 0, "y": 16, "lx": -0.25, "ly": 14.4}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [9.5, 11.6], [9.5, 2.8] ]},
+  {"type": "line", "points": [ [-1.5, 11.6], [-1.5, 2.8] ]},
+  {"type": "line", "points": [ [-4.5, 2.8], [-4.5, 11.6], [9.5, 11.6] ]},
+  {"type": "line", "points": [ [9.5, 2.8], [-4.5, 2.8] ]},
+  {"type": "line", "points": [ [0, 4], [1, 4] ]},
+  {"type": "line", "points": [ [0.5, 3.6], [0.5, 4.4] ]},
+  {"type": "line", "points": [ [8, 4], [7, 4] ]},
+  {"type": "line", "points": [ [0, 10.4], [1, 10.4], [1, 9.6], [2, 9.6] ]},
+  {"type": "line", "points": [ [4, 10], [4, 8.8], [3, 5.6] ]},
+  {"type": "line", "points": [ [4, 5.6], [4, 4.4] ]},
+  {"type": "line", "points": [ [0, 0], [0, 2.8] ]},
+  {"type": "line", "points": [ [8, 0], [8, 2.8] ]},
+  {"type": "line", "points": [ [0, 11.6], [0, 16] ]}
+ ],
+ "tagAlign": "right"
+}

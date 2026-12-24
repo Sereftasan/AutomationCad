@@ -1,0 +1,25 @@
+{
+ "id": "sensor_3w",
+ "name": {"en": "Sensor 3-wire PNP (BN +, BU -, BK output)", "tr": "Sensör 3 telli PNP (BN +, BU -, BK çıkış)"},
+ "category": "Electrical/Sensors",
+ "tagPrefix": "-SN",
+ "tagPos": [0, 8],
+ "showPinNames": false,
+ "pins": [
+  {"name": "BN", "x": 0, "y": -10},
+  {"name": "BU", "x": 7.5, "y": -10},
+  {"name": "BK", "x": 0, "y": 10}
+ ],
+ "graphics": [
+  {"type": "rect", "x": -3, "y": -4, "w": 13.5, "h": 8},
+  {"type": "line", "points": [ [0, -10], [0, -4] ]},
+  {"type": "line", "points": [ [7.5, -10], [7.5, -4] ]},
+  {"type": "line", "points": [ [0, 4], [0, 10] ]},
+  {"type": "text", "x": 1.5, "y": -1, "text": "+", "size": 2, "align": "center"},
+  {"type": "text", "x": 6, "y": -1, "text": "-", "size": 2, "align": "center"},
+  {"type": "line", "points": [ [1, 2.5], [2.5, 2.5], [2.5, 0.5] ]},
+  {"type": "line", "points": [ [3.5, 3], [5, 0] ]},
+  {"type": "line", "points": [ [5, 2.5], [6, 2.5] ]}
+ ],
+ "replacedBy": {"symbol": "sensor_proximity_pnp", "terminals": "BN BU BK", "dy": -8, "pins": [ 0, 1, 2 ]}
+}

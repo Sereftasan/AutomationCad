@@ -14,6 +14,7 @@
   _history/, _backup/     old versions kept by the program - never read or write these
 <library folder>/         shared by all projects
   symbols/<id>.json       one file per symbol
+  symbols_old/<id>.json   symbols that were replaced: old drawings still show them, never place them
   components.json         component (part) database
   translations.json       translated texts used by drawings
   macros/<id>.json        circuit macros: groups of parts inserted again and again (see "Circuit macros")
@@ -72,7 +73,7 @@
   "title": {"en": "Control circuit", "tr": "Kumanda devresi"},
   "type": "electrical",
   "entities": [
-    {"type": "symbol", "id": "e1", "symbol": "coil", "x": 60, "y": 210, "tag": "-K1", "component": "3RT2015-1BB41", "description": "002"},
+    {"type": "symbol", "id": "e1", "symbol": "relay_coil_24vdc", "x": 60, "y": 200, "tag": "-K1", "component": "3RT2015-1BB41", "description": "002"},
     {"type": "wire", "id": "e2", "points": [[60, 40], [60, 200]], "label": "24V"},
     {"type": "text", "id": "e3", "x": 30, "y": 30, "text": "Control voltage", "key": "CONTROL_VOLTAGE", "size": 4, "bold": true}
   ]
@@ -111,6 +112,7 @@
 | `tag` | device tag, e.g. `-K1`, `-Q2`, `-X1:3`. Several symbols may share one tag when they are parts of the same device (a contactor coil and its contacts) |
 | `component` | `partNo` from the component database; used for the bill of materials. Set it on ONE symbol per device (normally the main symbol) |
 | `tagAt` | only when the user moved the tag by hand: `[dx, dy]` of its lower left corner from `x`,`y`. Leave it out: the program finds a free place beside the symbol |
+| `terminals` | the device's own terminal numbers in the order of the component's pins, separated by blanks (`"23 24"`), when they are not those of the component |
 | `description` | short text shown under the tag (rating, function, cross reference to another page) |
 
 Pin position on the page = symbol `x`,`y` + pin offset. With `mirror` the pin offset x is negated first; then with `rot` 90 the offset (px,py) becomes (-py,px), with 180 (-px,-py), with 270 (py,-px).
@@ -222,12 +224,15 @@ How to model the typical cases:
 - `category` is the path in the symbol list (`Electrical/...` or `Pneumatic/...`).
 - `tagPrefix` is used to number new devices automatically (`-K` gives `-K1`, `-K2`, ...). Empty = no tag.
 - `tagPos` is where the tag stands when there is room, relative to the symbol origin; optional `"tagAlign"`: `left` (default: the text starts there), `right` (it ends there) or `center`. When a line or text is in the way, the program puts the tag at another side of the symbol.
-- `pins`: connection points relative to the symbol origin; they must lie on the 5 mm grid (2.5 mm if unavoidable). `name` is printed next to the pin (may be empty). Optional `lx`,`ly` set the position of the pin name.
+- `pins`: connection points relative to the symbol origin; new ones lie on the 5 mm grid (2.5 mm if unavoidable). `name` is printed next to the pin (may be empty). Optional `lx`,`ly` set the position of the pin name.
 - `graphics` uses the entity types line, rect, circle, arc and text (no wire, no symbol), in coordinates relative to the symbol origin. Draw the short connection line from each pin to the body of the symbol.
-- Electrical symbols are drawn for vertical current flow: inputs at the top (negative y), outputs at the bottom. A normal two-pin symbol has its pins at (0,-10) and (0,10).
+- Electrical symbols are drawn for vertical current flow: inputs at the top (negative y), outputs at the bottom. A normal two-pin symbol of the `Kaban/...` groups has its pins at (0,0) and (0,10); always read the pins in the symbol's file.
 - Optional `"showPinNames": false` hides the pin names.
 - Project symbols: a symbol file in the `symbols` folder of a project is used like a library symbol, but only in that project (projects converted from Caddy++ keep their symbols there, with ids `cd_...`). A library symbol with the same id comes first. When a page that uses another project's symbol is saved, the program copies that symbol into the project's own folder.
-- Reference arrows (`ref_out`, `ref_in`, or any symbol whose category contains `Reference`) show only the page where the potential continues: an outgoing arrow (ref_out, or an arrow in the right half of the sheet) shows the next place with the same tag, an incoming one the previous place.
+- Reference arrows (`ref_continue`, or any symbol whose category contains `Reference`) show only the page where the potential continues: an arrow in the right half of the sheet shows the next place with the same tag, an incoming one the previous place.
+- One arrow serves all directions: its pin is the tip, the wire may go to any side of it, `rot` turns it (0: points right, 90: down, 180: left, 270: up). The tag stands on the wire by itself.
+- **One symbol for one kind of part.** Do not save a second symbol that differs only in its size, its direction or its terminal numbers: use `rot`, `mirror` and `terminals`.
+- `"rev"` counts how often the pins of a symbol were moved. The earlier drawing is then `symbols_old/<id>@<n>.json`; a drawing whose wires end on the earlier pins shows that one. `"replacedBy"` in `symbols_old` names the present symbol, how it is turned against the old one and which of its pins each old pin becomes; the program writes both.
 - An arrow without a tag stands for the `label` of the wire it is on, so do not type the page.column of the other end: the program works it out. An arrow tagged `"E5 CN1A"` leads to device E5.
 - Optional `"tagSize"` (text height of the tag in mm, default 3) and `"tagBold"` (default true).
 - **Fields**: a text in `graphics` with `"field": "X20"` is a place each placed component fills in itself (the function of a PLC input, a drive's model). Its own `text` is the default shown when the component gives none. Optional `"fieldNames": {"SW1": {"en": "Rotary switch SW1", "tr": "SW1 döner anahtar"}}` gives the fields plain names for the property list.
@@ -286,12 +291,12 @@ A wire number usually names a potential: wires that are connected to each other 
 
 ### Layout conventions
 
-- **Kaban's sheets** (follow the sample pages when there are some): the supply lines run across the whole page with an arrow at each end (`ref_in_s` at x = 25, `ref_continue` at x = 395.5): on input pages at y = 20 (+24 V) and y = 25 (0 V), on output pages at y = 230 and y = 225. A page shows one PLC card of 16 as one component: an input card at y = 190 (x = 45, the FX5U's own inputs x = 25) with the sensors above it at y = 76.25, an output card at y = 95.5 with the relay coils under it at y = 160; terminals 20 mm apart; the strip's terminal (`terminal_v_dn`) at y = 135.1 on each wire.
+- **Kaban's sheets** (follow the sample pages when there are some): the supply lines run across the whole page with an arrow at each end (`ref_continue` at x = 25 and at x = 395.5): on input pages at y = 20 (+24 V) and y = 25 (0 V), on output pages at y = 230 and y = 225. A page shows one PLC card of 16 as one component: an input card at y = 190 (x = 45, the FX5U's own inputs x = 25) with the sensors above it at y = 76.25, an output card at y = 95.5 with the relay coils under it at y = 160; terminals 20 mm apart; the strip's terminal (`terminal_v`) at y = 135.1 on each wire.
 - Page numbers of a finished machine never change (its HMI shows page.column in the error help): a new page between two others gets a letter (`012A`).
 - Other electrical pages: supply rails are horizontal wires at the top (for example 24V at y = 40) and the return rail at the bottom (0V at y = 240). Each current path is a vertical column; keep columns at least 25 mm apart (60 mm for three-pole devices) so tags and texts do not overlap.
 - Three-phase power: rails L1, L2, L3 at y = 40, 45, 50 (N at 55, PE at 60); three-pole devices have their poles 10 mm apart.
-- Leave 10 mm of wire between two symbols in the same column (pins of a two-pin symbol are 20 mm apart, so place symbols at least 30 mm apart vertically).
+- Leave 10 mm of wire between two symbols in the same column.
 - Pneumatic pages are drawn from bottom to top: air supply and service unit at the bottom, valves in the middle, cylinders at the top.
 - Put a page heading at about (30, 30) with size 4 and bold, and a short function text under each current path (y = 250, size 2.5).
 - Parts of one device on different pages (a contactor coil and its main contacts) carry the same tag. The program then lists the other parts (page.column, one under the other) beside each of them by itself: do not write page numbers into `description`. Use a different symbol for each part (coil, contacts): copies of the same symbol with the same tag are not listed under each other. Give every device its own tag.
-- A potential that continues on another page ends in a reference arrow: symbol `ref_out` where it leaves the page and `ref_in` where it arrives, both with the same `tag` (the name of the potential or signal, e.g. `24V` or `L1`). The wire ends on the pin of the arrow. The program shows the other page next to each arrow.
+- A potential that continues on another page ends in a reference arrow: symbol `ref_continue` where it leaves the page and where it arrives, both with the same `tag` (the name of the potential or signal, e.g. `24V` or `L1`). The wire ends on the pin of the arrow. The program shows the other page next to each arrow.

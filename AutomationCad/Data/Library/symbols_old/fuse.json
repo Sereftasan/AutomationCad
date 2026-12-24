@@ -1,0 +1,16 @@
+{
+ "id": "fuse",
+ "name": {"en": "Fuse", "tr": "Sigorta"},
+ "category": "Electrical/Protection",
+ "tagPrefix": "-F",
+ "tagPos": [6, -1],
+ "pins": [
+  {"name": "1", "x": 0, "y": -10},
+  {"name": "2", "x": 0, "y": 10}
+ ],
+ "graphics": [
+  {"type": "rect", "x": -2.5, "y": -6, "w": 5, "h": 12},
+  {"type": "line", "points": [ [0, -10], [0, 10] ]}
+ ],
+ "replacedBy": {"symbol": "fuse_1p_s", "dy": -5, "pins": [0, 1]}
+}

@@ -25,6 +25,8 @@ namespace AutomationCad.Forms
         private readonly Panel usesPanel = new Panel { Height = 200, Visible = false };
         private readonly Splitter split = new Splitter { Dock = DockStyle.Bottom, Height = 5, BackColor = Theme.Surface, Visible = false };
         private readonly Label usesTitle = new Label();
+        private readonly Label oldStrip = new Label { Height = 34, Visible = false, Cursor = Cursors.Hand, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(10, 0, 6, 0), AutoEllipsis = true, UseMnemonic = false };
+        private bool showRetired;
         private string usesOf = "";
         private bool othersSearched;
         private TreeNode hoverNode;
@@ -43,6 +45,12 @@ namespace AutomationCad.Forms
         public Action<string, string, string> GoTo;
         /// <summary>The active project (for "this project").</summary>
         public Func<Project> GetProject;
+        /// <summary>Opens a component to be changed.</summary>
+        public Action<string> Edit;
+        /// <summary>Opens the window that puts the present components in the place of this drawing's old ones.</summary>
+        public Action UpdateOld;
+        /// <summary>Takes a component off the list, or puts a retired one back.</summary>
+        public Action<string, bool> Retire;
         /// <summary>Folders of other projects to search (open and recent projects).</summary>
         public Func<IEnumerable<string>> ExtraFolders;
 
@@ -66,8 +74,8 @@ namespace AutomationCad.Forms
             ToolStrip bar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, BackColor = Theme.Surface, Renderer = new ModernRenderer(), Padding = new Padding(4, 0, 4, 2) };
             bar.Items.Add(new ToolStripButton(L.T("Place"), Icons.Get("symbols", 16), delegate { PlaceNode(Tree.SelectedNode); })
                 { ToolTipText = L.T("Place the selected symbol on the page (or double-click it, or drag it onto the page)") });
-            bar.Items.Add(new ToolStripButton(L.T("Find uses"), Icons.Get("find", 16), delegate { FindUses(false); })
-                { ToolTipText = L.T("Where is the selected symbol used in this project?") });
+            bar.Items.Add(new ToolStripButton(L.T("Edit..."), Icons.Get("edit", 16), delegate { EditSelected(); }) { ToolTipText = L.T("Change the selected component: its lines, texts and connection points") });
+            bar.Items.Add(Theme.IconButton("find", L.T("Where is the selected symbol used in this project?"), delegate { FindUses(false); }, 16));
             bar.Items.Add(Theme.IconButton("find_all", L.T("Find uses in the other projects too"), delegate { FindUses(true); }, 16));
 
             Tree.BorderStyle = BorderStyle.None;
@@ -93,6 +101,8 @@ namespace AutomationCad.Forms
             Tree.AfterSelect += delegate { ShowPreview(); };
             Resize += delegate { ShowPreview(); };
             preview.DoubleClick += delegate { PlaceNode(Tree.SelectedNode); };
+            preview.UsesClicked += delegate { FindUses(preview.UseCount == 0); };
+            oldStrip.Click += delegate { if (UpdateOld != null) UpdateOld(); };
             Tree.AfterSelect += delegate { if (usesPanel.Visible && SelectedId() != "" && SelectedId() != usesOf) FindUses(othersSearched); };
             // a click on a group row folds or opens it; the double-click of Windows would toggle it a second time
             Tree.MouseDown += delegate(object s, MouseEventArgs e)
@@ -127,7 +137,7 @@ namespace AutomationCad.Forms
             usesTitle.BackColor = Theme.Surface2;
             usesTitle.AutoEllipsis = true;
             Label closeUses = new Label { Text = "×", Dock = DockStyle.Right, Width = 24, TextAlign = ContentAlignment.MiddleCenter, Cursor = Cursors.Hand, ForeColor = Theme.SubText, BackColor = Theme.Surface2 };
-            closeUses.Click += delegate { usesPanel.Visible = split.Visible = false; };
+            closeUses.Click += delegate { usesPanel.Visible = split.Visible = false; preview.Visible = previewOf != "" && SelectedId() != "" && Height >= 360; };
             usesTitle.Controls.Add(closeUses);
             uses.Grid.ReadOnly = true;
             uses.Grid.AllowUserToAddRows = false;
@@ -138,20 +148,30 @@ namespace AutomationCad.Forms
             uses.AddColumn("page", L.T("Page"), 16);
             uses.AddColumn("tag", L.T("Tag"), 24);
             uses.LayoutKey = "symbolUses";
-            uses.Grid.CellClick += delegate(object s, DataGridViewCellEventArgs e) { OpenUse(e.RowIndex, false); };
-            uses.Grid.CellDoubleClick += delegate(object s, DataGridViewCellEventArgs e) { OpenUse(e.RowIndex, true); };
+            uses.Grid.CellClick += delegate(object s, DataGridViewCellEventArgs e) { OpenUse(e.RowIndex); };
             Ui.Add(usesPanel, usesTitle, DockStyle.Top);
             Ui.Add(usesPanel, uses, DockStyle.Fill);
             uses.BringToFront();
 
             Ui.Add(this, top, DockStyle.Top);
             Ui.Add(this, bar, DockStyle.Top);
+            Ui.Add(this, oldStrip, DockStyle.Top);
             Ui.Add(this, preview, DockStyle.Bottom);
             Ui.Add(this, usesPanel, DockStyle.Bottom);
             Ui.Add(this, split, DockStyle.Bottom);
             Ui.Add(this, Tree, DockStyle.Fill);
             Tree.BringToFront();
         }
+
+        private void EditSelected()
+        {
+            string id = SelectedId();
+            if (id == "") { Ui.Info(this, L.T("Select a symbol first.")); return; }
+            if (Edit != null) Edit(id);
+        }
+
+        /// <summary>After a change of the drawing or the library: the picture and its count are read again.</summary>
+        public void Refill() { previewOf = ""; Fill(); ShowPreview(); }
 
         private string previewOf = "";
 
@@ -163,6 +183,7 @@ namespace AutomationCad.Forms
             if (now == previewOf) return;
             previewOf = now;
             preview.ShowSymbol(id == "" || Height < 360 ? null : App.Lib.FindSymbol(id), GetProject != null ? GetProject() : null);
+            if (usesPanel.Visible) preview.Visible = false;
         }
 
         /// <summary>Puts the cursor into the search box.</summary>
@@ -248,10 +269,16 @@ namespace AutomationCad.Forms
                 m.Items.Add(new ToolStripSeparator());
                 m.Items.Add(new ToolStripMenuItem(L.T("Find uses"), Icons.Get("find", 16), delegate { FindUses(false); }));
                 m.Items.Add(new ToolStripMenuItem(L.T("Find uses in the other projects too"), Icons.Get("find_all", 16), delegate { FindUses(true); }));
+                SymbolDef d = App.Lib.FindSymbol(id);
+                m.Items.Add(new ToolStripSeparator());
+                if (d != null && !d.Retired) m.Items.Add(new ToolStripMenuItem(L.T("Edit..."), Icons.Get("edit", 16), delegate { EditSelected(); }));
+                if (d != null && d.ProjectFolder == "" && d.ReplacedBy == null)
+                    m.Items.Add(new ToolStripMenuItem(d.Retired ? L.T("Put back on the list") : L.T("Take off the list"), null, delegate { if (Retire != null) Retire(id, !d.Retired); }));
             }
             else
             {
                 m.Items.Add(new ToolStripMenuItem(n.IsExpanded ? L.T("Fold") : L.T("Open"), null, delegate { if (n.IsExpanded) n.Collapse(); else n.Expand(); }));
+                m.Items.Add(new ToolStripMenuItem(L.T("Show those taken off the list too"), null, delegate { showRetired = !showRetired; Fill(); }) { Checked = showRetired });
                 SpecialGroup sg = n.Tag as SpecialGroup;
                 if (sg != null && sg.Kind == "recent" && Recent.Count > 0)
                     m.Items.Add(new ToolStripMenuItem(L.T("Clear the list"), Icons.Get("delete", 16), delegate { App.SetList("recentSymbols", new string[0]); App.SaveSettings(); Fill(); }));
@@ -272,7 +299,7 @@ namespace AutomationCad.Forms
             Tree.BeginUpdate();
             Tree.Nodes.Clear();
             TreeNode select = null;
-            foreach (SymbolDef d in App.Lib.Symbols.Values.OrderBy(GroupOrder).ThenBy(s => s.Category).ThenBy(s => s.Name.Get(L.Lang)))
+            foreach (SymbolDef d in App.Lib.Listed.OrderBy(GroupOrder).ThenBy(s => s.Category).ThenBy(s => s.Name.Get(L.Lang)))
             {
                 if (!Matches(d, q)) continue;
                 TreeNodeCollection nodes = Tree.Nodes;
@@ -288,6 +315,12 @@ namespace AutomationCad.Forms
                 if (d.Id == keep && select == null && keepParent == null) select = node;
             }
             // Favorites and Recent at the bottom
+            int old = GetProject == null || GetProject() == null ? 0 : SymbolUpdate.Find(GetProject()).Count;
+            oldStrip.Visible = old > 0;
+            oldStrip.BackColor = Theme.WarningBack;
+            oldStrip.ForeColor = Theme.WarningText;
+            oldStrip.Text = string.Format(L.T("{0} old components - update..."), old);
+            if (showRetired) AddSpecial("retired", L.T("Taken off the list"), App.Lib.Symbols.Values.Where(d => d.Retired && d.Id != ComponentStore.PinId && d.Id.IndexOf('@') < 0).OrderBy(d => d.Name.Get(L.Lang)).Select(d => d.Id).ToList(), q, keep, keepParent, ref select);
             AddSpecial("favorites", L.T("Favorites"), Favorites, q, keep, keepParent, ref select);
             AddSpecial("recent", L.T("Recent"), Recent, q, keep, keepParent, ref select);
             ExpandAll(Tree.Nodes, "", folded, q != "");
@@ -321,7 +354,7 @@ namespace AutomationCad.Forms
             foreach (string id in ids)
             {
                 SymbolDef d = App.Lib.FindSymbol(id);
-                if (d == null || !Matches(d, q)) continue;
+                if (d == null || d.Retired && kind != "retired" || !Matches(d, q)) continue;
                 TreeNode n = SymbolNode(d);
                 group.Nodes.Add(n);
                 SpecialGroup kp = keepParent as SpecialGroup;
@@ -433,6 +466,11 @@ namespace AutomationCad.Forms
         {
             string id = SelectedId();
             if (id == "") { Ui.Info(this, L.T("Select a symbol first.")); return; }
+            ShowUses(id, others);
+        }
+
+        public void ShowUses(string id, bool others)
+        {
             Project p = GetProject != null ? GetProject() : null;
             List<KeyUsage> list = p != null ? Usage.SymbolInProject(p, id) : new List<KeyUsage>();
             if (others)
@@ -458,17 +496,18 @@ namespace AutomationCad.Forms
             SymbolDef d = App.Lib.FindSymbol(id);
             string name = d != null && d.Name.Get(L.Lang) != "" ? d.Name.Get(L.Lang) : id;
             usesTitle.Text = string.Format(L.T("Uses of {0}: {1}"), name, list.Count) + (others ? "" : "   (" + L.T("this project") + ")");
+            // the list of places takes the picture's room
+            preview.Visible = false;
+            usesPanel.Height = Math.Max(200, Height * 45 / 100);
             usesPanel.Visible = split.Visible = true;
         }
 
-        private void OpenUse(int rowIndex, bool anyProject)
+        private void OpenUse(int rowIndex)
         {
             if (rowIndex < 0 || GoTo == null) return;
             KeyUsage u = uses.Grid.Rows[rowIndex].Tag as KeyUsage;
             if (u == null) return;
-            Project p = GetProject != null ? GetProject() : null;
-            bool here = p != null && u.ProjectFolder == p.Folder;
-            if (here || anyProject) GoTo(u.ProjectFolder, u.PageId, u.EntityId);
+            GoTo(u.ProjectFolder, u.PageId, u.EntityId);
         }
     }
 }

@@ -1,0 +1,16 @@
+{
+ "id": "ref_down",
+ "name": {"en": "Page reference, down", "tr": "Sayfa referansı, aşağı"},
+ "category": "Kaban/Reference",
+ "tagPrefix": "",
+ "tagPos": [0.2, -4.05],
+ "showPinNames": false,
+ "pins": [
+  {"name": "", "x": 0, "y": 0}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [0, 0], [1.25, -2.25] ]},
+  {"type": "line", "points": [ [0, 0], [-1.25, -2.25] ]}
+ ],
+ "replacedBy": {"symbol": "ref_continue", "rot": 90, "pins": [ 0 ]}
+}

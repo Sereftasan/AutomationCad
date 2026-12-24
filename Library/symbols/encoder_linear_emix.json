@@ -1,247 +1,46 @@
 {
  "id": "encoder_linear_emix",
- "name": {
-  "en": "Linear encoder EMIX, 5 V differential",
-  "tr": "Lineer enkoder EMIX, 5 V diferansiyel"
- },
+ "name": {"en": "Linear encoder EMIX, 5 V differential", "tr": "Lineer enkoder EMIX, 5 V diferansiyel"},
  "category": "Kaban/Sensors",
  "tagPrefix": "U",
- "tagPos": [
-  14.3,
-  -15.1
- ],
+ "tagPos": [14.3, -15.1],
  "tagSize": 3.5,
  "tagBold": false,
  "tagAlign": "right",
  "showPinNames": false,
  "fieldNames": {
-  "function": {
-   "en": "Function",
-   "tr": "Görev"
-  }
+  "function": {"en": "Function", "tr": "Görev"}
  },
  "pins": [
-  {
-   "name": "+",
-   "x": 0,
-   "y": 0
-  },
-  {
-   "name": "-",
-   "x": 0,
-   "y": 5
-  },
-  {
-   "name": "A+",
-   "x": 25,
-   "y": -5
-  },
-  {
-   "name": "A-",
-   "x": 25,
-   "y": 0
-  },
-  {
-   "name": "B+",
-   "x": 25,
-   "y": 5
-  },
-  {
-   "name": "B-",
-   "x": 25,
-   "y": 10
-  }
+  {"name": "+", "x": 0, "y": 0},
+  {"name": "-", "x": 0, "y": 5},
+  {"name": "A+", "x": 25, "y": -5},
+  {"name": "A-", "x": 25, "y": 0},
+  {"name": "B+", "x": 25, "y": 5},
+  {"name": "B-", "x": 25, "y": 10}
  ],
  "graphics": [
-  {
-   "type": "circle",
-   "x": 12,
-   "y": 1.5,
-   "r": 15.2
-  },
-  {
-   "type": "circle",
-   "x": 1.5,
-   "y": 0,
-   "r": 0.8
-  },
-  {
-   "type": "circle",
-   "x": 20.5,
-   "y": 10,
-   "r": 0.8
-  },
-  {
-   "type": "circle",
-   "x": 1.5,
-   "y": 5,
-   "r": 0.8
-  },
-  {
-   "type": "circle",
-   "x": 22.5,
-   "y": 5,
-   "r": 0.8
-  },
-  {
-   "type": "circle",
-   "x": 22.5,
-   "y": 0,
-   "r": 0.8
-  },
-  {
-   "type": "circle",
-   "x": 21.5,
-   "y": -5,
-   "r": 0.8
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     0
-    ],
-    [
-     0.5,
-     0
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     5
-    ],
-    [
-     0.5,
-     5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     22.5,
-     -5
-    ],
-    [
-     25,
-     -5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     23.5,
-     0
-    ],
-    [
-     25,
-     0
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     23.5,
-     5
-    ],
-    [
-     25,
-     5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     21.5,
-     10
-    ],
-    [
-     25,
-     10
-    ]
-   ]
-  },
-  {
-   "type": "text",
-   "x": 1.11,
-   "y": -2.79,
-   "text": "ENCODER",
-   "size": 3.57
-  },
-  {
-   "type": "text",
-   "x": 6.11,
-   "y": 2.21,
-   "text": "EMIX",
-   "size": 3.57
-  },
-  {
-   "type": "text",
-   "x": 2.36,
-   "y": 1.01,
-   "text": "+",
-   "size": 2.57,
-   "align": "right"
-  },
-  {
-   "type": "text",
-   "x": 2.36,
-   "y": 6.01,
-   "text": "-",
-   "size": 2.57,
-   "align": "right"
-  },
-  {
-   "type": "text",
-   "x": 19,
-   "y": -3.99,
-   "text": "A+",
-   "size": 2.57
-  },
-  {
-   "type": "text",
-   "x": 20,
-   "y": 1.01,
-   "text": "A-",
-   "size": 2.57,
-   "align": "right"
-  },
-  {
-   "type": "text",
-   "x": 20,
-   "y": 7.01,
-   "text": "B+",
-   "size": 2.57,
-   "align": "right"
-  },
-  {
-   "type": "text",
-   "x": 18,
-   "y": 12.01,
-   "text": "B-",
-   "size": 2.57,
-   "align": "right"
-  },
-  {
-   "type": "text",
-   "x": 12.5,
-   "y": 27.5,
-   "text": "",
-   "size": 4,
-   "field": "function",
-   "align": "center"
-  }
+  {"type": "circle", "x": 12, "y": 1.5, "r": 15.2},
+  {"type": "circle", "x": 1.5, "y": 0, "r": 0.8},
+  {"type": "circle", "x": 20.5, "y": 10, "r": 0.8},
+  {"type": "circle", "x": 1.5, "y": 5, "r": 0.8},
+  {"type": "circle", "x": 22.5, "y": 5, "r": 0.8},
+  {"type": "circle", "x": 22.5, "y": 0, "r": 0.8},
+  {"type": "circle", "x": 21.5, "y": -5, "r": 0.8},
+  {"type": "line", "points": [ [0, 0], [0.5, 0] ]},
+  {"type": "line", "points": [ [0, 5], [0.5, 5] ]},
+  {"type": "line", "points": [ [22.5, -5], [25, -5] ]},
+  {"type": "line", "points": [ [23.5, 0], [25, 0] ]},
+  {"type": "line", "points": [ [23.5, 5], [25, 5] ]},
+  {"type": "line", "points": [ [21.5, 10], [25, 10] ]},
+  {"type": "text", "x": 1.11, "y": -2.79, "text": "ENCODER", "size": 3.57},
+  {"type": "text", "x": 6.11, "y": 2.21, "text": "EMIX", "size": 3.57},
+  {"type": "text", "x": 2.36, "y": 1.01, "text": "+", "size": 2.57, "align": "right"},
+  {"type": "text", "x": 2.36, "y": 6.01, "text": "-", "size": 2.57, "align": "right"},
+  {"type": "text", "x": 19, "y": -3.99, "text": "A+", "size": 2.57},
+  {"type": "text", "x": 20, "y": 1.01, "text": "A-", "size": 2.57, "align": "right"},
+  {"type": "text", "x": 20, "y": 7.01, "text": "B+", "size": 2.57, "align": "right"},
+  {"type": "text", "x": 18, "y": 12.01, "text": "B-", "size": 2.57, "align": "right"},
+  {"type": "text", "x": 12.5, "y": 27.5, "text": "", "size": 4, "field": "function", "align": "center"}
  ]
 }

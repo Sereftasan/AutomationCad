@@ -100,7 +100,7 @@ namespace AutomationCad.Ai
             {
                 sb.AppendLine("## Library: symbols");
                 sb.AppendLine();
-                List<SymbolDef> libSymbols = lib.Symbols.Values.Where(d => d.ProjectFolder == "").OrderBy(d => d.Category).ThenBy(d => d.Id).ToList();
+                List<SymbolDef> libSymbols = lib.Listed.Where(d => d.ProjectFolder == "").OrderBy(d => d.Category).ThenBy(d => d.Id).ToList();
                 AppendSymbols(sb, libSymbols, opt.Symbols, "library/symbols/");
                 if (lib.Macros.Count > 0)
                 {

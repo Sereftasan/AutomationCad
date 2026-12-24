@@ -1,15 +1,18 @@
 {
-  "id": "pushbutton_no",
-  "name": {"en": "Push button NO", "tr": "Buton NA"},
-  "category": "Electrical/Control devices",
-  "tagPrefix": "-S",
-  "tagPos": [6, -1],
-  "pins": [{"name": "13", "x": 0, "y": -10}, {"name": "14", "x": 0, "y": 10}],
-  "graphics": [
-    {"type": "line", "points": [[0, -10], [0, -5]]},
-    {"type": "line", "points": [[0, 5], [-4, -4]]},
-    {"type": "line", "points": [[0, 5], [0, 10]]},
-    {"type": "line", "points": [[-2.2, 0], [-8, 0]], "style": "dashed", "width": 0.2},
-    {"type": "line", "points": [[-7, -3], [-8, -3], [-8, 3], [-7, 3]]}
-  ]
+ "id": "pushbutton_no",
+ "name": {"en": "Push button NO", "tr": "Buton NA"},
+ "category": "Kaban/Contacts",
+ "tagPrefix": "-S",
+ "tagPos": [6, -1],
+ "pins": [
+  {"name": "13", "x": 0, "y": -10},
+  {"name": "14", "x": 0, "y": 10}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [0, -10], [0, -5] ]},
+  {"type": "line", "points": [ [0, 5], [-4, -4] ]},
+  {"type": "line", "points": [ [0, 5], [0, 10] ]},
+  {"type": "line", "points": [ [-2.2, 0], [-8, 0] ], "style": "dashed", "width": 0.2},
+  {"type": "line", "points": [ [-7, -3], [-8, -3], [-8, 3], [-7, 3] ]}
+ ]
 }

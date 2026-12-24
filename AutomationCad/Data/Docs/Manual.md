@@ -11,7 +11,7 @@ The window is laid out like the Automation Suite: one row at the top, the list o
 - **Projects** (under the list): the open projects, each with its **Options** line and its sheets. Click a sheet to draw on it. The highlighted project is the active one: menus, options, translations and checks work on it.
 - **Home**: the project at a glance - its figures (sheets, devices, problems, texts to translate, devices without a part number), what to do next as cards with buttons, the last versions and your other projects.
 - **Drawing**: the tabs of the sheets you visited last (× removes a tab, **+** lists all sheets), the **drawing tools** under them, and at their right end the shown **option combination** and the **drawing language**.
-- **Components** (right): the library with a search box; **Kaban** at the top holds the real parts (PLC cards, drives, inverters, relays, sensors). The picked component is shown large under the list, with how often the project has it and its part numbers. Double-click it or drag it onto the sheet. **Favorites** (right-click > Add to favorites) and **Recent** are at the bottom.
+- **Components** (right): the library with a search box; **Kaban** at the top holds the real parts (PLC cards, drives, inverters, relays, sensors). The picked component is shown large under the list, with its part numbers and, as a link, how often the project has it: a click lists the places, a click on a place opens its page (for one that the project does not have, the other projects are searched). Double-click it or drag it onto the sheet. **Edit...** changes it (1.3). **Favorites** (right-click > Add to favorites) and **Recent** are at the bottom.
 - **Properties** (right, below): the selected part with a small picture, its tag and its place, and its fields. With nothing selected it shows the page. **Options** (tab beside Components): the machine variants of the active project.
 - **Status bar** (bottom): the mouse position, the **Snap** and **Grid** switches, the number of selected parts, a hint for the current tool, the drawing language and the zoom.
 
@@ -42,6 +42,18 @@ The program puts each tag beside its symbol where no line or text is in the way.
 ### 1.3 Parameter tables
 
 The **Parameters** button (or **Tools > Parameter table...**) makes a table for an inverter's or drive's parameters: name, value and, if you like, a note. Choose how many columns stand side by side. `Ctrl+V` pastes a list from Excel or lines like `P7 = 0.1`. Click on the page to place it; double-click it to change it. Select the device first and its tag comes before the title.
+
+### 1.3 Changing a component of the library
+
+**Edit...** (Components panel, or right-click a placed one > **Edit this Component...**) opens the component on its own sheet with the drawing tools. The red rings are its connection points: move them like any other part, add one with **Connection point**, type their names and exact places in the table at the right. **Save...** then asks what is right for the drawings that have it:
+
+- The points are where they were: the change shows wherever the component is used; nothing comes loose.
+- Points moved or are gone: **Save and bring this project along** puts the new one in its places and leads the wires to the new points; **Save, but leave the drawings as they are** keeps the earlier one wherever it is placed already. Other projects always keep the earlier one until you update them.
+- **Save as another component** leaves the present one alone.
+
+**One component instead of many.** The library holds each part once: turn it (`R`) and mirror it (`M`) as the wires run. A contact with other numbers (23-24, 11-14) is the same component with its own **Terminal numbers** in Properties; a motor's star or delta is in its *Component values*. A drawing made with components that were replaced since says so in an orange line in the Components panel: click it (or **Library > Update Components of this Drawing...**) to see old and new side by side and put the new ones in. The wires follow, and each place is changed only if everything is connected as before; `Ctrl+Z` takes it back.
+
+**Take off the list** (right-click) hides a component nobody needs; drawings that have it keep it. Right-click a group > **Show those taken off the list too** to put it back.
 
 ## 2. A complete project by hand
 
@@ -77,7 +89,7 @@ The **Parameters** button (or **Tools > Parameter table...**) makes a table for 
 
 - A symbol dropped on a wire cuts the wire at its pins. If the wire had a number, the program asks the numbers of the pieces.
 - Wires drawn end to end become one wire. Wires that only cross are not connected; a dot marks a connection.
-- **Own symbols**: draw the symbol with lines, select everything and use **Edit > Create Symbol from Selection...**. Click on the preview to set the connection points. To change a symbol: select it, **Explode Symbol**, edit, create it again with the same id.
+- **Own symbols**: draw the symbol with lines, select everything and use **Edit > Create Symbol from Selection...**. Click on the preview to set the connection points. To change one that is in the list already: **Edit...** (1.3).
 
 ## 4. Pages
 
@@ -131,7 +143,7 @@ One project holds all variants of a machine. An option is something a machine ca
 
 - **Cross-references**: symbols with the same tag are parts of one device (a contactor coil and its contacts). Beside each of them a blue list shows where the others are, one per line as page.column (`10.3` = page 010, column 3), as on Kaban's sheets. Up to four are listed; `+12` means twelve more. **View > Show Cross-references** switches them off.
 - **The blue numbers are links**: click one to go to that page; the part is ringed for a moment. `+12` opens a list of all places. **Back** (the button at the lower left, the arrow in the toolbar, `Alt+Left` or the mouse's back button) returns to exactly the view you came from, `Alt+Right` goes forward again.
-- **Reference arrows**: when a potential continues on another page, end the wire on the symbol *Reference: continues on another page* and start it on the next page with *Reference: comes from another page* (Components, group References). Give both the same tag in Properties, for example `24V`. Each arrow then shows the page of its partner. An arrow without a tag stands for the number of its wire, and an arrow named after a device and its socket (`E5 CN1A`) leads to that device. A page.column typed at an arrow by hand is only used when the program finds no other end. **Verify Project** lists arrows that lead nowhere, and tags that are on two different devices.
+- **Reference arrows**: when a potential continues on another page, end the wire on the *Page reference* (Components, group Reference) and start it on the next page with the same one, turned or mirrored as the wire runs; the tag stands on the wire by itself. Give both the same tag in Properties, for example `24V`. Each arrow then shows the page of its partner. An arrow without a tag stands for the number of its wire, and an arrow named after a device and its socket (`E5 CN1A`) leads to that device. A page.column typed at an arrow by hand is only used when the program finds no other end. **Verify Project** lists arrows that lead nowhere, and tags that are on two different devices.
 - **Lists**: **Tools > Generate Lists...** writes list pages from the drawings: contents (page 000), parts list, device list, terminal list, wire list and cable list. They are normal pages: they are shown, printed and saved like drawings. After changing the drawings press **Tools > Update Lists** (`F9`). Do not edit list pages by hand; the next update replaces them.
 - **Values of a component**: a drive's model, axis and rotary switch (SW1), an inverter's function or the texts of a PLC card's terminals are in **Properties** under *Component values*. (*Turned on the page* under *Geometry* is how the symbol is turned on the sheet, not the switch.) Translated texts are changed by double-clicking the component.
 - **The title block's description**: **Title Block Text** in the project properties is the same on every page (Elektrik Devre Baglanti Semasi); the pages' own names then only stand in the page list.

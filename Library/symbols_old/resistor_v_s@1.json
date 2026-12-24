@@ -1,0 +1,22 @@
+{
+ "id": "resistor_v_s@1",
+ "name": {"en": "Resistor, upright, small", "tr": "Direnç, dikey, küçük"},
+ "category": "Kaban/Loads",
+ "tagPrefix": "R",
+ "tagPos": [-2.8, 9.4],
+ "pins": [
+  {"name": "1", "x": 0, "y": 0, "lx": 0.2, "ly": 3.8},
+  {"name": "2", "x": 0, "y": 15, "lx": 0.2, "ly": 15.1},
+  {"name": "", "x": 0.0, "y": -2.0},
+  {"name": "", "x": 0.0, "y": 17.0}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [-1, 4], [-1, 11], [1, 11] ]},
+  {"type": "line", "points": [ [1, 4], [1, 11] ]},
+  {"type": "line", "points": [ [0, 11], [0, 17] ]},
+  {"type": "line", "points": [ [0, -2], [0, 4] ]},
+  {"type": "line", "points": [ [-1, 4], [1, 4] ]}
+ ],
+ "tagAlign": "right",
+ "replacedBy": {"symbol": "resistor_v_s", "pins": [ 0, 1, 0, 1 ]}
+}

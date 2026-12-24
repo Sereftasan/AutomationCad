@@ -655,7 +655,7 @@ namespace AutomationCad.Core
     /// <summary>A symbol from the library placed on a page.</summary>
     public partial class SymbolEntity : Entity
     {
-        public SymbolEntity() { Symbol = ""; Tag = ""; Component = ""; Description = ""; Fields = new List<TextEntity>(); }
+        public SymbolEntity() { Symbol = ""; Tag = ""; Component = ""; Description = ""; Terminals = ""; Fields = new List<TextEntity>(); }
 
         /// <summary>The texts filled in for this symbol (the function of each terminal of a PLC card, a drive's model): for a
         /// field of the symbol its Text or translation Key; X, Y = how far it is moved from its place in the symbol, Size = 0: the symbol's.</summary>
@@ -715,6 +715,21 @@ namespace AutomationCad.Core
 
         [Category("Symbol"), Description("Short function text shown under the tag.")]
         public string Description { get; set; }
+
+        [Category("Symbol"), DisplayName("Terminal numbers"), Description("This device's own terminal numbers in the order of the connection points, with a blank between them, e.g. 23 24. Empty: those of the component.")]
+        public string Terminals { get; set; }
+
+        /// <summary>The number or name of a connection point: this device's own one, otherwise the component's.</summary>
+        public string PinName(int i)
+        {
+            if (!string.IsNullOrEmpty(Terminals))
+            {
+                string[] own = Terminals.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (i < own.Length && own[i] != "-") return own[i];
+            }
+            SymbolDef d = Def;
+            return d != null && i >= 0 && i < d.Pins.Count ? d.Pins[i].Name : "";
+        }
 
         [Category("Geometry")] public float X { get; set; }
         [Category("Geometry")] public float Y { get; set; }
@@ -786,6 +801,7 @@ namespace AutomationCad.Core
             if (TagAt != null) o["tagAt"] = new List<object> { (double)TagAt.Value.X, (double)TagAt.Value.Y };
             o.SetIf("component", Component);
             o.SetIf("description", Description);
+            o.SetIf("terminals", Terminals);
             if (Fields.Count == 0) return;
             JsonObject fs = new JsonObject();
             foreach (TextEntity f in Fields)
@@ -809,6 +825,7 @@ namespace AutomationCad.Core
             Rot = ((int)Math.Round(o.Num("rot")) % 360 + 360) % 360;
             Mirror = o.Bool("mirror");
             Tag = o.Str("tag");
+            Terminals = o.Str("terminals");
             List<object> at = o.Arr("tagAt");
             TagAt = at != null && at.Count >= 2 && at[0] is double && at[1] is double ? new PointF((float)(double)at[0], (float)(double)at[1]) : (PointF?)null;
             Component = o.Str("component");
@@ -1010,7 +1027,7 @@ namespace AutomationCad.Core
     {
         protected override List<string> Values(ITypeDescriptorContext context)
         {
-            return App.Lib.Symbols.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
+            return App.Lib.Listed.Select(d => d.Id).OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
         }
     }
 

@@ -1,0 +1,19 @@
+{
+ "id": "contact_nc_s",
+ "name": {"en": "Contact NC", "tr": "Kontak NK"},
+ "category": "Kaban/Contacts",
+ "tagPrefix": "-K",
+ "tagPos": [-1.8, 6.9],
+ "showPinNames": false,
+ "pins": [
+  {"name": "", "x": 0, "y": 0},
+  {"name": "", "x": 0, "y": 10}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [0, 2.5], [0, 0] ]},
+  {"type": "line", "points": [ [0, 7.5], [0, 10] ]},
+  {"type": "line", "points": [ [0, 2.5], [2.5, 2.5] ]},
+  {"type": "line", "points": [ [0, 7.5], [2.18, 1.5] ]}
+ ],
+ "tagAlign": "right"
+}

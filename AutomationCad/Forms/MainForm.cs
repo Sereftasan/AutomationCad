@@ -108,6 +108,9 @@ namespace AutomationCad.Forms
             symbolsPanel.Place = delegate(string id) { ShowView("drawing"); if (canvas.Page != null) canvas.StartPlaceSymbol(id); };
             canvas.SymbolPlaced += delegate(string id) { symbolsPanel.NoteRecent(id); };
             symbolsPanel.GoTo = GoToUsage;
+            symbolsPanel.Edit = EditComponent;
+            symbolsPanel.UpdateOld = UpdateComponents;
+            symbolsPanel.Retire = RetireComponent;
             symbolsPanel.GetProject = delegate { return project; };
             symbolsPanel.ExtraFolders = OtherProjectFolders;
             translationsPanel.GoTo = GoToUsage;
@@ -436,6 +439,7 @@ namespace AutomationCad.Forms
                 Item("Insert Macro...", delegate { InsertMacro(); }, "macro"),
                 Item("Save Selection as Macro...", delegate { SaveMacro(); }, "macro_save"),
                 Item("Open Library Folder", delegate { OpenFolder(App.LibraryPath); }, "folder"),
+                Item("Update Components of this Drawing...", delegate { UpdateComponents(); }, "reload"),
                 Item("Reload Library", delegate { ReloadLibrary(); }, "reload")));
 
             menu.Items.Add(Sub("&AI",
@@ -1023,6 +1027,55 @@ namespace AutomationCad.Forms
                 canvas.Invalidate();
                 dock.Activate("symbols");
             }
+        }
+
+        /// <summary>A component of the library opened on its own sheet, to be changed.</summary>
+        private void EditComponent(string id)
+        {
+            SymbolDef d = App.Lib.FindSymbol(id);
+            if (d == null || d.FilePath == "") return;
+            if (d.Retired && d.ReplacedBy != null) d = App.Lib.FindSymbol(d.ReplacedBy.Symbol) ?? d;
+            using (ComponentEditForm f = new ComponentEditForm(d, project))
+            {
+                if (f.ShowDialog(this) != DialogResult.OK) { canvas.Invalidate(); return; }
+                symbolsPanel.Refill();
+                if (f.ProjectChanged) { RefreshPages(canvas.Page); UpdateTitle(); }
+                canvas.Invalidate();
+                SetStatus(f.Message);
+                canvas.ShowToast(f.Message);
+            }
+        }
+
+        /// <summary>Puts the library's present components in the place of this drawing's old ones.</summary>
+        private void UpdateComponents()
+        {
+            if (project == null) return;
+            if (SymbolUpdate.Find(project).Count == 0) { Ui.Info(this, L.T("This drawing has no old components.")); return; }
+            using (ComponentUpdateForm f = new ComponentUpdateForm(project))
+            {
+                if (f.ShowDialog(this) != DialogResult.OK) return;
+                canvas.ClearSelection();
+                symbolsPanel.Refill();
+                RefreshPages(canvas.Page);
+                UpdateTitle();
+                canvas.Invalidate();
+                int done = f.Done.Sum(u => u.At.Count - u.Left), left = f.Done.Sum(u => u.Left);
+                string text = string.Format(L.T("{0} places updated. Ctrl+Z takes it back page by page."), done);
+                if (left > 0) text += "\n" + string.Format(L.T("{0} places keep the old component, because their wires could not follow: page {1}."), left,
+                    string.Join(", ", f.Done.SelectMany(u => u.At).Where(x => x.Value.Def != null && x.Value.Def.Retired).Select(x => Xref.Short(x.Key.Id)).Distinct()));
+                if (left > 0) Ui.Info(this, text); else canvas.ShowToast(text);
+            }
+        }
+
+        private void RetireComponent(string id, bool retire)
+        {
+            SymbolDef d = App.Lib.FindSymbol(id);
+            if (d == null) return;
+            if (retire && !Ui.Confirm(this, string.Format(L.T("Take {0} off the list? Drawings that have it keep it. It can be put back: right-click a group > Show those taken off the list too."), d.Name.Get(L.Lang)))) return;
+            try { ComponentStore.Retire(App.Lib, d, retire); }
+            catch (Exception ex) { Ui.Error(this, ex.Message); return; }
+            ReloadLibrary();
+            symbolsPanel.Refill();
         }
 
         private void ExplodeSymbol()
@@ -2764,6 +2817,12 @@ namespace AutomationCad.Forms
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(en(Item("Create Symbol from Selection...", delegate { CreateSymbol(); }, "make_symbol"), any));
             m.Items.Add(en(Item("Save Selection as Macro...", delegate { SaveMacro(); }, "macro_save"), any));
+            if (sel.Count == 1 && sel[0] is SymbolEntity && ((SymbolEntity)sel[0]).Def != null)
+            {
+                string component = ((SymbolEntity)sel[0]).Symbol;
+                m.Items.Add(Item("Edit this Component...", delegate { EditComponent(component); }, "edit"));
+                m.Items.Add(Item("Where else is it used?", delegate { dock.Activate("symbols"); symbolsPanel.ShowUses(component, false); }, "find"));
+            }
             if (sel.OfType<SymbolEntity>().Any()) m.Items.Add(Item("Explode Symbol (to change it)", delegate { ExplodeSymbol(); }, "explode"));
             m.Items.Add(Item("Trim (cut away parts of lines and wires)", delegate { canvas.SetTool(CadTool.Trim); canvas.Focus(); }, "trim", Keys.None, "T"));
             m.Items.Add(new ToolStripSeparator());

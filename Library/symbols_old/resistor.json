@@ -1,0 +1,17 @@
+{
+ "id": "resistor",
+ "name": {"en": "Resistor", "tr": "Direnç"},
+ "category": "Electrical/Passive",
+ "tagPrefix": "-R",
+ "tagPos": [5, -1],
+ "pins": [
+  {"name": "1", "x": 0, "y": -10},
+  {"name": "2", "x": 0, "y": 10}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [0, -10], [0, -5] ]},
+  {"type": "rect", "x": -2, "y": -5, "w": 4, "h": 10},
+  {"type": "line", "points": [ [0, 5], [0, 10] ]}
+ ],
+ "replacedBy": {"symbol": "resistor_v_s", "dy": -5, "pins": [0, 1]}
+}

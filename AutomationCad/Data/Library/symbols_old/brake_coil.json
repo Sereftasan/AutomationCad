@@ -1,0 +1,20 @@
+{
+ "id": "brake_coil",
+ "name": {"en": "Brake coil (motor brake)", "tr": "Fren bobini (motor freni)"},
+ "category": "Electrical/Coils",
+ "tagPrefix": "-Y",
+ "tagPos": [-12, -1],
+ "pins": [
+  {"name": "1", "x": 0, "y": -10},
+  {"name": "2", "x": 0, "y": 10}
+ ],
+ "graphics": [
+  {"type": "rect", "x": -5, "y": -2.5, "w": 10, "h": 5},
+  {"type": "line", "points": [ [0, -10], [0, -2.5] ]},
+  {"type": "line", "points": [ [0, 2.5], [0, 10] ]},
+  {"type": "arc", "x": 6, "y": 0, "r": 2.5, "start": 270, "sweep": 180},
+  {"type": "line", "points": [ [6, -2.5], [5, -2.5] ]},
+  {"type": "line", "points": [ [6, 2.5], [5, 2.5] ]}
+ ],
+ "replacedBy": {"symbol": "magnetic_brake", "dy": 5, "pins": [0, 1]}
+}

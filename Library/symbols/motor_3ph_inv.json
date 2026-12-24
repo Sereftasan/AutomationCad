@@ -1,171 +1,33 @@
 {
  "id": "motor_3ph_inv",
- "name": {
-  "en": "Motor on an inverter (U V W, PE)",
-  "tr": "İnvertörlü motor (U V W, PE)"
- },
- "category": "Kaban/Motors",
+ "name": {"en": "Motor, 3 phase (U V W, PE)", "tr": "Motor, 3 fazlı (U V W, PE)"},
+ "category": "Kaban/Loads",
  "tagPrefix": "-M",
- "tagPos": [
-  0.39,
-  8.96
- ],
+ "tagPos": [0.39, 8.96],
  "tagAlign": "right",
  "tagBold": false,
  "tagSize": 2.57,
  "showPinNames": false,
  "pins": [
-  {
-   "name": "U",
-   "x": 0,
-   "y": 0
-  },
-  {
-   "name": "V",
-   "x": 8,
-   "y": 0
-  },
-  {
-   "name": "W",
-   "x": 16,
-   "y": 0
-  },
-  {
-   "name": "PE",
-   "x": 16,
-   "y": 16
-  }
+  {"name": "U", "x": 0, "y": 0},
+  {"name": "V", "x": 8, "y": 0},
+  {"name": "W", "x": 16, "y": 0},
+  {"name": "PE", "x": 20, "y": 10}
  ],
  "graphics": [
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     2
-    ],
-    [
-     2.8,
-     4.3
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     8,
-     0
-    ],
-    [
-     8,
-     1.2
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     16,
-     0
-    ],
-    [
-     16,
-     2
-    ],
-    [
-     13.2,
-     4.2
-    ]
-   ]
-  },
-  {
-   "type": "circle",
-   "x": 8,
-   "y": 7.2,
-   "r": 6
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     16,
-     16
-    ],
-    [
-     16,
-     12.4
-    ],
-    [
-     14.5,
-     11.2
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     15,
-     10.4
-    ],
-    [
-     13.5,
-     12
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     8,
-     14.5
-    ],
-    [
-     6,
-     16.5
-    ],
-    [
-     10,
-     16.5
-    ]
-   ],
-   "closed": true
-  },
-  {
-   "type": "text",
-   "x": 8,
-   "y": 8,
-   "text": "M",
-   "size": 5,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 3.61,
-   "y": 11.71,
-   "text": "3",
-   "size": 3.57
-  },
-  {
-   "type": "text",
-   "x": 7.95,
-   "y": 13.8,
-   "text": "~",
-   "size": 5
-  },
-  {
-   "type": "text",
-   "x": 17.63,
-   "y": 17.41,
-   "text": "PE",
-   "size": 2.57
-  }
- ]
+  {"type": "line", "points": [ [0, 0], [0, 2], [2.8, 4.3] ]},
+  {"type": "line", "points": [ [8, 0], [8, 1.2] ]},
+  {"type": "line", "points": [ [16, 0], [16, 2], [13.2, 4.2] ]},
+  {"type": "circle", "x": 8, "y": 7.2, "r": 6},
+  {"type": "text", "x": 8, "y": 8, "text": "M", "size": 5, "align": "center"},
+  {"type": "text", "x": 3.61, "y": 11.71, "text": "3", "size": 3.57},
+  {"type": "text", "x": 7.95, "y": 13.8, "text": "~", "size": 5},
+  {"type": "line", "points": [ [13.3, 10], [20, 10] ]},
+  {"type": "text", "x": 15.2, "y": 9.2, "text": "PE", "size": 2.57},
+  {"type": "text", "x": 8, "y": 17.6, "text": "Δ", "size": 3.4, "align": "center", "field": "connection"}
+ ],
+ "fieldNames": {
+  "connection": {"en": "Connection (Δ / Y)", "tr": "Bağlantı (Δ / Y)"}
+ },
+ "rev": 2
 }

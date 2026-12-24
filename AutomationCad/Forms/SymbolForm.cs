@@ -168,7 +168,7 @@ namespace AutomationCad.Forms
             AddField(fields, L.T("Category:"), categoryBox);
             AddField(fields, L.T("Tag prefix:"), prefixBox);
             categoryBox.DropDownStyle = ComboBoxStyle.DropDown;
-            foreach (string c in App.Lib.Symbols.Values.Select(s => s.Category).Concat(new[] { "Electrical/User", "Pneumatic/User" })
+            foreach (string c in App.Lib.Listed.Select(s => s.Category).Concat(new[] { "Electrical/User", "Pneumatic/User" })
                          .Where(c => c != "").Distinct().OrderBy(c => c))
                 categoryBox.Items.Add(c);
             idBox.Text = draft.Id;
@@ -301,10 +301,15 @@ namespace AutomationCad.Forms
                 return;
             }
             SymbolDef existing = App.Lib.FindSymbol(id);
+            if (existing != null && existing.Retired)
+            {
+                Ui.Error(this, string.Format(L.T("'{0}' is the id of a component that was taken off the list; older drawings may still use it. Choose another id."), id));
+                return;
+            }
             if (existing != null)
             {
                 int uses = App.Project != null ? App.Project.Pages.Sum(pg => pg.Entities.OfType<SymbolEntity>().Count(s => string.Equals(s.Symbol, id, StringComparison.OrdinalIgnoreCase))) : 0;
-                if (!Ui.Confirm(this, string.Format(L.T("Symbol '{0}' already exists in the library. Replace it? Drawings that use it ({1} in this project) change too."), id, uses)))
+                if (!Ui.Confirm(this, string.Format(L.T("Symbol '{0}' already exists in the library. Replace it? It is used {1} times in this project. Where wires end on connection points that moved, the drawings keep the earlier one."), id, uses)))
                     return;
             }
             draft.Id = id;
@@ -316,9 +321,13 @@ namespace AutomationCad.Forms
             if (existing != null && draft.ExistingName == null) draft.ExistingName = existing.Name.Clone();
             try
             {
-                string file = existing != null && existing.FilePath != "" ? existing.FilePath : Path.Combine(App.Lib.SymbolsFolder, id + ".json");
-                Directory.CreateDirectory(Path.GetDirectoryName(file));
-                App.WriteText(file, Json.Write(SymbolBuilder.ToJson(draft, App.Lang)));
+                if (existing != null && existing.FilePath != "" && !existing.Retired)
+                {
+                    List<int> map = existing.Pins.Select(p => draft.Pins.FindIndex(q => p.Name != "" && q.Name == p.Name || p.Name == "" && Math.Abs(p.X - q.X) < 0.01f && Math.Abs(p.Y - q.Y) < 0.01f)).ToList();
+                    draft.Rev = existing.Rev;
+                    ComponentStore.Save(App.Lib, existing, draft, map, App.Lang);
+                }
+                else ComponentStore.SaveNew(App.Lib, draft, App.Lang);
                 DialogResult = DialogResult.OK;
             }
             catch (Exception ex)

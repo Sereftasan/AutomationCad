@@ -1,0 +1,16 @@
+{
+ "id": "ref_out_s",
+ "name": {"en": "Page reference, outgoing, tag at the right", "tr": "Sayfa referansı, giden, etiket sağda"},
+ "category": "Kaban/Reference",
+ "tagPrefix": "",
+ "tagPos": [1.1, -0.2],
+ "showPinNames": false,
+ "pins": [
+  {"name": "", "x": 0, "y": 0}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [0, 0], [-2.25, -1.25] ]},
+  {"type": "line", "points": [ [0, 0], [-2.25, 1.25] ]}
+ ],
+ "replacedBy": {"symbol": "ref_continue", "pins": [ 0 ]}
+}

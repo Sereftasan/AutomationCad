@@ -1,0 +1,14 @@
+{
+ "id": "terminal_dot",
+ "name": {"en": "Terminal point (wires end on both sides of the one pin)", "tr": "Klemens noktası (kablolar tek pinin iki yanında biter)"},
+ "category": "Electrical/Connection",
+ "tagPrefix": "-X",
+ "tagPos": [2, -0.8],
+ "showPinNames": false,
+ "pins": [
+  {"name": "", "x": 0, "y": 0}
+ ],
+ "graphics": [
+  {"type": "circle", "x": 0, "y": 0, "r": 1}
+ ]
+}

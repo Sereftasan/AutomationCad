@@ -1,143 +1,23 @@
 {
  "id": "relay_coil_ac",
- "name": {
-  "en": "Relay / contactor coil AC",
-  "tr": "Röle / kontaktör bobini AC"
- },
+ "name": {"en": "Relay / contactor coil AC", "tr": "Röle / kontaktör bobini AC"},
  "category": "Kaban/Relays",
  "tagPrefix": "-K",
- "tagPos": [
-  -11.8,
-  6.9
- ],
+ "tagPos": [-11.8, 6.9],
  "pins": [
-  {
-   "name": "A1",
-   "x": 0,
-   "y": 0,
-   "lx": 0.2,
-   "ly": 2.3
-  },
-  {
-   "name": "A2",
-   "x": 0,
-   "y": 10,
-   "lx": 0.2,
-   "ly": 11.6
-  }
+  {"name": "A1", "x": 0, "y": 0, "lx": 0.2, "ly": 2.3},
+  {"name": "A2", "x": 0, "y": 10, "lx": 0.2, "ly": 11.6}
  ],
  "graphics": [
-  {
-   "type": "arc",
-   "x": -6.54,
-   "y": 4.76,
-   "r": 0.84,
-   "start": 135,
-   "sweep": 18.43
-  },
-  {
-   "type": "arc",
-   "x": -8.44,
-   "y": 5.23,
-   "r": 0.84,
-   "start": 150.95,
-   "sweep": 164.05
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     -7.85,
-     4.64
-    ],
-    [
-     -7.13,
-     5.35
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     5,
-     7.5
-    ],
-    [
-     5,
-     2.5
-    ],
-    [
-     -10,
-     2.5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     -5,
-     2.5
-    ],
-    [
-     -5,
-     7.5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     -10,
-     7.5
-    ],
-    [
-     5,
-     7.5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     2.5
-    ],
-    [
-     0,
-     0
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     7.5
-    ],
-    [
-     0,
-     10
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     -10,
-     2.5
-    ],
-    [
-     -10,
-     7.5
-    ]
-   ]
-  }
+  {"type": "arc", "x": -6.54, "y": 4.76, "r": 0.84, "start": 135, "sweep": 18.43},
+  {"type": "arc", "x": -8.44, "y": 5.23, "r": 0.84, "start": 150.95, "sweep": 164.05},
+  {"type": "line", "points": [ [-7.85, 4.64], [-7.13, 5.35] ]},
+  {"type": "line", "points": [ [5, 7.5], [5, 2.5], [-10, 2.5] ]},
+  {"type": "line", "points": [ [-5, 2.5], [-5, 7.5] ]},
+  {"type": "line", "points": [ [-10, 7.5], [5, 7.5] ]},
+  {"type": "line", "points": [ [0, 2.5], [0, 0] ]},
+  {"type": "line", "points": [ [0, 7.5], [0, 10] ]},
+  {"type": "line", "points": [ [-10, 2.5], [-10, 7.5] ]}
  ],
  "tagAlign": "right"
 }

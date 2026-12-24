@@ -178,7 +178,7 @@ namespace AutomationCad.Drawing
                 SymbolEntity s = e as SymbolEntity;
                 if (s != null)
                 {
-                    f(s.X); f(s.Y); f(s.Rot); f(s.Mirror ? 1 : 2); t(s.Symbol); t(s.Tag); t(s.Description); f(s.Def == null ? 0 : s.Def.GetHashCode());
+                    f(s.X); f(s.Y); f(s.Rot); f(s.Mirror ? 1 : 2); t(s.Symbol); t(s.Tag); t(s.Description); t(s.Terminals); f(s.Def == null ? 0 : s.Def.GetHashCode());
                     if (s.TagAt != null) { f(s.TagAt.Value.X); f(s.TagAt.Value.Y); }
                     List<Xref.Place> l;
                     if (refs.TryGetValue(s, out l)) foreach (Xref.Place p in l) t(p.Label);
@@ -271,7 +271,7 @@ namespace AutomationCad.Drawing
             // those put by hand first, then the terminals and arrows (they have few places), then the rest
             foreach (SymbolEntity s in symbols.OrderBy(s => s.TagAt != null ? 0 : IsTerminal(s) || Xref.IsReference(s) ? 1 : 2))
             {
-                SymbolLabel l = PlaceTag(map, sheet, s);
+                SymbolLabel l = PlaceTag(map, sheet, s, Xref.IsReference(s) ? WireAt(shown, s) : PointF.Empty);
                 foreach (LabelText t in l.Texts) map.Box(t.Box, s);
                 labels[s] = l;
             }
@@ -323,7 +323,26 @@ namespace AutomationCad.Drawing
             return o > 0 ? 20 + 4 * o : 0;
         }
 
-        private static SymbolLabel PlaceTag(Map map, RectangleF sheet, SymbolEntity s)
+        /// <summary>To which side the wire at an arrow's pin goes, as a step of 1 (none: 0, 0).</summary>
+        private static PointF WireAt(List<Entity> shown, SymbolEntity s)
+        {
+            if (s.Def.Pins.Count == 0) return PointF.Empty;
+            PointF p = s.ToPage(s.Def.Pins[0].X, s.Def.Pins[0].Y);
+            foreach (WireEntity w in shown.OfType<WireEntity>())
+            {
+                int n = w.Points.Count;
+                if (n < 2) continue;
+                foreach (int i in new[] { 0, n - 1 })
+                {
+                    PointF a = w.Points[i], b = w.Points[i == 0 ? 1 : n - 2];
+                    if (Geo.Dist(a, p) > 0.05f || Geo.Dist(a, b) < 0.05f) continue;
+                    return Math.Abs(b.X - a.X) > Math.Abs(b.Y - a.Y) ? new PointF(Math.Sign(b.X - a.X), 0) : new PointF(0, Math.Sign(b.Y - a.Y));
+                }
+            }
+            return PointF.Empty;
+        }
+
+        private static SymbolLabel PlaceTag(Map map, RectangleF sheet, SymbolEntity s, PointF wire)
         {
             SymbolDef def = s.Def;
             SymbolLabel l = new SymbolLabel { Symbol = s };
@@ -364,6 +383,10 @@ namespace AutomationCad.Drawing
                 List<KeyValuePair<RectangleF, HAlign>> places = new List<KeyValuePair<RectangleF, HAlign>>();
                 Action<float, float, HAlign> add = (x, y, a) => places.Add(new KeyValuePair<RectangleF, HAlign>(new RectangleF(a == HAlign.Left ? x : a == HAlign.Center ? x - w / 2 : x - w, y, w, h), a));
                 HAlign own = upright ? HAlign.Left : !flip ? def.TagAlign : def.TagAlign == HAlign.Left ? HAlign.Right : def.TagAlign == HAlign.Right ? HAlign.Left : HAlign.Center;
+                // an arrow's name stands on its wire, wherever that goes
+                if (wire.X > 0) { p = s.ToPage(def.Pins[0].X, def.Pins[0].Y); p = new PointF(p.X + 1.1f, p.Y - 0.2f); own = HAlign.Left; }
+                else if (wire.X < 0) { p = s.ToPage(def.Pins[0].X, def.Pins[0].Y); p = new PointF(p.X - 4.05f, p.Y - 0.2f); own = HAlign.Right; }
+                else if (wire.Y != 0) { p = s.ToPage(def.Pins[0].X, def.Pins[0].Y); p = new PointF(p.X + 0.8f, p.Y + (wire.Y > 0 ? 7.25f : -4.05f)); own = HAlign.Left; }
                 add(p.X, p.Y - tagH, own);                       // where the symbol wants it
                 add(b.Left - Gap, my - h / 2, HAlign.Right);
                 add(b.Right + Gap, my - h / 2, HAlign.Left);
@@ -491,17 +514,19 @@ namespace AutomationCad.Drawing
         {
             List<LabelText> r = new List<LabelText>();
             SymbolDef def = s.Def;
-            if (def == null || !def.ShowPinNames) return r;
+            if (def == null || !def.ShowPinNames && string.IsNullOrEmpty(s.Terminals)) return r;
             bool sideways = s.Rot == 90 || s.Rot == 270, flip = s.Mirror ^ (s.Rot == 180);
-            foreach (PinDef pin in def.Pins)
+            for (int i = 0; i < def.Pins.Count; i++)
             {
-                if (string.IsNullOrEmpty(pin.Name)) continue;
+                PinDef pin = def.Pins[i];
+                string name = s.PinName(i);
+                if (string.IsNullOrEmpty(name)) continue;
                 float lx = pin.HasLabelPos ? pin.LabelX : pin.X - 1;
                 float ly = pin.HasLabelPos ? pin.LabelY : (pin.Y <= 0 ? pin.Y + 3.5f : pin.Y - 1);
                 PointF p = s.ToPage(lx, ly);
                 HAlign a = pin.HasLabelPos ? HAlign.Left : HAlign.Right;
                 if (flip) a = a == HAlign.Left ? HAlign.Right : HAlign.Left;
-                r.Add(Text(pin.Name, p.X, p.Y, 2f, false, sideways ? HAlign.Center : a, VAlign.Bottom));
+                r.Add(Text(name, p.X, p.Y, 2f, false, sideways ? HAlign.Center : a, VAlign.Bottom));
             }
             return r;
         }

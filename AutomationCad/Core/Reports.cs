@@ -316,7 +316,7 @@ namespace AutomationCad.Core
                     {
                         PointF q = pins[i];
                         if (!net.Any(w => Geo.Dist(w.Points[0], q) < 0.05f || Geo.Dist(w.Points[w.Points.Count - 1], q) < 0.05f)) continue;
-                        string name = i < s.Def.Pins.Count ? s.Def.Pins[i].Name : "";
+                        string name = s.PinName(i);
                         string target = (string.IsNullOrEmpty(s.Tag) ? s.Def.Name.Get("en") : s.Tag) + (name != "" ? ":" + name : "");
                         if (!r.Targets.Contains(target)) r.Targets.Add(target);
                     }
@@ -374,7 +374,7 @@ namespace AutomationCad.Core
                         {
                             PointF q = pins[i];
                             if (!net.Any(w => Geo.Dist(w.Points[0], q) < 0.05f || Geo.Dist(w.Points[w.Points.Count - 1], q) < 0.05f)) continue;
-                            string name = i < s.Def.Pins.Count ? s.Def.Pins[i].Name : "";
+                            string name = s.PinName(i);
                             ends.Add((string.IsNullOrEmpty(s.Tag) ? s.Def.Name.Get("en") : s.Tag) + (name != "" ? ":" + name : ""));
                         }
                     }
@@ -397,7 +397,7 @@ namespace AutomationCad.Core
                 {
                     PointF q = pins[i];
                     if (!net.Any(w => Geo.Dist(w.Points[0], q) < 0.05f || Geo.Dist(w.Points[w.Points.Count - 1], q) < 0.05f)) continue;
-                    string name = i < s.Def.Pins.Count ? s.Def.Pins[i].Name : "";
+                    string name = s.PinName(i);
                     ends.Add((string.IsNullOrEmpty(s.Tag) ? s.Def.Name.Get("en") : s.Tag) + (name != "" ? ":" + name : ""));
                 }
             }

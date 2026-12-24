@@ -1,0 +1,31 @@
+{
+ "id": "encoder_ab_24v",
+ "name": {"en": "Encoder A/B 24 V DC with cable", "tr": "Kablolu enkoder A/B 24 V DC"},
+ "category": "Kaban/Sensors",
+ "tagPrefix": "-U",
+ "tagPos": [-13.7, -15.6],
+ "showPinNames": false,
+ "pins": [
+  {"name": "A", "x": 0, "y": 0},
+  {"name": "B", "x": 8, "y": 0},
+  {"name": "+", "x": 0.0, "y": -27.0},
+  {"name": "-", "x": 8.0, "y": -28.0}
+ ],
+ "graphics": [
+  {"type": "text", "x": -4.89, "y": -15.29, "text": "ENCODER", "size": 3.57},
+  {"type": "line", "points": [ [0, -27], [0, -30] ]},
+  {"type": "circle", "x": 0, "y": -26, "r": 0.8},
+  {"type": "text", "x": -0.64, "y": -21.49, "text": "+", "size": 2.57},
+  {"type": "circle", "x": 0, "y": -4, "r": 0.8},
+  {"type": "line", "points": [ [0, -3], [0, 0] ]},
+  {"type": "text", "x": 0, "y": -5.49, "text": "A", "size": 2.57, "align": "center"},
+  {"type": "circle", "x": 4, "y": -16, "r": 15.2},
+  {"type": "line", "points": [ [8, -27], [8, -30] ]},
+  {"type": "circle", "x": 8, "y": -26, "r": 0.8},
+  {"type": "text", "x": 7.36, "y": -21.49, "text": "-", "size": 2.57},
+  {"type": "circle", "x": 8, "y": -4, "r": 0.8},
+  {"type": "line", "points": [ [8, -3], [8, 0] ]},
+  {"type": "text", "x": 8, "y": -5.49, "text": "B", "size": 2.57, "align": "center"}
+ ],
+ "tagAlign": "right"
+}

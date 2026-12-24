@@ -1,0 +1,43 @@
+{
+ "id": "plc_fx5_4ad_adp",
+ "name": {"en": "FX5-4AD-ADP analog input adapter, 4 channels", "tr": "FX5-4AD-ADP analog giriş adaptörü, 4 kanal"},
+ "category": "Kaban/PLC",
+ "tagPrefix": "-U",
+ "tagPos": [21.64, -14.99],
+ "tagSize": 5,
+ "tagBold": false,
+ "showPinNames": false,
+ "fieldNames": {
+  "model": {"en": "Model", "tr": "Model"}
+ },
+ "pins": [
+  {"name": "COM1", "x": 0.0, "y": 0.0},
+  {"name": "COM2", "x": 0.0, "y": 20.0},
+  {"name": "COM3", "x": 0.0, "y": 40.0},
+  {"name": "COM4", "x": 0.0, "y": 60.0},
+  {"name": "I1+", "x": 15.0, "y": -10.0},
+  {"name": "I2+", "x": 15.0, "y": 10.0},
+  {"name": "I3+", "x": 15.0, "y": 30.0},
+  {"name": "I4+", "x": 15.0, "y": 50.0}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [0.0, 55.0], [15.0, 55.0] ]},
+  {"type": "line", "points": [ [0.0, 45.0], [15.0, 45.0] ]},
+  {"type": "line", "points": [ [0.0, 35.0], [15.0, 35.0] ]},
+  {"type": "line", "points": [ [0.0, 25.0], [15.0, 25.0] ]},
+  {"type": "line", "points": [ [0.0, 15.0], [15.0, 15.0] ]},
+  {"type": "line", "points": [ [0.0, 5.0], [15.0, 5.0] ]},
+  {"type": "line", "points": [ [0.0, -5.0], [15.0, -5.0] ]},
+  {"type": "text", "x": 4.61, "y": -7.49, "text": "I1+", "size": 4},
+  {"type": "text", "x": 2.61, "y": 2.51, "text": "COM1", "size": 4},
+  {"type": "text", "x": 4.61, "y": 12.51, "text": "I1+", "size": 4},
+  {"type": "text", "x": 2.61, "y": 22.51, "text": "COM2", "size": 4},
+  {"type": "text", "x": 4.61, "y": 32.51, "text": "I1+", "size": 4},
+  {"type": "text", "x": 2.61, "y": 42.51, "text": "COM3", "size": 4},
+  {"type": "text", "x": 4.61, "y": 52.51, "text": "I1+", "size": 4},
+  {"type": "text", "x": 2.61, "y": 62.51, "text": "COM4", "size": 4},
+  {"type": "line", "points": [ [0.0, -15.0], [15.0, -15.0], [15.0, 65.0], [0.0, 65.0] ], "closed": true},
+  {"type": "text", "x": 10.01, "y": 92.51, "text": "", "size": 4, "rot": 90, "field": "model"}
+ ],
+ "tagAlign": "right"
+}

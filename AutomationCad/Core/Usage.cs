@@ -142,13 +142,21 @@ namespace AutomationCad.Core
         }
 
         // ------------------------------------------------------------ symbols
+        /// <summary>Whether a placed symbol is this component, or an old one that it has replaced.</summary>
+        private static bool Is(string placed, string id)
+        {
+            if (string.Equals(placed, id, StringComparison.OrdinalIgnoreCase)) return true;
+            SymbolDef d = App.Lib.FindSymbol(placed);
+            return d != null && d.Retired && d.ReplacedBy != null && string.Equals(d.ReplacedBy.Symbol, id, StringComparison.OrdinalIgnoreCase);
+        }
+
         /// <summary>Where a symbol is placed in this project (Text = device tag).</summary>
         public static List<KeyUsage> SymbolInProject(Project p, string symbolId)
         {
             List<KeyUsage> list = new List<KeyUsage>();
             foreach (Page pg in p.Pages)
                 foreach (SymbolEntity s in pg.Entities.OfType<SymbolEntity>())
-                    if (string.Equals(s.Symbol, symbolId, StringComparison.OrdinalIgnoreCase))
+                    if (Is(s.Symbol, symbolId))
                         list.Add(new KeyUsage { ProjectName = p.Name, ProjectFolder = p.Folder, PageId = pg.Id, EntityId = s.Id, Text = s.Tag });
             return list;
         }
@@ -158,6 +166,7 @@ namespace AutomationCad.Core
         {
             HashSet<string> skip = new HashSet<string>(except.Select(f => Path.GetFullPath(f).TrimEnd('\\', '/')), StringComparer.OrdinalIgnoreCase);
             List<KeyUsage> list = new List<KeyUsage>();
+            List<string> ids = App.Lib.Symbols.Keys.Where(k => Is(k, symbolId)).DefaultIfEmpty(symbolId).ToList();
             foreach (string folder in folders)
             {
                 if (skip.Contains(folder)) continue;
@@ -169,7 +178,7 @@ namespace AutomationCad.Core
                     string text;
                     try { text = File.ReadAllText(file, Encoding.UTF8); }
                     catch { continue; }
-                    if (text.IndexOf(symbolId, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (!ids.Any(k => text.IndexOf("\"" + k + "\"", StringComparison.OrdinalIgnoreCase) >= 0)) continue;
                     JsonObject o;
                     try { o = Json.ParseObject(text); }
                     catch { continue; }
@@ -177,7 +186,7 @@ namespace AutomationCad.Core
                     if (ents == null) continue;
                     foreach (JsonObject e in ents.OfType<JsonObject>())
                     {
-                        if (e.Str("type") != "symbol" || !string.Equals(e.Str("symbol"), symbolId, StringComparison.OrdinalIgnoreCase)) continue;
+                        if (e.Str("type") != "symbol" || !Is(e.Str("symbol"), symbolId)) continue;
                         if (name == null) name = NameOf(folder);
                         list.Add(new KeyUsage { ProjectName = name, ProjectFolder = folder, PageId = o.Str("id", Path.GetFileNameWithoutExtension(file)), EntityId = e.Str("id"), Text = e.Str("tag") });
                     }

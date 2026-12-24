@@ -14,7 +14,7 @@
       "category": "Protection",
       "description": {"en": "Miniature circuit breaker 1P C6", "tr": "Otomatik sigorta 1P C6"},
       "specs": "230V, 6A, C, 6kA",
-      "symbol": "mcb_1p"
+      "symbol": "mcb_1p_s"
     },
     {
       "partNo": "3RT2015-1BB41",
@@ -22,7 +22,7 @@
       "category": "Contactors",
       "description": {"en": "Contactor 3kW, 24VDC coil, 1NO", "tr": "Kontaktör 3kW, 24VDC bobin, 1NA"},
       "specs": "AC-3 7A, S00",
-      "symbol": "contactor_3p"
+      "symbol": "contacts_main_3p"
     },
     {
       "partNo": "3RU2116-1CB0",
@@ -46,7 +46,7 @@
       "category": "Motors",
       "description": {"en": "Asynchronous motor 0.75kW 4-pole", "tr": "Asenkron motor 0,75kW 4 kutuplu"},
       "specs": "400V, 1.9A, 1400rpm, B3",
-      "symbol": "motor_3ph"
+      "symbol": "motor_3ph_inv"
     },
     {
       "partNo": "ESTOP-22-1NC",
@@ -54,7 +54,7 @@
       "category": "Control devices",
       "description": {"en": "Emergency stop mushroom button 22mm, 1NC", "tr": "Acil stop mantar buton 22mm, 1NK"},
       "specs": "Twist release",
-      "symbol": "estop_nc"
+      "symbol": "estop_contact_nc"
     },
     {
       "partNo": "PB-22-RED-1NC",
@@ -78,7 +78,7 @@
       "category": "Control devices",
       "description": {"en": "Signal lamp green 22mm, 24VDC LED", "tr": "Sinyal lambası yeşil 22mm, 24VDC LED"},
       "specs": "",
-      "symbol": "lamp"
+      "symbol": "lamp_s"
     },
     {
       "partNo": "PROX-M12-PNP-NO",
@@ -86,7 +86,7 @@
       "category": "Sensors",
       "description": {"en": "Inductive sensor M12, PNP NO, 4mm", "tr": "Endüktif sensör M12, PNP NA, 4mm"},
       "specs": "10-30VDC, 3-wire",
-      "symbol": "sensor_pnp"
+      "symbol": "sensor_proximity_pnp"
     },
     {
       "partNo": "VALVE-5/2-G1/8-24V",
@@ -409,7 +409,7 @@
       "category": "Sensors",
       "description": {"en": "Retroreflective sensor, 2 PNP outputs (NO + NC)", "tr": "PNP NA-NK Reflektorlu Fotoelektrik Sensor-10m"},
       "specs": "10 - 30 V DC, 0 - 3.5 m, IP67, Stock no 32821",
-      "symbol": "sensor_photo_pnp"
+      "symbol": "sensor_proximity_pnp"
     },
     {
       "partNo": "LMIX 2-000-0.8.0-1-00-L",
@@ -441,7 +441,7 @@
       "category": "Control devices",
       "description": {"en": "Signal lamp, red", "tr": "Signal Lamp(Red)"},
       "specs": "Stock no 10709",
-      "symbol": "signal_lamp_s"
+      "symbol": "lamp_s"
     },
     {
       "partNo": "52000001",

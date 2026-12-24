@@ -1,0 +1,19 @@
+{
+ "id": "resistor_v_s",
+ "name": {"en": "Resistor", "tr": "Direnç"},
+ "category": "Kaban/Loads",
+ "tagPrefix": "-R",
+ "tagPos": [-2.2, 6],
+ "pins": [
+  {"name": "1", "x": 0, "y": 0},
+  {"name": "2", "x": 0, "y": 10}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [0, 0], [0, 1.5] ]},
+  {"type": "rect", "x": -1, "y": 1.5, "w": 2, "h": 7},
+  {"type": "line", "points": [ [0, 8.5], [0, 10] ]}
+ ],
+ "tagAlign": "right",
+ "showPinNames": false,
+ "rev": 2
+}

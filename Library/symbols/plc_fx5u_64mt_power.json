@@ -1,781 +1,91 @@
 {
  "id": "plc_fx5u_64mt_power",
- "name": {
-  "en": "FX5U-64MT/ESS supply, Modbus and analog inputs",
-  "tr": "FX5U-64MT/ESS besleme, Modbus ve analog girişler"
- },
+ "name": {"en": "FX5U-64MT/ESS supply, Modbus and analog inputs", "tr": "FX5U-64MT/ESS besleme, Modbus ve analog girişler"},
  "category": "Kaban/PLC",
  "tagPrefix": "-U",
- "tagPos": [
-  -18.7,
-  10.6
- ],
+ "tagPos": [-18.7, 10.6],
  "tagSize": 6,
  "tagBold": false,
  "showPinNames": false,
  "pins": [
-  {
-   "name": "L",
-   "x": 0.0,
-   "y": 0.0
-  },
-  {
-   "name": "PE",
-   "x": 15.0,
-   "y": 0.5
-  },
-  {
-   "name": "N",
-   "x": 30.0,
-   "y": 0.0
-  },
-  {
-   "name": "S/S",
-   "x": 53.0,
-   "y": 0.0
-  },
-  {
-   "name": "RDA",
-   "x": 74.0,
-   "y": 0.0
-  },
-  {
-   "name": "SDB",
-   "x": 86.0,
-   "y": 0.0
-  },
-  {
-   "name": "SDA",
-   "x": 98.0,
-   "y": 0.0
-  },
-  {
-   "name": "RDB",
-   "x": 110.0,
-   "y": 0.0
-  },
-  {
-   "name": "SG",
-   "x": 122.0,
-   "y": 0.0
-  },
-  {
-   "name": "V1+",
-   "x": 193.0,
-   "y": 2.0
-  },
-  {
-   "name": "V2+",
-   "x": 268.0,
-   "y": 2.0
-  },
-  {
-   "name": "V-",
-   "x": 298.0,
-   "y": 2.0
-  }
+  {"name": "L", "x": 0.0, "y": 0.0},
+  {"name": "PE", "x": 15.0, "y": 0.5},
+  {"name": "N", "x": 30.0, "y": 0.0},
+  {"name": "S/S", "x": 53.0, "y": 0.0},
+  {"name": "RDA", "x": 74.0, "y": 0.0},
+  {"name": "SDB", "x": 86.0, "y": 0.0},
+  {"name": "SDA", "x": 98.0, "y": 0.0},
+  {"name": "RDB", "x": 110.0, "y": 0.0},
+  {"name": "SG", "x": 122.0, "y": 0.0},
+  {"name": "V1+", "x": 193.0, "y": 2.0},
+  {"name": "V2+", "x": 268.0, "y": 2.0},
+  {"name": "V-", "x": 298.0, "y": 2.0}
  ],
  "graphics": [
-  {
-   "type": "line",
-   "points": [
-    [
-     -22.0,
-     0.0
-    ],
-    [
-     -22.0,
-     35.0
-    ],
-    [
-     137.0,
-     35.0
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     -22.0,
-     0.0
-    ],
-    [
-     137.0,
-     0.0
-    ]
-   ]
-  },
-  {
-   "type": "text",
-   "x": 0.5,
-   "y": 11.51,
-   "text": "L",
-   "size": 4,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 30.0,
-   "y": 13.01,
-   "text": "N",
-   "size": 4,
-   "align": "center"
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     -22.0,
-     27.0
-    ],
-    [
-     82.0,
-     27.0
-    ]
-   ]
-  },
-  {
-   "type": "text",
-   "x": -18.12,
-   "y": 32.41,
-   "text": "FX5U-64MT-ESS  Input/1",
-   "size": 3.57
-  },
-  {
-   "type": "text",
-   "x": 53.0,
-   "y": 13.01,
-   "text": "S/S",
-   "size": 4,
-   "align": "center"
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     92.0,
-     0.0
-    ],
-    [
-     92.0,
-     11.5
-    ]
-   ],
-   "width": 0.18
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     83.0,
-     11.5
-    ],
-    [
-     128.0,
-     11.5
-    ]
-   ],
-   "width": 0.18
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     104.0,
-     11.5
-    ],
-    [
-     104.0,
-     0.0
-    ]
-   ],
-   "width": 0.18
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     116.0,
-     11.5
-    ],
-    [
-     116.0,
-     0.0
-    ]
-   ],
-   "width": 0.18
-  },
-  {
-   "type": "text",
-   "x": 90.88,
-   "y": 16.41,
-   "text": "MODBUS",
-   "size": 3.57
-  },
-  {
-   "type": "text",
-   "x": 98.0,
-   "y": 9.51,
-   "text": "SDA",
-   "size": 4,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 110.0,
-   "y": 9.51,
-   "text": "RDB",
-   "size": 4,
-   "align": "center"
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     80.0,
-     0.0
-    ],
-    [
-     80.0,
-     11.5
-    ]
-   ],
-   "width": 0.18
-  },
-  {
-   "type": "text",
-   "x": 86.0,
-   "y": 9.51,
-   "text": "SDB",
-   "size": 4,
-   "align": "center"
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     68.0,
-     0.0
-    ],
-    [
-     68.0,
-     11.5
-    ]
-   ],
-   "width": 0.18
-  },
-  {
-   "type": "text",
-   "x": 74.0,
-   "y": 9.51,
-   "text": "RDA",
-   "size": 4,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 122.0,
-   "y": 9.51,
-   "text": "SG",
-   "size": 4,
-   "align": "center"
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     128.0,
-     11.5
-    ],
-    [
-     128.0,
-     0.0
-    ]
-   ],
-   "width": 0.18
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     68.0,
-     11.5
-    ],
-    [
-     128.0,
-     11.5
-    ]
-   ],
-   "width": 0.18
-  },
-  {
-   "type": "text",
-   "x": 193.0,
-   "y": 12.01,
-   "text": "V1+",
-   "size": 4,
-   "align": "center"
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     181.0,
-     15.5
-    ],
-    [
-     191.0,
-     15.5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     199.0,
-     15.5
-    ],
-    [
-     209.0,
-     15.5
-    ]
-   ]
-  },
-  {
-   "type": "text",
-   "x": 195.0,
-   "y": 17.01,
-   "text": "CH1",
-   "size": 4,
-   "align": "center"
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     181.0,
-     15.5
-    ],
-    [
-     177.0,
-     13.5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     209.0,
-     15.5
-    ],
-    [
-     213.0,
-     13.5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     256.0,
-     15.5
-    ],
-    [
-     266.0,
-     15.5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     274.0,
-     15.5
-    ],
-    [
-     284.0,
-     15.5
-    ]
-   ]
-  },
-  {
-   "type": "text",
-   "x": 270.0,
-   "y": 17.01,
-   "text": "CH2",
-   "size": 4,
-   "align": "center"
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     256.0,
-     15.5
-    ],
-    [
-     252.0,
-     13.5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     284.0,
-     15.5
-    ],
-    [
-     288.0,
-     13.5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     303.0,
-     0.5
-    ],
-    [
-     303.0,
-     35.5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     137.0,
-     0.5
-    ],
-    [
-     303.0,
-     0.5
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     137.0,
-     35.5
-    ],
-    [
-     303.0,
-     35.5
-    ]
-   ]
-  },
-  {
-   "type": "text",
-   "x": 268.0,
-   "y": 12.01,
-   "text": "V2+",
-   "size": 4,
-   "align": "center"
-  },
-  {
-   "type": "text",
-   "x": 298.0,
-   "y": 11.51,
-   "text": "V-",
-   "size": 4,
-   "align": "center"
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     168.0,
-     0.5
-    ],
-    [
-     168.0,
-     20.5
-    ],
-    [
-     303.0,
-     20.5
-    ]
-   ]
-  },
-  {
-   "type": "text",
-   "x": 230.88,
-   "y": 26.41,
-   "text": "AD",
-   "size": 3.57
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0.0,
-     3.0
-    ],
-    [
-     0.0,
-     0.0
-    ]
-   ]
-  },
-  {
-   "type": "circle",
-   "x": 0.0,
-   "y": 4.0,
-   "r": 0.8
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     15.0,
-     0.0
-    ],
-    [
-     15.0,
-     3.2
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     11.0,
-     3.2
-    ],
-    [
-     19.0,
-     3.2
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     17.5,
-     4.4
-    ],
-    [
-     12.5,
-     4.4
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     14.0,
-     6.0
-    ],
-    [
-     16.0,
-     6.0
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     30.0,
-     3.0
-    ],
-    [
-     30.0,
-     0.0
-    ]
-   ]
-  },
-  {
-   "type": "circle",
-   "x": 30.0,
-   "y": 4.0,
-   "r": 0.8
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     53.0,
-     3.0
-    ],
-    [
-     53.0,
-     0.0
-    ]
-   ]
-  },
-  {
-   "type": "circle",
-   "x": 53.0,
-   "y": 4.0,
-   "r": 0.8
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     98.0,
-     3.0
-    ],
-    [
-     98.0,
-     0.0
-    ]
-   ]
-  },
-  {
-   "type": "circle",
-   "x": 98.0,
-   "y": 4.0,
-   "r": 0.8
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     110.0,
-     3.0
-    ],
-    [
-     110.0,
-     0.0
-    ]
-   ]
-  },
-  {
-   "type": "circle",
-   "x": 110.0,
-   "y": 4.0,
-   "r": 0.8
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     86.0,
-     3.0
-    ],
-    [
-     86.0,
-     0.0
-    ]
-   ]
-  },
-  {
-   "type": "circle",
-   "x": 86.0,
-   "y": 4.0,
-   "r": 0.8
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     74.0,
-     3.0
-    ],
-    [
-     74.0,
-     0.0
-    ]
-   ]
-  },
-  {
-   "type": "circle",
-   "x": 74.0,
-   "y": 4.0,
-   "r": 0.8
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     122.0,
-     3.0
-    ],
-    [
-     122.0,
-     0.0
-    ]
-   ]
-  },
-  {
-   "type": "circle",
-   "x": 122.0,
-   "y": 4.0,
-   "r": 0.8
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     193.0,
-     5.0
-    ],
-    [
-     193.0,
-     2.0
-    ]
-   ]
-  },
-  {
-   "type": "circle",
-   "x": 193.0,
-   "y": 6.0,
-   "r": 0.8
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     268.0,
-     5.0
-    ],
-    [
-     268.0,
-     2.0
-    ]
-   ]
-  },
-  {
-   "type": "circle",
-   "x": 268.0,
-   "y": 6.0,
-   "r": 0.8
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     298.0,
-     5.0
-    ],
-    [
-     298.0,
-     2.0
-    ]
-   ]
-  },
-  {
-   "type": "circle",
-   "x": 298.0,
-   "y": 6.0,
-   "r": 0.8
-  }
+  {"type": "line", "points": [ [-22.0, 0.0], [-22.0, 35.0], [137.0, 35.0] ]},
+  {"type": "line", "points": [ [-22.0, 0.0], [137.0, 0.0] ]},
+  {"type": "text", "x": 0.5, "y": 11.51, "text": "L", "size": 4, "align": "center"},
+  {"type": "text", "x": 30.0, "y": 13.01, "text": "N", "size": 4, "align": "center"},
+  {"type": "line", "points": [ [-22.0, 27.0], [82.0, 27.0] ]},
+  {"type": "text", "x": -18.12, "y": 32.41, "text": "FX5U-64MT-ESS  Input/1", "size": 3.57},
+  {"type": "text", "x": 53.0, "y": 13.01, "text": "S/S", "size": 4, "align": "center"},
+  {"type": "line", "points": [ [92.0, 0.0], [92.0, 11.5] ], "width": 0.18},
+  {"type": "line", "points": [ [83.0, 11.5], [128.0, 11.5] ], "width": 0.18},
+  {"type": "line", "points": [ [104.0, 11.5], [104.0, 0.0] ], "width": 0.18},
+  {"type": "line", "points": [ [116.0, 11.5], [116.0, 0.0] ], "width": 0.18},
+  {"type": "text", "x": 90.88, "y": 16.41, "text": "MODBUS", "size": 3.57},
+  {"type": "text", "x": 98.0, "y": 9.51, "text": "SDA", "size": 4, "align": "center"},
+  {"type": "text", "x": 110.0, "y": 9.51, "text": "RDB", "size": 4, "align": "center"},
+  {"type": "line", "points": [ [80.0, 0.0], [80.0, 11.5] ], "width": 0.18},
+  {"type": "text", "x": 86.0, "y": 9.51, "text": "SDB", "size": 4, "align": "center"},
+  {"type": "line", "points": [ [68.0, 0.0], [68.0, 11.5] ], "width": 0.18},
+  {"type": "text", "x": 74.0, "y": 9.51, "text": "RDA", "size": 4, "align": "center"},
+  {"type": "text", "x": 122.0, "y": 9.51, "text": "SG", "size": 4, "align": "center"},
+  {"type": "line", "points": [ [128.0, 11.5], [128.0, 0.0] ], "width": 0.18},
+  {"type": "line", "points": [ [68.0, 11.5], [128.0, 11.5] ], "width": 0.18},
+  {"type": "text", "x": 193.0, "y": 12.01, "text": "V1+", "size": 4, "align": "center"},
+  {"type": "line", "points": [ [181.0, 15.5], [191.0, 15.5] ]},
+  {"type": "line", "points": [ [199.0, 15.5], [209.0, 15.5] ]},
+  {"type": "text", "x": 195.0, "y": 17.01, "text": "CH1", "size": 4, "align": "center"},
+  {"type": "line", "points": [ [181.0, 15.5], [177.0, 13.5] ]},
+  {"type": "line", "points": [ [209.0, 15.5], [213.0, 13.5] ]},
+  {"type": "line", "points": [ [256.0, 15.5], [266.0, 15.5] ]},
+  {"type": "line", "points": [ [274.0, 15.5], [284.0, 15.5] ]},
+  {"type": "text", "x": 270.0, "y": 17.01, "text": "CH2", "size": 4, "align": "center"},
+  {"type": "line", "points": [ [256.0, 15.5], [252.0, 13.5] ]},
+  {"type": "line", "points": [ [284.0, 15.5], [288.0, 13.5] ]},
+  {"type": "line", "points": [ [303.0, 0.5], [303.0, 35.5] ]},
+  {"type": "line", "points": [ [137.0, 0.5], [303.0, 0.5] ]},
+  {"type": "line", "points": [ [137.0, 35.5], [303.0, 35.5] ]},
+  {"type": "text", "x": 268.0, "y": 12.01, "text": "V2+", "size": 4, "align": "center"},
+  {"type": "text", "x": 298.0, "y": 11.51, "text": "V-", "size": 4, "align": "center"},
+  {"type": "line", "points": [ [168.0, 0.5], [168.0, 20.5], [303.0, 20.5] ]},
+  {"type": "text", "x": 230.88, "y": 26.41, "text": "AD", "size": 3.57},
+  {"type": "line", "points": [ [0.0, 3.0], [0.0, 0.0] ]},
+  {"type": "circle", "x": 0.0, "y": 4.0, "r": 0.8},
+  {"type": "line", "points": [ [15.0, 0.0], [15.0, 3.2] ]},
+  {"type": "line", "points": [ [11.0, 3.2], [19.0, 3.2] ]},
+  {"type": "line", "points": [ [17.5, 4.4], [12.5, 4.4] ]},
+  {"type": "line", "points": [ [14.0, 6.0], [16.0, 6.0] ]},
+  {"type": "line", "points": [ [30.0, 3.0], [30.0, 0.0] ]},
+  {"type": "circle", "x": 30.0, "y": 4.0, "r": 0.8},
+  {"type": "line", "points": [ [53.0, 3.0], [53.0, 0.0] ]},
+  {"type": "circle", "x": 53.0, "y": 4.0, "r": 0.8},
+  {"type": "line", "points": [ [98.0, 3.0], [98.0, 0.0] ]},
+  {"type": "circle", "x": 98.0, "y": 4.0, "r": 0.8},
+  {"type": "line", "points": [ [110.0, 3.0], [110.0, 0.0] ]},
+  {"type": "circle", "x": 110.0, "y": 4.0, "r": 0.8},
+  {"type": "line", "points": [ [86.0, 3.0], [86.0, 0.0] ]},
+  {"type": "circle", "x": 86.0, "y": 4.0, "r": 0.8},
+  {"type": "line", "points": [ [74.0, 3.0], [74.0, 0.0] ]},
+  {"type": "circle", "x": 74.0, "y": 4.0, "r": 0.8},
+  {"type": "line", "points": [ [122.0, 3.0], [122.0, 0.0] ]},
+  {"type": "circle", "x": 122.0, "y": 4.0, "r": 0.8},
+  {"type": "line", "points": [ [193.0, 5.0], [193.0, 2.0] ]},
+  {"type": "circle", "x": 193.0, "y": 6.0, "r": 0.8},
+  {"type": "line", "points": [ [268.0, 5.0], [268.0, 2.0] ]},
+  {"type": "circle", "x": 268.0, "y": 6.0, "r": 0.8},
+  {"type": "line", "points": [ [298.0, 5.0], [298.0, 2.0] ]},
+  {"type": "circle", "x": 298.0, "y": 6.0, "r": 0.8}
  ]
 }

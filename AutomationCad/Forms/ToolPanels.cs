@@ -645,15 +645,15 @@ namespace AutomationCad.Forms
             perPage.DropDownStyle = ComboBoxStyle.DropDownList;
             perPage.Items.AddRange(new object[] { "8", "16" });
             perPage.SelectedIndex = 0;
-            List<string> ids = App.Lib.Symbols.Values.Where(d => d.ProjectFolder == "" && d.Pins.Count >= 2 && d.Category.StartsWith("Electrical", StringComparison.OrdinalIgnoreCase))
+            List<string> ids = App.Lib.Listed.Where(d => d.ProjectFolder == "" && (d.Pins.Count == 2 || d.Pins.Count == 3) && new[] { "Contacts", "Sensors", "Loads", "Signalling", "Relays", "User" }.Any(g => d.Category.EndsWith("/" + g, StringComparison.OrdinalIgnoreCase)))
                 .OrderBy(d => d.Name.Get(App.Lang)).Select(d => d.Id).ToList();
             foreach (ComboBox c in new[] { inSym, outSym })
             {
                 c.DropDownStyle = ComboBoxStyle.DropDownList;
                 foreach (string id in ids) c.Items.Add(new SymItem(id));
             }
-            Select(inSym, "contact_no");
-            Select(outSym, "coil");
+            Select(inSym, "contact_no_s");
+            Select(outSym, "relay_coil_24vdc");
             octal.Text = L.T("Mitsubishi addresses (X0..X7, X10 ...)");
             octal.Checked = true;
             octal.AutoSize = true;
@@ -661,7 +661,7 @@ namespace AutomationCad.Forms
             wireNo.Checked = true;
             wireNo.AutoSize = true;
             cards.Text = L.T("Whole PLC cards, as on Kaban's sheets (FX5-16EX / FX5-16EYT, 16 points a page)");
-            cards.Checked = App.Lib.FindSymbol("plc_fx5_16ex_es") != null && App.Lib.FindSymbol("plc_fx5_16eyt_ess_b") != null;
+            cards.Checked = App.Lib.FindSymbol("plc_fx5_16ex_es") != null && App.Lib.FindSymbol("plc_fx5_16eyt_ess") != null;
             cards.Visible = cards.Checked;
             cards.AutoSize = true;
             cards.MaximumSize = new Size(300, 0);
@@ -813,8 +813,8 @@ namespace AutomationCad.Forms
                 PlcTag = plcTag.Text.Trim(), PartNo = partNo.Text.Trim(), PerPage = perPage.SelectedIndex == 1 ? 16 : 8,
                 Octal = octal.Checked, TerminalStrip = strip.Text.Trim().TrimEnd(':'), Plus = plus.Text.Trim(), Minus = minus.Text.Trim(),
                 AddressAsWireNumber = wireNo.Checked, Cards = cards.Checked, Lang = App.Lang,
-                InputSymbol = inSym.SelectedItem is SymItem ? ((SymItem)inSym.SelectedItem).Id : "contact_no",
-                OutputSymbol = outSym.SelectedItem is SymItem ? ((SymItem)outSym.SelectedItem).Id : "coil"
+                InputSymbol = inSym.SelectedItem is SymItem ? ((SymItem)inSym.SelectedItem).Id : "contact_no_s",
+                OutputSymbol = outSym.SelectedItem is SymItem ? ((SymItem)outSym.SelectedItem).Id : "relay_coil_24vdc"
             };
         }
     }

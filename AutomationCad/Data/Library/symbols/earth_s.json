@@ -1,0 +1,16 @@
+{
+ "id": "earth_s",
+ "name": {"en": "Earth (PE)", "tr": "Toprak (PE)"},
+ "category": "Kaban/Power",
+ "tagPrefix": "",
+ "tagPos": [5, 0],
+ "showPinNames": false,
+ "pins": [
+  {"name": "", "x": 0, "y": 0}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [-4, 0], [4, 0] ]},
+  {"type": "line", "points": [ [-2.5, 1.2], [2.5, 1.2] ]},
+  {"type": "line", "points": [ [-1, 2.8], [1, 2.8] ]}
+ ]
+}

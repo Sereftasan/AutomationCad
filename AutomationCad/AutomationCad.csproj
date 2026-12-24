@@ -59,6 +59,7 @@
     <Compile Include="Core\History.cs" />
     <Compile Include="Core\Tools.cs" />
     <Compile Include="Core\Usage.cs" />
+    <Compile Include="Core\SymbolUpdate.cs" />
     <Compile Include="Core\OpenRequest.cs" />
     <Compile Include="Core\ProjectLink.cs" />
     <Compile Include="Core\SignalChange.cs" />
@@ -120,6 +121,9 @@
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Forms\Theme.cs" />
+    <Compile Include="Forms\ComponentForms.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Forms\PageForms.cs">
       <SubType>Form</SubType>
     </Compile>

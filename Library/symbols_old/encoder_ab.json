@@ -1,0 +1,27 @@
+{
+ "id": "encoder_ab",
+ "name": {"en": "Incremental encoder A/B (+, -, A, B)", "tr": "Artımsal enkoder A/B (+, -, A, B)"},
+ "category": "Electrical/Sensors",
+ "tagPrefix": "-U",
+ "tagPos": [16, -2],
+ "showPinNames": false,
+ "pins": [
+  {"name": "+", "x": -5, "y": -15},
+  {"name": "-", "x": 5, "y": -15},
+  {"name": "A", "x": -5, "y": 15},
+  {"name": "B", "x": 5, "y": 15}
+ ],
+ "graphics": [
+  {"type": "circle", "x": 0, "y": 0, "r": 15},
+  {"type": "line", "points": [ [-5, -15], [-5, -14.1] ]},
+  {"type": "line", "points": [ [5, -15], [5, -14.1] ]},
+  {"type": "line", "points": [ [-5, 15], [-5, 14.1] ]},
+  {"type": "line", "points": [ [5, 15], [5, 14.1] ]},
+  {"type": "text", "x": 0, "y": 1.5, "text": "ENCODER", "size": 3, "align": "center"},
+  {"type": "text", "x": -5, "y": -10, "text": "+", "size": 2.5, "align": "center"},
+  {"type": "text", "x": 5, "y": -10, "text": "-", "size": 2.5, "align": "center"},
+  {"type": "text", "x": -5, "y": 13, "text": "A", "size": 2.5, "align": "center"},
+  {"type": "text", "x": 5, "y": 13, "text": "B", "size": 2.5, "align": "center"}
+ ],
+ "replacedBy": {"symbol": "encoder_ab_24v", "dx": -4, "dy": 14, "pins": [ 2, 3, 0, 1 ]}
+}

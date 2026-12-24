@@ -327,8 +327,7 @@ namespace AutomationCad.Core
                         for (int i = 0; i < pins.Count; i++)
                         {
                             if (Math.Abs(pins[i].X - end.X) >= Tol || Geo.Dist(pins[i], end) >= Tol) continue;
-                            SymbolDef def = s.Def;
-                            string pin = def != null && i < def.Pins.Count ? def.Pins[i].Name : "";
+                            string pin = s.PinName(i);
                             string name = (s.Tag != "" ? s.Tag : s.Symbol) + (pin != "" ? ":" + pin : "");
                             if (!list.Contains(name)) list.Add(name);
                         }

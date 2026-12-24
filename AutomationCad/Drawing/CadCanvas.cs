@@ -120,6 +120,8 @@ namespace AutomationCad.Drawing
         public Action<TextEntity> EditText;
         /// <summary>A double-click on the title block: what stands in it.</summary>
         public Action EditSheet;
+        /// <summary>Only the paper, without frame and title block (the component editor).</summary>
+        public bool Bare { get; set; }
         /// <summary>A double-click on a line, rectangle or circle: its properties.</summary>
         public Action<Entity> EditOther;
         /// <summary>A symbol was double-clicked: its window with tag, part number and texts.</summary>
@@ -865,6 +867,16 @@ namespace AutomationCad.Drawing
             ViewChanged();
         }
 
+        /// <summary>An area as large as the window shows it (the component editor).</summary>
+        public void ZoomTo(RectangleF b)
+        {
+            if (project == null || ViewW < 20 || ViewH < 20) return;
+            zoom = Math.Max(0.5f, Math.Min(16f, Math.Min((ViewW - 60) / Math.Max(b.Width, 1), (ViewH - 60) / Math.Max(b.Height, 1))));
+            origin = new PointF(b.X + b.Width / 2 - ViewW / 2f / zoom, b.Y + b.Height / 2 - ViewH / 2f / zoom);
+            autoFit = autoWidth = false;
+            ViewChanged();
+        }
+
         /// <summary>Trim tool: removes the clicked part of a wire or line up to the nearest crossing on both sides.</summary>
         private List<PointF> trimPreview;
 
@@ -1438,7 +1450,8 @@ namespace AutomationCad.Drawing
                 g.ScaleTransform(zoom, zoom);
                 g.TranslateTransform(-origin.X, -origin.Y);
 
-                Renderer.DrawSheet(g, project, page);
+                if (Bare) using (SolidBrush paper = new SolidBrush(Renderer.DarkScreen ? Theme.Surface : Color.White)) g.FillRectangle(paper, 0, 0, project.SheetWidth, project.SheetHeight);
+                else Renderer.DrawSheet(g, project, page);
                 if (ShowGrid) DrawGrid(g);
                 DrawContent(g);
                 DrawOverlay(g);

@@ -1,0 +1,18 @@
+{
+ "id": "relay_coil_24vdc",
+ "name": {"en": "Relay coil 24 V DC", "tr": "Röle bobini 24 V DC"},
+ "category": "Kaban/Relays",
+ "tagPrefix": "-K",
+ "tagPos": [-6.8, 6.9],
+ "pins": [
+  {"name": "A1", "x": 0, "y": 0, "lx": 0.2, "ly": 2.3},
+  {"name": "A2", "x": 0, "y": 10, "lx": 0.2, "ly": 11.6}
+ ],
+ "graphics": [
+  {"type": "line", "points": [ [5, 7.5], [5, 2.5], [-5, 2.5], [-5, 7.5] ], "closed": true},
+  {"type": "line", "points": [ [0, 2.5], [0, 0] ]},
+  {"type": "line", "points": [ [0, 7.5], [0, 10] ]},
+  {"type": "line", "points": [ [2.61, 2.5], [-3.01, 7.5] ]}
+ ],
+ "tagAlign": "right"
+}

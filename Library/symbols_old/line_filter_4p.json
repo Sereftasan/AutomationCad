@@ -1,0 +1,29 @@
+{
+ "id": "line_filter_4p",
+ "name": {"en": "Line filter 3-phase + N", "tr": "Hat filtresi 3 faz + N"},
+ "category": "Electrical/Power",
+ "tagPrefix": "-RF",
+ "tagPos": [0, -14],
+ "pins": [
+  {"name": "L1", "x": 0, "y": -17.5},
+  {"name": "L2", "x": 5, "y": -17.5},
+  {"name": "L3", "x": 10, "y": -17.5},
+  {"name": "N", "x": 15, "y": -17.5},
+  {"name": "T1", "x": 0, "y": 17.5},
+  {"name": "T2", "x": 5, "y": 17.5},
+  {"name": "T3", "x": 10, "y": 17.5},
+  {"name": "N'", "x": 15, "y": 17.5}
+ ],
+ "graphics": [
+  {"type": "rect", "x": -4, "y": -12.5, "w": 23, "h": 25},
+  {"type": "line", "points": [ [0, -17.5], [0, -12.5] ]},
+  {"type": "line", "points": [ [5, -17.5], [5, -12.5] ]},
+  {"type": "line", "points": [ [10, -17.5], [10, -12.5] ]},
+  {"type": "line", "points": [ [15, -17.5], [15, -12.5] ]},
+  {"type": "line", "points": [ [0, 17.5], [0, 12.5] ]},
+  {"type": "line", "points": [ [5, 17.5], [5, 12.5] ]},
+  {"type": "line", "points": [ [10, 17.5], [10, 12.5] ]},
+  {"type": "line", "points": [ [15, 17.5], [15, 12.5] ]}
+ ],
+ "replacedBy": {"symbol": "emi_filter_4p", "rot": 270, "mirror": true, "dy": -16.5, "pins": [ 0, 1, 2, 3, 4, 5, 6, 7 ]}
+}

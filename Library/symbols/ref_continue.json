@@ -1,50 +1,16 @@
 {
  "id": "ref_continue",
- "name": {
-  "en": "Page reference, outgoing or incoming",
-  "tr": "Sayfa referansı, giden veya gelen"
- },
+ "name": {"en": "Page reference", "tr": "Sayfa referansı"},
  "category": "Kaban/Reference",
  "tagPrefix": "",
- "tagPos": [
-  -4.05,
-  -0.2
- ],
+ "tagPos": [-4.05, -0.2],
  "showPinNames": false,
  "pins": [
-  {
-   "name": "",
-   "x": 0,
-   "y": 0
-  }
+  {"name": "", "x": 0, "y": 0}
  ],
  "graphics": [
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     0
-    ],
-    [
-     -2.25,
-     -1.25
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     0
-    ],
-    [
-     -2.25,
-     1.25
-    ]
-   ]
-  }
+  {"type": "line", "points": [ [0, 0], [-2.25, -1.25] ]},
+  {"type": "line", "points": [ [0, 0], [-2.25, 1.25] ]}
  ],
  "tagAlign": "right"
 }

@@ -1,0 +1,34 @@
+{
+ "id": "encoder_diff",
+ "name": {"en": "Encoder with differential outputs (A+ A- B+ B-)", "tr": "Diferansiyel çıkışlı enkoder (A+ A- B+ B-)"},
+ "category": "Electrical/Sensors",
+ "tagPrefix": "-U",
+ "tagPos": [-4, -15],
+ "showPinNames": false,
+ "pins": [
+  {"name": "+", "x": -15, "y": -2.5},
+  {"name": "-", "x": -15, "y": 2.5},
+  {"name": "A+", "x": 15, "y": -7.5},
+  {"name": "A-", "x": 15, "y": -2.5},
+  {"name": "B+", "x": 15, "y": 2.5},
+  {"name": "B-", "x": 15, "y": 7.5}
+ ],
+ "graphics": [
+  {"type": "circle", "x": 0, "y": 0, "r": 12.5},
+  {"type": "text", "x": 0, "y": -1, "text": "ENCODER", "size": 2.5, "align": "center"},
+  {"type": "text", "x": 0, "y": 3.5, "text": "EMIX", "size": 2.5, "align": "center"},
+  {"type": "line", "points": [ [-15, -2.5], [-12.2, -2.5] ]},
+  {"type": "line", "points": [ [-15, 2.5], [-12.2, 2.5] ]},
+  {"type": "line", "points": [ [15, -7.5], [10, -7.5] ]},
+  {"type": "line", "points": [ [15, -2.5], [10, -2.5] ]},
+  {"type": "line", "points": [ [15, 2.5], [10, 2.5] ]},
+  {"type": "line", "points": [ [15, 7.5], [10, 7.5] ]},
+  {"type": "text", "x": -11, "y": -3, "text": "+", "size": 2},
+  {"type": "text", "x": -11, "y": 4.5, "text": "-", "size": 2},
+  {"type": "text", "x": 8, "y": -6.5, "text": "A+", "size": 1.8, "align": "right"},
+  {"type": "text", "x": 8, "y": -1.5, "text": "A-", "size": 1.8, "align": "right"},
+  {"type": "text", "x": 8, "y": 3.5, "text": "B+", "size": 1.8, "align": "right"},
+  {"type": "text", "x": 8, "y": 8.5, "text": "B-", "size": 1.8, "align": "right"}
+ ],
+ "replacedBy": {"symbol": "encoder_linear_emix", "dx": -12.5, "dy": -2.5, "pins": [ 0, 1, 2, 3, 4, 5 ]}
+}

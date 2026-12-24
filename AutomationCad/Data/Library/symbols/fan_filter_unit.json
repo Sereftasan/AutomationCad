@@ -1,0 +1,20 @@
+{
+ "id": "fan_filter_unit",
+ "name": {"en": "Cabinet fan with filter", "tr": "Filtreli pano fanı"},
+ "category": "Kaban/Loads",
+ "tagPrefix": "-M",
+ "tagPos": [-2.5, -10],
+ "showPinNames": false,
+ "pins": [
+  {"name": "N", "x": 1.34, "y": -5},
+  {"name": "PE", "x": 10.0, "y": -20.0},
+  {"name": "L", "x": 1.5, "y": -15.27}
+ ],
+ "graphics": [
+  {"type": "circle", "x": 10, "y": -10, "r": 10},
+  {"type": "text", "x": 7.1, "y": -8.6, "text": "FAN", "size": 3},
+  {"type": "text", "x": 2.4, "y": -13.3, "text": "L", "size": 3, "align": "center"},
+  {"type": "text", "x": 2.3, "y": -3.4, "text": "N", "size": 3},
+  {"type": "text", "x": 8.2, "y": -16.1, "text": "PE", "size": 3}
+ ]
+}

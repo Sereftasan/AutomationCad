@@ -1,123 +1,21 @@
 {
  "id": "contact_static_down",
- "name": {
-  "en": "Contact NO with diode",
-  "tr": "Diyotlu kontak NA"
- },
+ "name": {"en": "Contact NO with diode", "tr": "Diyotlu kontak NA"},
  "category": "Kaban/Contacts",
  "tagPrefix": "-K",
- "tagPos": [
-  -5.3,
-  9.4
- ],
+ "tagPos": [-5.3, 9.4],
  "pins": [
-  {
-   "name": "1",
-   "x": 0,
-   "y": 0,
-   "lx": 0.2,
-   "ly": 4.8
-  },
-  {
-   "name": "3",
-   "x": 0,
-   "y": 20,
-   "lx": 0.2,
-   "ly": 19.1
-  }
+  {"name": "1", "x": 0, "y": 0, "lx": 0.2, "ly": 4.8},
+  {"name": "3", "x": 0, "y": 20, "lx": 0.2, "ly": 19.1}
  ],
  "graphics": [
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     5
-    ],
-    [
-     0,
-     0
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     10
-    ],
-    [
-     0,
-     20
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     10
-    ],
-    [
-     -3.42,
-     4.08
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     -2,
-     11
-    ],
-    [
-     2,
-     11
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     15
-    ],
-    [
-     -2,
-     11
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     0,
-     15
-    ],
-    [
-     2,
-     11
-    ]
-   ]
-  },
-  {
-   "type": "line",
-   "points": [
-    [
-     2,
-     15
-    ],
-    [
-     -2,
-     15
-    ]
-   ]
-  }
+  {"type": "line", "points": [ [0, 5], [0, 0] ]},
+  {"type": "line", "points": [ [0, 10], [0, 20] ]},
+  {"type": "line", "points": [ [0, 10], [-3.42, 4.08] ]},
+  {"type": "line", "points": [ [-2, 11], [2, 11] ]},
+  {"type": "line", "points": [ [0, 15], [-2, 11] ]},
+  {"type": "line", "points": [ [0, 15], [2, 11] ]},
+  {"type": "line", "points": [ [2, 15], [-2, 15] ]}
  ],
  "tagAlign": "right"
 }
