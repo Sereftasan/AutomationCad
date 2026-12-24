@@ -23,6 +23,8 @@ namespace AutomationCad.Forms
             public string Existing = "";        // number already used by another wire of the potential
             public float Length;
             public RectangleF Box;
+            public string Number = "";          // proposed
+            public bool Use;
         }
 
         private Project project;
@@ -111,21 +113,24 @@ namespace AutomationCad.Forms
             Ui.Add(this, table, DockStyle.Fill);
             table.BringToFront();
             // the pages may have changed while the window was hidden
-            VisibleChanged += delegate { if (Visible && project != null) Fill(); };
+            VisibleChanged += delegate { if (Visible && !Held && project != null) Fill(); };
         }
 
         /// <summary>Shows the wires of this project (the active project of the main window).</summary>
         public void SetProject(Project p)
         {
             project = p;
-            if (IsHandleCreated && Visible) Fill();           // a hidden window is filled when it is shown
+            if (IsHandleCreated && Visible && !Held) Fill();           // a hidden window is filled when it is shown
         }
+
+        /// <summary>The main window shows the page first and fills it then: not a second time by itself.</summary>
+        public bool Held;
 
         public void Fill()
         {
             nets.Clear();
-            table.Grid.Rows.Clear();
-            if (project == null) return;
+            if (project == null) { table.Grid.Rows.Clear(); return; }
+            Func<string, string, bool> together = project.Together();
             filling = true;
             int next = WireTools.HighestNumber(project) + 1;
             sequential.Text = string.Format(L.T("Continue the numbers of the project (highest now: {0}) from"), next - 1);
@@ -134,7 +139,7 @@ namespace AutomationCad.Forms
             foreach (Page pg in project.Pages.Where(x => x.LoadError == null))
             {
                 List<WireEntity> wires = pg.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2).ToList();
-                foreach (List<WireEntity> net in WireTools.Nets(wires, (a, b) => project.Consistent(OptionExpr.Parse(OptionExpr.And(a.Opt, b.Opt)))))
+                foreach (List<WireEntity> net in WireTools.Nets(wires, (a, b) => together(a.Opt, b.Opt)))
                 {
                     List<WireEntity> open = net.Where(w => string.IsNullOrEmpty(w.Label) && (!w.NoNumber || showMarked.Checked)).ToList();
                     if (open.Count == 0) continue;
@@ -150,32 +155,45 @@ namespace AutomationCad.Forms
             // reading order: page, then column (left to right), then top to bottom (the selection must not jump to the page while filling)
             filling = true;
             nets = nets.OrderBy(n => project.Pages.IndexOf(n.Page)).ThenBy(n => Math.Round(n.Box.Left / 10)).ThenBy(n => n.Box.Top).ToList();
-            DataGridView g = table.Grid;
-            g.Rows.Clear();
+            Number();
+            List<object[]> data = new List<object[]>();
+            Page of = null;
+            List<KeyValuePair<SymbolEntity, List<PointF>>> pins = null;
             foreach (Net n in nets)
             {
-                List<string> ends = WireTools.Ends(n.Page, n.Wires, e => true);
+                if (n.Page != of) { of = n.Page; pins = WireTools.PinsOf(of, e => true); }
+                List<string> ends = WireTools.Ends(pins, n.Wires);
                 string note = n.Existing != "" ? L.T("same potential as") + " " + n.Existing : n.Open.Any(w => w.NoNumber) ? L.T("marked: no number needed") : "";
-                int r = g.Rows.Add(false, n.Page.Id, ends.Count > 0 ? string.Join("  –  ", ends) : L.T("(not connected to a symbol)"),
+                data.Add(new object[] { n.Use, n.Page.Id, ends.Count > 0 ? string.Join("  –  ", ends) : L.T("(not connected to a symbol)"),
                     n.Open.Count == n.Wires.Count ? n.Wires.Count.ToString() : n.Open.Count + " / " + n.Wires.Count,
-                    Math.Round(n.Length).ToString(CultureInfo.InvariantCulture), "", note);
-                g.Rows[r].Tag = n;
+                    Math.Round(n.Length).ToString(CultureInfo.InvariantCulture), n.Number, note });
             }
-            g.CurrentCell = null;
+            if (table.Fill(data, nets.Cast<object>().ToList())) { table.Grid.CurrentCell = null; table.ApplyFilter(); }
             filling = false;
-            Propose();
         }
 
         private void Propose()
         {
             if (project == null) return;
             App.Settings["wireNumberMinLength"] = (double)minLength.Value;
-            HashSet<string> used = new HashSet<string>(project.Pages.SelectMany(p => p.Entities.OfType<WireEntity>()).Select(w => w.Label).Where(l => !string.IsNullOrEmpty(l)));
-            long counter = (long)start.Value;
-            Dictionary<Page, int> pageCounters = new Dictionary<Page, int>();
+            Number();
             foreach (DataGridViewRow row in table.Grid.Rows)
             {
                 Net n = (Net)row.Tag;
+                if (Convert.ToString(row.Cells["number"].Value) != n.Number) row.Cells["number"].Value = n.Number;
+                if (!Equals(row.Cells["use"].Value, n.Use)) row.Cells["use"].Value = n.Use;
+            }
+            table.ApplyFilter();
+        }
+
+        /// <summary>The number proposed for each net, in the table's order.</summary>
+        private void Number()
+        {
+            HashSet<string> used = new HashSet<string>(project.Pages.SelectMany(p => p.Entities.OfType<WireEntity>()).Select(w => w.Label).Where(l => !string.IsNullOrEmpty(l)));
+            long counter = (long)start.Value;
+            Dictionary<Page, int> pageCounters = new Dictionary<Page, int>();
+            foreach (Net n in nets)
+            {
                 string number;
                 if (n.Existing != "") number = n.Existing;
                 else if (sequential.Checked)
@@ -193,10 +211,9 @@ namespace AutomationCad.Forms
                     number = prefix + c;
                 }
                 used.Add(number);
-                row.Cells["number"].Value = number;
-                row.Cells["use"].Value = n.Existing != "" || n.Length >= (float)minLength.Value;
+                n.Number = number;
+                n.Use = n.Existing != "" || n.Length >= (float)minLength.Value;
             }
-            table.ApplyFilter();
         }
 
         private bool Apply()

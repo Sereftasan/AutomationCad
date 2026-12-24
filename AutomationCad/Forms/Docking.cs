@@ -50,7 +50,46 @@ namespace AutomationCad.Forms
         public bool Alone
         {
             get { return alone; }
-            set { if (alone != value) { alone = value; UpdateLayout(); } }
+            set
+            {
+                if (alone == value) return;
+                alone = value;
+                if (alone) folded = new[] { left.Collapsed, right.Collapsed, bottom.Collapsed };
+                else if (folded != null)
+                {
+                    // the places opened in full screen are as they were before
+                    left.Collapsed = folded[0]; right.Collapsed = folded[1]; bottom.Collapsed = folded[2];
+                }
+                peek[0] = peek[1] = peek[2] = false;
+                UpdateLayout();
+            }
+        }
+
+        // in full screen (the drawing alone) a panel that is asked for is shown, until it is folded or full screen is left
+        private readonly bool[] peek = new bool[3];              // left, right, under the drawing
+        private bool[] folded;
+        public bool CanPeek;
+
+        private bool Peeking { get { return alone && CanPeek; } }
+
+        /// <summary>In full screen: the place of a panel shown, or put away again when the panel is on the screen.</summary>
+        public void TogglePeek(string key)
+        {
+            DockTab tab = tabs.FirstOrDefault(t => t.Key == key);
+            if (tab == null) return;
+            if (Peeking && IsShown(key)) { peek[PlaceOf(tab.Spot)] = false; UpdateLayout(); }
+            else Activate(key);
+        }
+
+        private static int PlaceOf(DockSpot spot) { return spot == DockSpot.Bottom ? 2 : spot == DockSpot.LeftTop || spot == DockSpot.LeftBottom ? 0 : 1; }
+
+        /// <summary>Folding a place in full screen puts it away whole. False: not in full screen.</summary>
+        public bool PutAway(DockColumn column)
+        {
+            if (!Peeking) return false;
+            peek[column == null ? 2 : column == left ? 0 : 1] = false;
+            UpdateLayout();
+            return true;
         }
 
         public DockManager(Control host, Control center)
@@ -178,6 +217,7 @@ namespace AutomationCad.Forms
             DockTab tab = tabs.FirstOrDefault(t => t.Key == key);
             if (tab == null) return;
             Open(tab.Spot);
+            if (Peeking) peek[PlaceOf(tab.Spot)] = true;
             Zone(tab.Spot).Activate(tab);
             UpdateLayout();
         }
@@ -206,7 +246,14 @@ namespace AutomationCad.Forms
         {
             if (alone)
             {
-                foreach (Control c in new Control[] { left, right, bottom, leftSplitter, rightSplitter, bottomSplitter }) c.Visible = false;
+                host.SuspendLayout();
+                if (peek[0]) left.UpdateLayout(); else left.Visible = false;
+                if (peek[1]) right.UpdateLayout(); else right.Visible = false;
+                if (peek[2]) bottom.UpdateLayout(); else bottom.Visible = false;
+                leftSplitter.Visible = peek[0];
+                rightSplitter.Visible = peek[1];
+                bottomSplitter.Visible = peek[2];
+                host.ResumeLayout(true);
                 return;
             }
             left.UpdateLayout();
@@ -219,6 +266,7 @@ namespace AutomationCad.Forms
 
         public void Save()
         {
+            if (alone && folded != null) return;             // full screen is not the window's arrangement
             JsonObject o = new JsonObject();
             foreach (DockTab t in tabs) if (!t.Closable) o[t.Key] = t.Spot.ToString();
             App.Settings["dock"] = o;
@@ -303,6 +351,7 @@ namespace AutomationCad.Forms
         /// <summary>Folds the place of a zone: a column to its strip, the bottom place to its tab row.</summary>
         public void Fold(DockZone zone)
         {
+            if (PutAway(zone.Column)) return;
             if (zone.Column != null) zone.Column.Collapse();
             else { bottom.Collapsed = !bottom.Collapsed; UpdateLayout(); Save(); }
         }
@@ -376,6 +425,7 @@ namespace AutomationCad.Forms
 
         public void Collapse()
         {
+            if (manager.PutAway(this)) return;
             Collapsed = true;
             manager.UpdateLayout();
             manager.Save();

@@ -37,7 +37,7 @@ namespace AutomationCad.Forms
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wp, IntPtr lp);
 
         /// <summary>The grid not drawn while many rows change (Windows only; elsewhere nothing happens).</summary>
-        private void Redraw(bool on)
+        public void Redraw(bool on)
         {
             if (!Grid.IsHandleCreated || Environment.OSVersion.Platform != PlatformID.Win32NT) return;
             try
@@ -195,7 +195,7 @@ namespace AutomationCad.Forms
             Grid.Resize += delegate { LayoutColumns(); };
             Grid.RowsAdded += delegate { CountLater(); ChoicesLater(); };
             Grid.RowsRemoved += delegate { CountLater(); ChoicesLater(); };
-            Grid.CellValueChanged += delegate { ChoicesLater(); };
+            Grid.CellValueChanged += delegate { if (!fillingRows) touched = true; ChoicesLater(); };
             VisibleChanged += delegate { if (choicesDirty && Visible) ChoicesLater(); };
             HandleCreated += delegate { if (choicesDirty) ChoicesLater(); };
             WatchDrags();
@@ -395,6 +395,47 @@ namespace AutomationCad.Forms
             return true;
         }
 
+        private List<object[]> filled;                       // what Fill put in last, in its order
+        private List<DataGridViewRow> filledRows;
+        private bool touched, fillingRows;                   // a cell was changed since (by hand)
+
+        /// <summary>
+        /// Puts the rows in, all at once and only when they are others than the ones that stand there: a page that is opened again
+        /// is there at once, with its place, its order and its filters. style: colours of a new row. True: the rows are new.
+        /// </summary>
+        public bool Fill(IList<object[]> data, IList<object> tags, Action<DataGridViewRow, int> style = null)
+        {
+            if (filled != null && !touched && filled.Count == data.Count && Grid.Rows.Count == data.Count && Enumerable.Range(0, data.Count).All(i => filled[i].SequenceEqual(data[i])))
+            {
+                for (int i = 0; i < tags.Count; i++) filledRows[i].Tag = tags[i];
+                return false;
+            }
+            DataGridViewColumn by = Grid.SortedColumn;
+            System.ComponentModel.ListSortDirection way = Grid.SortOrder == SortOrder.Descending ? System.ComponentModel.ListSortDirection.Descending : System.ComponentModel.ListSortDirection.Ascending;
+            List<DataGridViewRow> rows = new List<DataGridViewRow>(data.Count);
+            for (int i = 0; i < data.Count; i++)
+            {
+                DataGridViewRow r = new DataGridViewRow { Height = Grid.RowTemplate.Height };
+                r.CreateCells(Grid, data[i]);
+                r.Tag = tags[i];
+                if (style != null) style(r, i);
+                rows.Add(r);
+            }
+            fillingRows = true;
+            Redraw(false);
+            try
+            {
+                Grid.Rows.Clear();
+                Grid.Rows.AddRange(rows.ToArray());
+                if (by != null && Grid.Columns.Contains(by)) Grid.Sort(by, way);
+            }
+            finally { fillingRows = false; Redraw(true); }
+            filled = data.ToList();
+            filledRows = rows;
+            touched = false;
+            return true;
+        }
+
         public void ApplyFilter()
         {
             applying = true;
@@ -419,6 +460,7 @@ namespace AutomationCad.Forms
         public void ClearColumns()
         {
             foreach (DataGridViewColumn c in filters.Keys.ToList()) RemoveFilterBox(c);
+            filled = null;
             Grid.Rows.Clear();
             Grid.Columns.Clear();
         }

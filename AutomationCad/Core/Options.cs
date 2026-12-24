@@ -191,6 +191,7 @@ namespace AutomationCad.Core
         public static List<Issue> Run(Project prj, Library lib)
         {
             List<Issue> issues = new List<Issue>();
+            Func<string, string, bool> together = prj.Together();
             HashSet<string> seen = new HashSet<string>();
             Issue dummy = new Issue();
             Func<bool, Page, Entity, string, Issue> add = delegate(bool error, Page pg, Entity e, string msg)
@@ -264,7 +265,7 @@ namespace AutomationCad.Core
                 {
                     Entity ent = e;
                     CheckExpr(prj, e.Opt, pg, e, add);
-                    if (!prj.Consistent(OptionExpr.Parse(OptionExpr.And(pg.Opt, e.Opt))))
+                    if (!together(pg.Opt, e.Opt))
                     {
                         Issue issue = add(true, pg, e, string.Format(L.T("Option expression '{0}' can never be true on this page."), e.Opt));
                         issue.Fixes.Add(Fix(L.T("Remove the option condition (the part becomes common)"), delegate { ent.Opt = ""; page.Modified = true; }, false));
@@ -346,7 +347,7 @@ namespace AutomationCad.Core
                     System.Drawing.RectangleF body = sym.Bounds();
                     foreach (WireEntity wire in pageWires)
                     {
-                        if (!prj.Consistent(OptionExpr.Parse(OptionExpr.And(wire.Opt, sym.Opt)))) continue;
+                        if (!together(wire.Opt, sym.Opt)) continue;
                         List<float> hits = new List<float>();
                         foreach (System.Drawing.PointF pin in pins)
                         {
@@ -363,10 +364,17 @@ namespace AutomationCad.Core
                         Issue issue = add(false, pg, wire, string.Format(L.T("A wire runs straight through {0} instead of ending on its pins."), sym.Tag != "" ? sym.Tag : NameOf(sym)));
                         issue.Fixes.Add(Fix(L.T("Cut the wire at the pins"), delegate
                         {
-                            WireTools.BreakUnderSymbol(page, target, x => prj.Consistent(OptionExpr.Parse(OptionExpr.And(x.Opt, target.Opt))));
+                            WireTools.BreakUnderSymbol(page, target, x => together(x.Opt, target.Opt));
                             page.Modified = true;
                         }, true));
                     }
+                }
+
+                int near = WireClean.NearPins(pg, together, false);
+                if (near > 0)
+                {
+                    Issue issue = add(false, pg, null, string.Format(L.T("{0} wire end(s) stop just beside the connection point they belong to."), near));
+                    issue.Fixes.Add(Fix(L.T("Take them to the connection points"), delegate { WireClean.NearPins(page, prj.Together(), true); page.Modified = true; }, true));
                 }
 
                 int loose = WireClean.LoosePieces(pg);
@@ -377,7 +385,7 @@ namespace AutomationCad.Core
                 }
 
                 // potentials (wires connected to each other) without any wire number; wires marked "no number needed" do not count
-                int unnumbered = WireTools.Nets(pageWires, (x, y) => prj.Consistent(OptionExpr.Parse(OptionExpr.And(x.Opt, y.Opt))))
+                int unnumbered = WireTools.Nets(pageWires, (x, y) => together(x.Opt, y.Opt))
                     .Count(net => net.All(x => string.IsNullOrEmpty(x.Label)) && net.Any(x => !x.NoNumber));
                 if (unnumbered > 0) numberless[pg] = unnumbered;
             }
@@ -417,7 +425,7 @@ namespace AutomationCad.Core
                     for (int j = i + 1; j < list.Count; j++)
                     {
                         Item a = list[i], b = list[j];
-                        if (!prj.Consistent(OptionExpr.Parse(OptionExpr.And(a.Expr, b.Expr)))) continue;    // never together
+                        if (!together(a.Expr, b.Expr)) continue;    // never together
                         SymbolDef da = a.Symbol.Def, db = b.Symbol.Def;
                         string where = a.Page.Id == b.Page.Id ? "" : " (" + L.T("also on page") + " " + a.Page.Id + ")";
                         if (da != null && db != null && da.Unique && db.Unique)
@@ -463,7 +471,7 @@ namespace AutomationCad.Core
                 foreach (Item other in g.Skip(1))
                 {
                     if (other.Page == a.Page && other.Symbol.Symbol == a.Symbol.Symbol && Geo.Dist(new System.Drawing.PointF(a.Symbol.X, a.Symbol.Y), new System.Drawing.PointF(other.Symbol.X, other.Symbol.Y)) < 1) continue;
-                    if (!prj.Consistent(OptionExpr.Parse(OptionExpr.And(a.Expr, other.Expr)))) continue;
+                    if (!together(a.Expr, other.Expr)) continue;
                     Item b = other;
                     Issue issue = add(false, b.Page, b.Symbol, string.Format(L.T("Tag '{0}' is on two devices: {1} (page {2}) and {3} (page {4})."), b.Symbol.Tag,
                         a.Symbol.Def.Name.Get(L.Lang), Xref.Short(a.Page.Id), b.Symbol.Def.Name.Get(L.Lang), Xref.Short(b.Page.Id)));
@@ -498,27 +506,39 @@ namespace AutomationCad.Core
             foreach (Page pg in prj.Pages)
             {
                 if (pg.LoadError != null) continue;
-                List<WireEntity> allWires = pg.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2).ToList();
-                List<SymbolEntity> allSyms = pg.Entities.OfType<SymbolEntity>().ToList();
                 if (!pg.Entities.Any(e => e.Opt != "")) continue;      // nothing optional on this page
-                foreach (HashSet<string> combo in combos)
+                List<WireEntity> allWires = pg.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2).ToList();
+                List<KeyValuePair<SymbolEntity, List<System.Drawing.PointF>>> allPins = WireTools.PinsOf(pg, x => true);
+                System.Drawing.RectangleF[] boxes = allWires.Select(w => System.Drawing.RectangleF.Inflate(Geo.BoundsOf(w.Points), 0.1f, 0.1f)).ToArray();
+                // which parts exist in which combination: the few different conditions of the page
+                var there = combos.Where(c => OptionExpr.Eval(pg.Opt, c)).Select(c => new
                 {
-                    if (!OptionExpr.Eval(pg.Opt, combo)) continue;
-                    List<WireEntity> wires = allWires.Where(w => OptionExpr.Eval(w.Opt, combo)).ToList();
-                    List<SymbolEntity> syms = allSyms.Where(s => OptionExpr.Eval(s.Opt, combo)).ToList();
-                    string name = combo.Count == 0 ? L.T("no option") : string.Join("+", combo.OrderBy(x => x));
-                    foreach (WireEntity w in wires)
-                        foreach (System.Drawing.PointF end in new[] { w.Points[0], w.Points[w.Points.Count - 1] })
-                            if (Connected(end, w, allWires, allSyms) && !Connected(end, w, wires, syms))
-                                addLost(pg, w, string.Format(L.T("Wire end at ({0}, {1}) loses its connection with:"), Json.Num(end.X), Json.Num(end.Y)), name,
-                                    CommonCondition(Targets(end, w, allWires, allSyms)));
-                    // (an input or output of a PLC card that only an option uses is simply free without it)
-                    foreach (SymbolEntity s in syms.Where(x => x.Def == null || x.Def.Category.IndexOf("PLC", StringComparison.OrdinalIgnoreCase) < 0))
-                        foreach (System.Drawing.PointF pin in s.PinPositions())
-                            if (WireEndAt(pin, allWires) && !WireEndAt(pin, wires))
+                    Name = c.Count == 0 ? L.T("no option") : string.Join("+", c.OrderBy(x => x)),
+                    On = pg.Entities.Select(e => e.Opt ?? "").Distinct().ToDictionary(o => o, o => OptionExpr.Eval(o, c))
+                }).ToList();
+                foreach (WireEntity w in allWires)
+                    foreach (System.Drawing.PointF end in new[] { w.Points[0], w.Points[w.Points.Count - 1] })
+                    {
+                        List<Entity> to = Targets(end, w, allWires, boxes, allPins);
+                        if (to.Count == 0 || to.Any(x => (x.Opt ?? "") == "" || x.Opt == w.Opt)) continue;       // it is there whenever the wire is
+                        foreach (var c in there)
+                            if (c.On[w.Opt ?? ""] && !to.Any(x => c.On[x.Opt ?? ""]))
+                                addLost(pg, w, string.Format(L.T("Wire end at ({0}, {1}) loses its connection with:"), Json.Num(end.X), Json.Num(end.Y)), c.Name, CommonCondition(to));
+                    }
+                // (an input or output of a PLC card that only an option uses is simply free without it)
+                foreach (KeyValuePair<SymbolEntity, List<System.Drawing.PointF>> sp in allPins)
+                {
+                    SymbolEntity s = sp.Key;
+                    if (s.Def != null && s.Def.Category.IndexOf("PLC", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    foreach (System.Drawing.PointF pin in sp.Value)
+                    {
+                        List<Entity> ends = allWires.Where(x => Geo.Dist(x.Points[0], pin) < 0.05f || Geo.Dist(x.Points[x.Points.Count - 1], pin) < 0.05f).Cast<Entity>().ToList();
+                        if (ends.Count == 0 || ends.Any(x => (x.Opt ?? "") == "" || x.Opt == s.Opt)) continue;
+                        foreach (var c in there)
+                            if (c.On[s.Opt ?? ""] && !ends.Any(x => c.On[x.Opt ?? ""]))
                                 addLost(pg, s, string.Format(L.T("A pin of {0} at ({1}, {2}) loses its wire with:"),
-                                    s.Tag == "" ? s.Symbol : s.Tag, Json.Num(pin.X), Json.Num(pin.Y)), name,
-                                    CommonCondition(allWires.Where(x => Geo.Dist(x.Points[0], pin) < 0.05f || Geo.Dist(x.Points[x.Points.Count - 1], pin) < 0.05f).Cast<Entity>().ToList()));
+                                    s.Tag == "" ? s.Symbol : s.Tag, Json.Num(pin.X), Json.Num(pin.Y)), c.Name, CommonCondition(ends));
+                    }
                 }
             }
             foreach (KeyValuePair<string, List<string>> kv in lost)
@@ -532,7 +552,7 @@ namespace AutomationCad.Core
                 if (condition != null)
                 {
                     string combined = Merge(ent.Opt, condition);
-                    if (combined != ent.Opt && prj.Consistent(OptionExpr.Parse(OptionExpr.And(page.Opt, combined))))
+                    if (combined != ent.Opt && together(page.Opt, combined))
                         issue.Fixes.Add(Fix(string.Format(ent is WireEntity
                                 ? L.T("Show this wire only when the part it connects to exists (option: {0})")
                                 : L.T("Show this part only when its wire exists (option: {0})"), combined),
@@ -587,13 +607,15 @@ namespace AutomationCad.Core
         }
 
         /// <summary>Parts a wire end is connected to in the complete drawing.</summary>
-        private static List<Entity> Targets(System.Drawing.PointF end, WireEntity self, List<WireEntity> wires, List<SymbolEntity> syms)
+        private static List<Entity> Targets(System.Drawing.PointF end, WireEntity self, List<WireEntity> wires, System.Drawing.RectangleF[] boxes,
+            List<KeyValuePair<SymbolEntity, List<System.Drawing.PointF>>> pins)
         {
             List<Entity> list = new List<Entity>();
-            foreach (SymbolEntity s in syms)
-                if (s.PinPositions().Any(p => Geo.Dist(p, end) < 0.05f)) list.Add(s);
-            foreach (WireEntity w in wires)
-                if (w != self && w.Hit(end, 0.05f)) list.Add(w);
+            foreach (KeyValuePair<SymbolEntity, List<System.Drawing.PointF>> s in pins)
+                foreach (System.Drawing.PointF p in s.Value)
+                    if (Math.Abs(p.X - end.X) < 0.05f && Geo.Dist(p, end) < 0.05f) { list.Add(s.Key); break; }
+            for (int i = 0; i < wires.Count; i++)
+                if (wires[i] != self && boxes[i].Contains(end) && wires[i].Hit(end, 0.05f)) list.Add(wires[i]);
             return list;
         }
 
@@ -633,23 +655,6 @@ namespace AutomationCad.Core
                     else
                         issue.Fixes.Add(Fix(string.Format(L.T("Remove '{0}' from this page"), id), delegate { pg.Opt = OptionExpr.With(pg.Opt, id, null); pg.Modified = true; prj.Modified = true; }, false));
                 }
-        }
-
-        private static bool WireEndAt(System.Drawing.PointF p, List<WireEntity> wires)
-        {
-            foreach (WireEntity w in wires)
-                if (Geo.Dist(w.Points[0], p) < 0.05f || Geo.Dist(w.Points[w.Points.Count - 1], p) < 0.05f) return true;
-            return false;
-        }
-
-        private static bool Connected(System.Drawing.PointF end, WireEntity self, List<WireEntity> wires, List<SymbolEntity> syms)
-        {
-            foreach (SymbolEntity s in syms)
-                foreach (System.Drawing.PointF pin in s.PinPositions())
-                    if (Geo.Dist(pin, end) < 0.05f) return true;
-            foreach (WireEntity w in wires)
-                if (w != self && w.Hit(end, 0.05f)) return true;
-            return false;
         }
     }
 }

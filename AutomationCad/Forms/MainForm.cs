@@ -136,7 +136,7 @@ namespace AutomationCad.Forms
 
             BuildWindow();
 
-            canvas.TextPrompt = delegate(string current) { return InputBox.Show(this, L.T("Text"), L.T("Text:"), current, true); };
+            canvas.NewText = delegate(TextEntity t) { using (TextForm f = new TextForm(project, canvas.Page, t)) return f.ShowDialog(this) == DialogResult.OK; };
             canvas.AskSplitNumbers = delegate(string label, List<WireEntity> pieces)
             {
                 using (SplitNumbersForm f = new SplitNumbersForm(project, canvas.Page, label, pieces)) f.ShowDialog(this);
@@ -148,7 +148,11 @@ namespace AutomationCad.Forms
             canvas.FollowLink = place => GoToUsage(project.Folder, place.Page.Id, place.Symbol.Id);
             canvas.ShowAllLinks = ShowAllLinks;
             canvas.Travel = Travel;
-            canvas.KeyTextDoubleClicked += delegate(TextEntity t) { EditTranslations(t.Key); };
+            canvas.EditText = EditText;
+            canvas.EditSheet = delegate { ProjectProperties(); canvas.Focus(); };
+            canvas.EditOther = delegate { dock.Activate("properties"); };
+            canvas.ShowPins = App.Settings.Bool("showPins", true);
+            SlowLog.Where = () => (project == null ? "" : ShortName(project)) + " \u00b7 " + view;
             canvas.AutoBreakWires = App.Settings.Bool("autoBreakWires", true);
             optionsPanel.GoToPage = delegate(Page pg) { if (pg != canvas.Page) RefreshPages(pg); };
             canvas.SelectionChanged += delegate { UpdateProperties(); };
@@ -387,6 +391,7 @@ namespace AutomationCad.Forms
                 WheelItem(),
                 Item("Show Grid", delegate { ToggleGrid(); }, "grid"),
                 Item("Snap to Grid (2.5 mm)", delegate { ToggleSnap(); }, "snap"),
+                pinsItem = Item("Show Connection Points", delegate { TogglePins(); }, "pins"),
                 Item("Show Open Wire Ends", delegate { ToggleOpenEnds(); }, "open_ends"),
                 XrefItem(),
                 AutoBreakItem(),
@@ -506,7 +511,7 @@ namespace AutomationCad.Forms
             AddToolButton(CadTool.Rect, "rect", "Rectangle", "Rectangle", null, "Click two opposite corners.");
             AddToolButton(CadTool.Circle, "circle", "Circle", "Circle", null, "Click the centre, then a point on the circle.");
             AddToolButton(CadTool.Text, "text", "Text", "Text", null, "Click where the text goes, then type it.");
-            Tool("symbols", "Symbol", "Symbol", delegate { dock.Activate("symbols"); symbolsPanel.FocusSearch(); }, null, "Open the toolbox: double-click a symbol or drag it onto the page.");
+            Tool("symbols", "Symbol", "Symbol", delegate { ShowComponents(); }, null, "Open the components: double-click one or drag it onto the page. In full screen a second click puts them away.");
             Tool("table", "Parameter table...", "Parameters", delegate { NewTable(); }, null, "A table of parameters (an inverter's, a drive's) in one or more columns. Select the device first to put its tag in the title.");
             AddToolButton(CadTool.Trim, "trim", "Trim (cut away parts of lines and wires)", "Trim", "T", "Click the part of a line or wire to cut away, up to the next crossing.");
             Group();
@@ -521,12 +526,14 @@ namespace AutomationCad.Forms
             Tool("zoom_width", "Fit the Width", "Width", delegate { canvas.ZoomWidth(); canvas.Focus(); }, "W", "The sheet as wide as the window: larger, the rest with the wheel (Ctrl) or the scroll bar.");
             gridButton = Tool("grid", "Show Grid", "Grid", delegate { ToggleGrid(); }, null, "Show or hide the grid dots.");
             snapButton = Tool("snap", "Snap to Grid (2.5 mm)", "Snap", delegate { ToggleSnap(); }, null, "Points jump to the 2.5 mm grid while you draw.");
+            pinsButton = Tool("pins", "Show Connection Points", "Connections", delegate { TogglePins(); }, null, "Mark where wires connect to the components: a dot where a wire holds, a ring where nothing is connected (on the screen only).");
             openEndsButton = Tool("open_ends", "Show Open Wire Ends", "Open ends", delegate { ToggleOpenEnds(); }, null, "Mark the wire ends that are not connected (on the screen only).");
             xrefButton = Tool("xref", "Show Cross-references", "Cross-refs", delegate { ToggleXrefs(); }, null, "Show under each symbol where the other parts of its device are.");
             BuildDrawBarEnd();
             SetChecked(gridButton, canvas.ShowGrid);
             SetChecked(snapButton, canvas.SnapEnabled);
             SetChecked(openEndsButton, canvas.ShowOpenEnds);
+            SetChecked(pinsButton, canvas.ShowPins);
             SetChecked(xrefButton, Renderer.ShowXrefs);
             drawBar.ResumeLayout();
             BuildNav();
@@ -957,6 +964,26 @@ namespace AutomationCad.Forms
                 }
                 catch (Exception ex) { Ui.Error(this, L.T("The file could not be imported:") + "\n" + ex.Message); }
             }
+        }
+
+        private ToolStripButton pinsButton;
+        private ToolStripMenuItem pinsItem;
+
+        private void TogglePins()
+        {
+            canvas.ShowPins = !canvas.ShowPins;
+            SetChecked(pinsButton, canvas.ShowPins);
+            App.Settings["showPins"] = canvas.ShowPins;
+            App.SaveSettings();
+            canvas.Invalidate();
+        }
+
+        /// <summary>The Symbol button: the components beside the drawing, ready to search; in full screen a second click puts them away.</summary>
+        private void ShowComponents()
+        {
+            if (view != "drawing") ShowView("drawing");
+            if (focusMode) dock.TogglePeek("symbols"); else dock.Activate("symbols");
+            if (dock.IsShown("symbols")) symbolsPanel.FocusSearch(); else canvas.Focus();
         }
 
         private void ToggleOpenEnds()
@@ -2321,6 +2348,22 @@ namespace AutomationCad.Forms
             UpdateProperties();
         }
 
+        /// <summary>A text's window: what it says in every language, its size, option ...</summary>
+        private void EditText(TextEntity t)
+        {
+            if (project == null || t == null || canvas.Page == null) return;
+            project.BeginChanges();
+            using (TextForm f = new TextForm(project, canvas.Page, t))
+                if (f.ShowDialog(this) != DialogResult.OK) { canvas.Focus(); return; }
+            project.EndChanges();
+            RefreshPages(canvas.Page);
+            translationsPanel.ReloadIfClean();
+            canvas.Invalidate();                        // the same text elsewhere on the page
+            UpdateProperties();
+            UpdateTitle();
+            canvas.Focus();
+        }
+
         private void EditFields(SymbolEntity s)
         {
             if (project == null || s == null || canvas.Page == null) return;
@@ -2579,6 +2622,7 @@ namespace AutomationCad.Forms
             TextEntity text = sel.Count == 1 ? sel[0] as TextEntity : null;
             if (text != null)
             {
+                m.Items.Add(Item("Edit this text...", delegate { EditText(text); }, "edit", Keys.None, L.T("Double-click")));
                 if (text.Key != "")
                 {
                     m.Items.Add(Item(string.Format(L.T("Open the translation of {0}..."), text.Key), delegate { EditTranslations(text.Key); }, "translate"));

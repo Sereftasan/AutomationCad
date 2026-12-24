@@ -1006,5 +1006,18 @@
   "Component": "Malzeme",
   "also on its other parts: {0}": "diğer parçalarında da: {0}",
   "Not in the component database.": "Malzeme veritabanında yok.",
-  "{0}'s number is {1}, at {2}.": "{0} numarası: {1}, yeri: {2}."
+  "{0}'s number is {1}, at {2}.": "{0} numarası: {1}, yeri: {2}.",
+  "{0} wire end(s) stop just beside the connection point they belong to.": "{0} tel ucu, ait olduğu bağlantı noktasının hemen yanında bitiyor.",
+  "Take them to the connection points": "Uçları bağlantı noktalarına götür",
+  "Show the list with its names and pages (Ctrl+B)": "Listeyi adları ve sayfalarıyla göster (Ctrl+B)",
+  "Narrow the list to its icons: more room for the drawing (Ctrl+B)": "Listeyi simgelere daralt: çizime daha çok yer (Ctrl+B)",
+  "Edit this text...": "Bu yazıyı düzenle...",
+  "Open the components: double-click one or drag it onto the page. In full screen a second click puts them away.": "Malzemeleri açar: birine çift tıklayın ya da sayfaya sürükleyin. Tam ekranda ikinci tıklama kaldırır.",
+  "Show Connection Points": "Bağlantı Noktalarını Göster",
+  "Connections": "Bağlantılar",
+  "Mark where wires connect to the components: a dot where a wire holds, a ring where nothing is connected (on the screen only).": "Tellerin malzemelere bağlandığı yerleri işaretler: tel bağlıysa nokta, boşsa halka (yalnız ekranda).",
+  "also at the other places with this text ({0})": "bu yazının olduğu diğer yerlerde de ({0})",
+  "Size (mm)": "Boyut (mm)",
+  "Bold": "Kalın",
+  "Turned": "Dönüş"
 }

@@ -104,8 +104,11 @@ namespace AutomationCad.Drawing
         /// <summary>Marks wire ends that are not connected to anything (on screen only, never printed).</summary>
         public bool ShowOpenEnds { get; set; }
 
-        /// <summary>Asks the user for a text (used by the Text tool). Returns null when cancelled.</summary>
-        public Func<string, string> TextPrompt;
+        /// <summary>Marks the connection points of the components (on screen only, never printed).</summary>
+        public bool ShowPins { get; set; }
+
+        /// <summary>The Text tool: fills in a new text; false when cancelled.</summary>
+        public Func<TextEntity, bool> NewText;
 
         /// <summary>Asks the numbers of wires that were separated (original label, the pieces). The pieces' labels may be changed.</summary>
         public Action<string, List<WireEntity>> AskSplitNumbers;
@@ -113,8 +116,12 @@ namespace AutomationCad.Drawing
         /// <summary>Right click in the Select tool: screen position and the part under the mouse (or null).</summary>
         public event Action<Point, Entity> ContextMenuRequested;
 
-        /// <summary>Double click on a text that uses a translation key.</summary>
-        public event Action<TextEntity> KeyTextDoubleClicked;
+        /// <summary>Double click on a text: its window, with every language.</summary>
+        public Action<TextEntity> EditText;
+        /// <summary>A double-click on the title block: what stands in it.</summary>
+        public Action EditSheet;
+        /// <summary>A double-click on a line, rectangle or circle: its properties.</summary>
+        public Action<Entity> EditOther;
         /// <summary>A symbol was double-clicked: its window with tag, part number and texts.</summary>
         public Action<SymbolEntity> EditFields;
         public Action<ParamTableEntity> EditTable;
@@ -201,6 +208,7 @@ namespace AutomationCad.Drawing
             SnapStep = 2.5f;
             GridStep = 5f;
             ShowOpenEnds = true;
+            ShowPins = true;
             AutoBreakWires = true;
             HighlightOption = "";
             TabStop = true;
@@ -980,8 +988,8 @@ namespace AutomationCad.Drawing
 
                 case CadTool.Text:
                     if (placeKey != "") { AddEntity(new TextEntity { X = p.X, Y = p.Y, Key = placeKey, Text = placeKeyText }); break; }
-                    string text = TextPrompt != null ? TextPrompt("") : null;
-                    if (!string.IsNullOrEmpty(text)) AddEntity(new TextEntity { X = p.X, Y = p.Y, Text = text });
+                    TextEntity fresh = new TextEntity { X = p.X, Y = p.Y };
+                    if (NewText != null && NewText(fresh)) AddEntity(fresh);
                     break;
 
                 case CadTool.Symbol:
@@ -1287,7 +1295,9 @@ namespace AutomationCad.Drawing
         {
             base.OnMouseDoubleClick(e);
             if (Tool != CadTool.Select || !Editable || e.Button != MouseButtons.Left) return;
-            Entity hit = HitTest(ToPage(e.Location));
+            // a text first: a frame or a wire that runs past it is not what was meant
+            PointF at = ToPage(e.Location);
+            Entity hit = page.Entities.OfType<TextEntity>().LastOrDefault(x => Pickable(x) && x.Hit(at, 0)) ?? HitTest(at);
             if (hit == null) { SymbolLabel tag = TagAt(ToPage(e.Location)); if (tag != null) hit = tag.Symbol; }
             SymbolEntity component = hit as SymbolEntity;
             if (component != null && EditFields != null) { drag = Drag.None; EditFields(component); return; }
@@ -1296,14 +1306,11 @@ namespace AutomationCad.Drawing
             WireEntity wire = hit as WireEntity;
             if (wire != null && EditWire != null) { drag = Drag.None; EditWire(wire); return; }
             TextEntity t = hit as TextEntity;
-            if (t == null || TextPrompt == null) return;
-            drag = Drag.None;
-            if (!string.IsNullOrEmpty(t.Key) && KeyTextDoubleClicked != null) { KeyTextDoubleClicked(t); return; }
-            string text = TextPrompt(t.Text);
-            if (text == null) return;
-            t.Text = text;
-            OnSelectionChanged();
-            CommitChange();
+            if (t != null && EditText != null) { drag = Drag.None; EditText(t); return; }
+            if (hit != null) { if (EditOther != null) { drag = Drag.None; EditOther(hit); } return; }
+            PointF p = ToPage(e.Location);
+            RectangleF inside = Renderer.DrawingArea(project);
+            if (EditSheet != null && p.Y > inside.Bottom && p.Y < project.SheetHeight - Renderer.Margin && p.X > Renderer.Margin && p.X < project.SheetWidth - Renderer.Margin) { drag = Drag.None; EditSheet(); }
         }
 
         protected override void OnMouseWheel(MouseEventArgs e)
@@ -1370,6 +1377,7 @@ namespace AutomationCad.Drawing
                 case Keys.Enter:
                     // the selected component's window, as a double-click
                     if (Tool == CadTool.Select && draft.Count == 0 && selection.Count == 1 && selection[0] is SymbolEntity && Editable && EditFields != null) EditFields((SymbolEntity)selection[0]);
+                    else if (Tool == CadTool.Select && draft.Count == 0 && selection.Count == 1 && selection[0] is TextEntity && Editable && EditText != null) EditText((TextEntity)selection[0]);
                     else FinishDraft();
                     break;
                 case Keys.Delete: DeleteSelection(); break;
@@ -1708,6 +1716,26 @@ namespace AutomationCad.Drawing
                         g.FillEllipse(Renderer.GetBrush(Color.White), end.X - r, end.Y - r, 2 * r, 2 * r);
                         g.DrawEllipse(ring, end.X - r, end.Y - r, 2 * r, 2 * r);
                     }
+            }
+
+            // The connection points of the components: a dot where a wire holds, a ring where nothing is connected (screen only).
+            if (ShowPins && Tool != CadTool.Wire && page.Generated == "")
+            {
+                List<WireEntity> wires = page.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2 && Shown(w)).ToList();
+                RectangleF[] boxes = wires.Select(w => RectangleF.Inflate(Geo.BoundsOf(w.Points), 0.1f, 0.1f)).ToArray();
+                RectangleF seen = new RectangleF(origin.X, origin.Y, ViewW / zoom, ViewH / zoom);
+                float dot = Math.Max(2.3f * px, Math.Min(0.75f, 4f * px)), ring = Math.Max(2.8f * px, Math.Min(0.95f, 5f * px));
+                Brush fill = Renderer.GetBrush(Color.FromArgb(26, 115, 232)), paper = Renderer.GetBrush(Color.White);
+                using (Pen edge = new Pen(Color.FromArgb(26, 115, 232), 1.2f * px))
+                    foreach (SymbolEntity s in page.Entities.OfType<SymbolEntity>().Where(Shown))
+                        foreach (PointF pin in s.PinPositions())
+                        {
+                            if (!seen.Contains(pin)) continue;
+                            bool held = false;
+                            for (int i = 0; i < wires.Count && !held; i++) held = boxes[i].Contains(pin) && wires[i].Hit(pin, 0.05f);
+                            if (held) g.FillEllipse(fill, pin.X - dot, pin.Y - dot, 2 * dot, 2 * dot);
+                            else { g.FillEllipse(paper, pin.X - ring, pin.Y - ring, 2 * ring, 2 * ring); g.DrawEllipse(edge, pin.X - ring, pin.Y - ring, 2 * ring, 2 * ring); }
+                        }
             }
 
             // Pins are highlighted while wiring so it is clear where a wire can connect.

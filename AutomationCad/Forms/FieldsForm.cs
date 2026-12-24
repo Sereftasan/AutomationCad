@@ -247,4 +247,143 @@ namespace AutomationCad.Forms
             DialogResult = DialogResult.OK;
         }
     }
+
+    /// <summary>
+    /// The window of a text (double-click): what it says in each language of the project, its size, how it is turned, its option.
+    /// A text that stands in several places changes here only, unless the tick for the others is set.
+    /// </summary>
+    public class TextForm : Form
+    {
+        private readonly Project project;
+        private readonly TextEntity text;
+        private readonly List<string> langs;
+        private readonly List<TextBox> boxes = new List<TextBox>();
+        private readonly NumericUpDown size = new NumericUpDown();
+        private readonly ComboBox turned = new ComboBox(), option = new ComboBox();
+        private readonly CheckBox bold = new CheckBox(), others = new CheckBox();
+        private readonly int uses;
+
+        public TextForm(Project p, Page page, TextEntity t)
+        {
+            project = p;
+            text = t;
+            langs = p.Languages.Count > 0 ? p.Languages.ToList() : new List<string> { App.Lang };
+            // the language on the screen first: that is the text that was clicked
+            int now = langs.IndexOf(App.Lang);
+            Theme.Apply(this);
+            Text = L.T("Text");
+            StartPosition = FormStartPosition.CenterParent;
+            MinimizeBox = MaximizeBox = ShowInTaskbar = false;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            Padding = new Padding(14, 10, 14, 10);
+            PropertiesHeader head = new PropertiesHeader();
+            head.Set(p, page, new List<Entity> { t });
+            Panel body = new Panel();
+            const int left = 124;
+            int y = 12;
+            LocText tr = App.FindTranslationIn(p, App.Lib, t.Key);
+            foreach (string l in langs)
+            {
+                body.Controls.Add(new Label { Text = l.ToUpperInvariant(), AutoSize = true, Location = new Point(2, y + 4), ForeColor = Theme.SubText });
+                TextBox b = new TextBox { Multiline = true, AcceptsReturn = true, ScrollBars = ScrollBars.Vertical, Bounds = new Rectangle(left, y, 440, 62) };
+                b.Text = (tr != null ? tr.GetExact(l) : l == langs[0] ? t.Text ?? "" : "").Replace("\r", "").Replace("\n", "\r\n");
+                boxes.Add(b);
+                body.Controls.Add(b);
+                y += 70;
+            }
+            uses = t.Key == "" ? 0 : Usage.InProject(p, t.Key).Count;
+            others.AutoSize = true;
+            others.Location = new Point(left, y);
+            others.Visible = uses > 1;
+            others.Text = string.Format(L.T("also at the other places with this text ({0})"), uses - 1);
+            body.Controls.Add(others);
+            if (uses > 1) y += 34;
+
+            body.Controls.Add(new Label { Text = L.T("Size (mm)"), AutoSize = true, Location = new Point(2, y + 4), ForeColor = Theme.SubText });
+            size.DecimalPlaces = 2;
+            size.Minimum = 0.5m;
+            size.Maximum = 50;
+            size.Increment = 0.5m;
+            size.SetBounds(left, y, 80, 26);
+            size.Value = Math.Max(size.Minimum, Math.Min(size.Maximum, (decimal)Math.Round(t.Size, 2)));
+            bold.Text = L.T("Bold");
+            bold.AutoSize = true;
+            bold.Location = new Point(left + 96, y + 3);
+            bold.Checked = t.Bold;
+            Label turn = new Label { Text = L.T("Turned"), AutoSize = true, Location = new Point(left + 210, y + 4), ForeColor = Theme.SubText };
+            turned.SetBounds(left + 290, y, 90, 26);
+            turned.DropDownStyle = ComboBoxStyle.DropDownList;
+            foreach (int d in new[] { 0, 90, 180, 270 }) turned.Items.Add(d + "\u00b0");
+            string mine = t.Rot.ToString("0.##") + "\u00b0";
+            if (!turned.Items.Contains(mine)) turned.Items.Add(mine);
+            turned.SelectedItem = mine;
+            body.Controls.AddRange(new Control[] { size, bold, turn, turned });
+            y += 36;
+            option.Text = t.Opt;
+            if (p.Options.Count > 0 || t.Opt != "")
+            {
+                body.Controls.Add(new Label { Text = L.T("Option"), AutoSize = true, Location = new Point(2, y + 4), ForeColor = Theme.SubText });
+                option.SetBounds(left, y, 260, 26);
+                option.DropDownStyle = ComboBoxStyle.DropDown;
+                option.Items.Add("");
+                foreach (OptionDef o in p.Options) { option.Items.Add(o.Id); option.Items.Add("!" + o.Id); }
+                body.Controls.Add(option);
+                y += 36;
+            }
+            body.Height = y;
+
+            Button ok = Ui.Btn(L.T("OK"), delegate { Apply(); }, 100);
+            Theme.Style(ok, true);
+            Button cancel = Ui.Btn(L.T("Cancel"), null, 100);
+            cancel.DialogResult = DialogResult.Cancel;
+            CancelButton = cancel;
+            FlowLayoutPanel buttons = Ui.Row(DockStyle.Bottom, cancel, ok);
+            buttons.FlowDirection = FlowDirection.RightToLeft;
+            Ui.Add(this, head, DockStyle.Top);
+            Ui.Add(this, body, DockStyle.Fill);
+            Ui.Add(this, buttons, DockStyle.Bottom);
+            body.BringToFront();
+            ClientSize = new Size(610, 20 + head.Height + y + 54);
+            Shown += delegate { TextBox b = boxes[Math.Max(0, now)]; b.Focus(); b.SelectAll(); };
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == (Keys.Control | Keys.Enter)) { Apply(); return true; }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private void Apply()
+        {
+            List<string> now = boxes.Select(b => b.Text.Replace("\r", "").Trim()).ToList();
+            if (now.All(x => x == "")) { boxes[0].Focus(); return; }           // an empty text could not be found again on the sheet
+            LocText tr = App.FindTranslationIn(project, App.Lib, text.Key);
+            bool same = langs.Select((l, i) => (tr != null ? tr.GetExact(l) : i == 0 ? text.Text ?? "" : "").Replace("\r", "").Trim() == now[i]).All(x => x);
+            if (!same)
+            {
+                LocText own;
+                if (text.Key != "" && (uses <= 1 || others.Checked) && project.Translations.TryGetValue(text.Key, out own))
+                {
+                    for (int i = 0; i < langs.Count; i++) own.Set(langs[i], now[i]);
+                    text.Text = now.First(x => x != "");
+                    project.TranslationsModified = true;
+                }
+                else
+                {
+                    string first, key, was = text.Key;
+                    FieldsForm.TextFor(project, langs, now, out first, out key);
+                    if (others.Checked && was != "")
+                        foreach (Page pg in project.Pages)
+                            foreach (TextEntity t in pg.Entities.SelectMany(e => e.OwnTexts).Where(t => t.Key == was)) { t.Key = key; t.Text = first; pg.Modified = true; }
+                    text.Text = first;
+                    text.Key = key;
+                }
+            }
+            text.Size = (float)size.Value == (float)Math.Round(text.Size, 2) ? text.Size : (float)size.Value;
+            text.Bold = bold.Checked;
+            text.Rot = float.Parse(((string)turned.SelectedItem).TrimEnd('\u00b0'));
+            text.Opt = option.Text.Trim();
+            DialogResult = DialogResult.OK;
+        }
+    }
 }

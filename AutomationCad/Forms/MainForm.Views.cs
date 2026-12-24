@@ -94,6 +94,21 @@ namespace AutomationCad.Forms
             {
                 using (Pen p = new Pen(Theme.Divider)) e.Graphics.DrawLine(p, 16, 8, navLine.Width - 16, 8);
             };
+            navFold.BackColor = Theme.Window;
+            navFold.Cursor = Cursors.Hand;
+            navFold.Paint += delegate(object s, PaintEventArgs e)
+            {
+                Rectangle b = NavFoldBox;
+                if (navFoldHot) Theme.FillRound(e.Graphics, Theme.Hover, b, 7);
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                float x = b.X + b.Width / 2f, y = b.Y + b.Height / 2f, d = compactNav ? 2.5f : -2.5f;
+                using (Pen p = new Pen(Theme.SubText, 1.6f)) e.Graphics.DrawLines(p, new[] { new PointF(x - d, y - 5), new PointF(x + d, y), new PointF(x - d, y + 5) });
+            };
+            navFold.MouseMove += delegate(object s, MouseEventArgs e) { bool hot = NavFoldBox.Contains(e.Location); if (hot != navFoldHot) { navFoldHot = hot; navFold.Invalidate(); } };
+            navFold.MouseLeave += delegate { navFoldHot = false; navFold.Invalidate(); };
+            navFold.Click += delegate { ToggleSideList(); };
+            navFold.Resize += delegate { navFold.Invalidate(); };
+            Ui.Add(navPanel, navFold, DockStyle.Top);
             Ui.Add(navPanel, nav, DockStyle.Top);
             Ui.Add(navPanel, navLine, DockStyle.Top);
             Ui.Add(navPanel, pagesPanel, DockStyle.Fill);
@@ -294,7 +309,12 @@ namespace AutomationCad.Forms
             b.Invalidate();
         }
 
-        private bool compactNav, focusMode, focusNav;
+        private bool compactNav, focusMode, navFoldHot;
+        private readonly Panel navFold = new BufferedPanel { Height = 28 };          // the list's button: names and pages, or only the icons
+        private readonly ToolTip navFoldTip = new ToolTip();
+        private Rectangle NavFoldBox { get { return compactNav ? new Rectangle((navFold.Width - 32) / 2, 1, 32, 26) : new Rectangle(navFold.Width - 40, 1, 32, 26); } }
+
+        private class BufferedPanel : Panel { public BufferedPanel() { DoubleBuffered = true; } }
 
         /// <summary>The side list narrowed to the pages' icons, or whole (View > Side List, Ctrl+B); remembered.</summary>
         private void ToggleSideList()
@@ -315,6 +335,8 @@ namespace AutomationCad.Forms
             split.IsSplitterFixed = compactNav;
             if (sideListItem != null) sideListItem.Checked = !compactNav;
             if (focusItem != null) focusItem.Checked = focusMode;
+            navFoldTip.SetToolTip(navFold, L.T(compactNav ? "Show the list with its names and pages (Ctrl+B)" : "Narrow the list to its icons: more room for the drawing (Ctrl+B)"));
+            navFold.Invalidate();
             FitNav();
         }
 
@@ -342,6 +364,7 @@ namespace AutomationCad.Forms
             SuspendLayout();
             header.Visible = status.Visible = pageTabs.Visible = !on;
             split.Panel1Collapsed = on;
+            dock.CanPeek = on && view == "drawing";
             dock.Alone = on || view != "drawing";
             if (focusItem != null) focusItem.Checked = on;
             if (on)
@@ -387,13 +410,9 @@ namespace AutomationCad.Forms
                     toolPages[key] = p;
                     views.Controls.Add(p);
                 }
+                Hold(true);
                 w.AsPage(p.Body);
                 show = p;
-                if (key == "devices") devicesPanel.Fill();
-                else if (key == "io") ioPanel.Fill();
-                else if (key == "verify" && view != key) verifyPanel.Run();
-                else if (key == "wirenumbers") wirePanel.SetProject(project);
-                else if (key == "translations") translationsPanel.Refill();
             }
             bool changed = view != key;
             view = key;
@@ -402,12 +421,31 @@ namespace AutomationCad.Forms
             show.BringToFront();
             foreach (Control c in views.Controls) if (c != show) c.Visible = false;
             views.ResumeLayout();
+            dock.CanPeek = focusMode && key == "drawing";
             dock.Alone = focusMode || key != "drawing";
             MarkNav();
             foreach (ToolStripItem i in status.Items) if (i != statusHint) i.Visible = key == "drawing";
             UpdateStatus();
-            if (key == "home") home.Fill();
             if (key == "drawing" && changed) canvas.Focus();
+            if (key == "drawing") return;
+            // the page is on the screen first, with what it had; then its table is looked through
+            Hold(false);
+            Update();
+            System.Diagnostics.Stopwatch took = System.Diagnostics.Stopwatch.StartNew();
+            if (key == "home") home.Fill();
+            else if (key == "devices") devicesPanel.Fill();
+            else if (key == "io") ioPanel.Fill();
+            else if (key == "verify" && changed) verifyPanel.Run();
+            else if (key == "wirenumbers") wirePanel.SetProject(project);
+            else if (key == "translations") translationsPanel.Refill();
+            SlowLog.Note("filling the page " + key, took.ElapsedMilliseconds);
+        }
+
+        private void Hold(bool on)
+        {
+            if (devicesPanel != null) devicesPanel.Held = on;
+            if (ioPanel != null) ioPanel.Held = on;
+            if (wirePanel != null) wirePanel.Held = on;
         }
 
         private static string PageHint(string key)

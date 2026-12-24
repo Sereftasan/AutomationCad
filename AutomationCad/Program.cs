@@ -23,6 +23,7 @@ namespace AutomationCad
             {
                 App.Init();
                 Theme.Init();
+                SlowLog.Install();
             }
             catch (Exception ex)
             {

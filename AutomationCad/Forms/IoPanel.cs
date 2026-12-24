@@ -71,7 +71,7 @@ namespace AutomationCad.Forms
             Ui.Add(this, buttons, DockStyle.Bottom);
             Ui.Add(this, table, DockStyle.Fill);
             table.BringToFront();
-            VisibleChanged += delegate { if (Visible) Fill(); };
+            VisibleChanged += delegate { if (Visible && !Held) Fill(); };
         }
 
         private string[] langs = new string[0];
@@ -123,6 +123,9 @@ namespace AutomationCad.Forms
             if (Counted != null) Counted(changes.Count);
         }
 
+        /// <summary>The main window shows the page first and fills it then: not a second time by itself.</summary>
+        public bool Held;
+
         public void Fill()
         {
             Project p = GetProject != null ? GetProject() : null;
@@ -131,7 +134,10 @@ namespace AutomationCad.Forms
             filling = true;
             Columns(p);
             DataGridView g = table.Grid;
-            g.Rows.Clear();
+            List<object[]> data = new List<object[]>();
+            List<object> tags = new List<object>();
+            List<IoChange> marks = new List<IoChange>();
+            int ch = g.Columns["change"].Index;
             Dictionary<string, IoChange> by = new Dictionary<string, IoChange>();
             foreach (IoChange c in changes) if (!by.ContainsKey(c.Key)) by[c.Key] = c;
             foreach (IoLine l in lines)
@@ -143,26 +149,27 @@ namespace AutomationCad.Forms
                 List<object> v = new List<object> { l.Plc, l.Address, Xref.Short(l.Page.Id) + "." + Xref.ColumnOf(p, l.Pin.X), (l.Card.Tag + " " + l.Terminal).Trim(), l.Device == null ? "" : l.Device.Tag, l.Device == null ? "" : l.Device.Component, l.Wire };
                 foreach (string lang in langs) v.Add(l.Text(p, lang).Replace("\n", " / "));
                 v.Add(l.Opt); v.Add(s == null ? "" : s.Label); v.Add(c == null ? "" : c.Message);
-                int i = g.Rows.Add(v.ToArray());
-                g.Rows[i].Tag = l;
-                if (l.Free) g.Rows[i].DefaultCellStyle.ForeColor = Theme.SubText;
-                if (c != null) { g.Rows[i].Cells["change"].Style.ForeColor = Theme.AccentText; g.Rows[i].Cells["change"].Style.Font = Theme.FontBold; g.Rows[i].Cells["change"].ToolTipText = c.Action; }
+                data.Add(v.ToArray()); tags.Add(l); marks.Add(c);
             }
             foreach (IoChange c in changes.Where(x => x.Line == null))
             {
                 List<object> v = new List<object> { c.Signal.Plc, c.Signal.Address, "", "", c.Signal.Device, "", c.Signal.HmiWire };
                 foreach (string lang in langs) v.Add(c.Signal.Text(lang));
                 v.Add(""); v.Add(c.Signal.Label); v.Add(c.Message);
-                int i = g.Rows.Add(v.ToArray());
-                g.Rows[i].Tag = c;
-                g.Rows[i].ReadOnly = true;
-                g.Rows[i].DefaultCellStyle.ForeColor = Theme.AccentText;
+                data.Add(v.ToArray()); tags.Add(c); marks.Add(null);
             }
+            bool other = table.Fill(data, tags, delegate(DataGridViewRow r, int i)
+            {
+                IoLine l = tags[i] as IoLine;
+                if (l == null) { r.ReadOnly = true; r.DefaultCellStyle.ForeColor = Theme.AccentText; return; }
+                if (l.Free) r.DefaultCellStyle.ForeColor = Theme.SubText;
+                if (marks[i] != null) { r.Cells[ch].Style.ForeColor = Theme.AccentText; r.Cells[ch].Style.Font = Theme.FontBold; r.Cells[ch].ToolTipText = marks[i].Action; }
+            });
             filling = false;
-            table.ApplyFilter();
+            if (other) table.ApplyFilter();
             filling = true;
-            if (keep >= 0 && keep < g.Rows.Count && g.Rows[keep].Visible) g.CurrentCell = g.Rows[keep].Cells[Math.Min(col, g.Columns.Count - 1)];
-            if (first >= 0 && first < g.Rows.Count && g.Rows[first].Visible) try { g.FirstDisplayedScrollingRowIndex = first; } catch (InvalidOperationException) { }
+            if (other && keep >= 0 && keep < g.Rows.Count && g.Rows[keep].Visible) g.CurrentCell = g.Rows[keep].Cells[Math.Min(col, g.Columns.Count - 1)];
+            if (other && first >= 0 && first < g.Rows.Count && g.Rows[first].Visible) try { g.FirstDisplayedScrollingRowIndex = first; } catch (InvalidOperationException) { }
             filling = false;
             machineLine.Text = p == null ? "" : machine == null
                 ? L.T("Type in the table: it is written on the sheets. To see the PLC and the HMI here too, open the machine with this drawing in the Automation Suite once.")

@@ -744,6 +744,22 @@ namespace AutomationCad.Core
         }
 
         /// <summary>Can all these terms be true in one allowed option combination?</summary>
+        /// <summary>Whether two parts with these option conditions can exist together; each pair is worked out once (for a check over all
+        /// the parts of a project: it asks the same few pairs a million times).</summary>
+        public Func<string, string, bool> Together()
+        {
+            Dictionary<string, bool> known = new Dictionary<string, bool>();
+            bool none = Consistent(new List<OptTerm>());
+            return delegate(string a, string b)
+            {
+                if (string.IsNullOrEmpty(a) && string.IsNullOrEmpty(b)) return none;
+                string key = a + "\n" + b;
+                bool ok;
+                if (!known.TryGetValue(key, out ok)) known[key] = ok = Consistent(OptionExpr.Parse(OptionExpr.And(a, b)));
+                return ok;
+            };
+        }
+
         public bool Consistent(List<OptTerm> terms)
         {
             HashSet<string> pos = new HashSet<string>(StringComparer.OrdinalIgnoreCase), neg = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

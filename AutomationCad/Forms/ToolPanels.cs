@@ -243,28 +243,30 @@ namespace AutomationCad.Forms
             Ui.Add(this, buttons, DockStyle.Bottom);
             Ui.Add(this, table, DockStyle.Fill);
             table.BringToFront();
-            VisibleChanged += delegate { if (Visible) Fill(); };
+            VisibleChanged += delegate { if (Visible && !Held) Fill(); };
         }
+
+        /// <summary>The main window shows the page first and fills it then: not a second time by itself.</summary>
+        public bool Held;
 
         public void Fill()
         {
             Project p = GetProject != null ? GetProject() : null;
             filling = true;
-            table.Grid.Rows.Clear();
+            List<object[]> data = new List<object[]>();
+            List<object> tags = new List<object>();
             devices = p == null ? new List<Device>() : DeviceTools.Build(p);
-            int shown = 0;
             foreach (Device d in devices)
             {
                 if (!showTerminals.Checked && (d.IsTerminal || d.IsReference)) continue;
                 Component c = d.Component != "" ? App.Lib.FindComponent(d.Component) : null;
-                int i = table.Grid.Rows.Add(d.Tag, d.Description.Replace("\n", " / "), d.Component, c != null ? c.Manufacturer : "",
-                    c != null ? c.Description.Get(App.Lang) : (d.Component != "" ? L.T("(not in the component database)") : ""), d.Places, d.Parts.Count);
-                table.Grid.Rows[i].Tag = d;
-                shown++;
+                data.Add(new object[] { d.Tag, d.Description.Replace("\n", " / "), d.Component, c != null ? c.Manufacturer : "",
+                    c != null ? c.Description.Get(App.Lang) : (d.Component != "" ? L.T("(not in the component database)") : ""), d.Places, d.Parts.Count });
+                tags.Add(d);
             }
+            if (table.Fill(data, tags)) table.ApplyFilter();
             filling = false;
-            table.RefreshCount();
-            status.Text = string.Format(L.T("{0} devices."), shown);
+            status.Text = string.Format(L.T("{0} devices."), data.Count);
         }
 
         private void CellChanged(int row, int col)

@@ -140,40 +140,8 @@ namespace AutomationCad.Forms
                 Remember(turned, new Made { Name = name, Size = size });
                 return turned;
             }
-            if (name == "page_before" || name == "page_next")
-            {
-                // a sheet with a chevron to its side: another page, not the way back (the plain arrows)
-                Bitmap b = new Bitmap(size, size, PixelFormat.Format32bppArgb);
-                float s = size / 24f, d = name == "page_next" ? 1 : -1, x = name == "page_next" ? 3 : 10;
-                using (Graphics g = Graphics.FromImage(b))
-                using (Pen p = new Pen(ColorOf("zoom_fit"), 1.7f * s) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
-                {
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-                    g.DrawRectangle(p, x * s, 4.5f * s, 11 * s, 15 * s);
-                    float c = name == "page_next" ? 18.5f : 5.5f;
-                    g.DrawLines(p, new[] { new PointF((c - d * 1.5f) * s, 8.5f * s), new PointF((c + d * 2) * s, 12 * s), new PointF((c - d * 1.5f) * s, 15.5f * s) });
-                }
-                Remember(b, new Made { Name = name, Size = size });
-                return b;
-            }
-            if (name == "zoom_width")
-            {
-                // an arrow to both sides between two edges
-                Bitmap b = new Bitmap(size, size, PixelFormat.Format32bppArgb);
-                float s = size / 24f;
-                using (Graphics g = Graphics.FromImage(b))
-                using (Pen p = new Pen(ColorOf("zoom_fit"), 1.7f * s) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
-                {
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-
-                    foreach (float x in new[] { 3f, 21f }) g.DrawLine(p, x * s, 5 * s, x * s, 19 * s);
-                    g.DrawLine(p, 7 * s, 12 * s, 17 * s, 12 * s);
-                    g.DrawLines(p, new[] { new PointF(9.5f * s, 9 * s), new PointF(6.5f * s, 12 * s), new PointF(9.5f * s, 15 * s) });
-                    g.DrawLines(p, new[] { new PointF(14.5f * s, 9 * s), new PointF(17.5f * s, 12 * s), new PointF(14.5f * s, 15 * s) });
-                }
-                Remember(b, new Made { Name = name, Size = size });
-                return b;
-            }
+            Image own = Drawn(name, size, ColorOf("zoom_fit"));
+            if (own != null) { Remember(own, new Made { Name = name, Size = size }); return own; }
             if (keepOriginal.Contains(name)) return Original(name, size);
             Image img = Tinted(name, size, ColorOf(name));
             Remember(img, new Made { Name = name, Size = size });
@@ -183,9 +151,64 @@ namespace AutomationCad.Forms
         /// <summary>The icon in the accent colour of the theme (the active tool, a switched-on toggle).</summary>
         public static Image Accent(string name, int size)
         {
-            Image img = Tinted(name, size, Theme.AccentText);
+            Image img = Drawn(name, size, Theme.AccentText) ?? Tinted(name, size, Theme.AccentText);
             Remember(img, new Made { Name = name, Size = size, Accent = true });
             return img;
+        }
+
+        /// <summary>The icons the set does not have, drawn. Null: not one of them.</summary>
+        private static Image Drawn(string name, int size, Color color)
+        {
+            if (name == "page_before" || name == "page_next")
+            {
+                // a sheet with a chevron to its side: another page, not the way back (the plain arrows)
+                Bitmap b = new Bitmap(size, size, PixelFormat.Format32bppArgb);
+                float s = size / 24f, d = name == "page_next" ? 1 : -1, x = name == "page_next" ? 3 : 10;
+                using (Graphics g = Graphics.FromImage(b))
+                using (Pen p = new Pen(color, 1.7f * s) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.DrawRectangle(p, x * s, 4.5f * s, 11 * s, 15 * s);
+                    float c = name == "page_next" ? 18.5f : 5.5f;
+                    g.DrawLines(p, new[] { new PointF((c - d * 1.5f) * s, 8.5f * s), new PointF((c + d * 2) * s, 12 * s), new PointF((c - d * 1.5f) * s, 15.5f * s) });
+                }
+                return b;
+            }
+            if (name == "pins")
+            {
+                // two connection points on a wire: one held, one free
+                Bitmap b = new Bitmap(size, size, PixelFormat.Format32bppArgb);
+                float s = size / 24f;
+                using (Graphics g = Graphics.FromImage(b))
+                using (Pen p = new Pen(color, 1.7f * s))
+                using (SolidBrush f = new SolidBrush(color))
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.DrawLine(p, 1.5f * s, 12 * s, 6 * s, 12 * s);
+                    g.FillEllipse(f, 4.2f * s, 9 * s, 6 * s, 6 * s);
+                    g.DrawEllipse(p, 14 * s, 9 * s, 6 * s, 6 * s);
+                    g.DrawLine(p, 20 * s, 12 * s, 22.5f * s, 12 * s);
+                }
+                return b;
+            }
+            if (name == "zoom_width")
+            {
+                // an arrow to both sides between two edges
+                Bitmap b = new Bitmap(size, size, PixelFormat.Format32bppArgb);
+                float s = size / 24f;
+                using (Graphics g = Graphics.FromImage(b))
+                using (Pen p = new Pen(color, 1.7f * s) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+
+                    foreach (float x in new[] { 3f, 21f }) g.DrawLine(p, x * s, 5 * s, x * s, 19 * s);
+                    g.DrawLine(p, 7 * s, 12 * s, 17 * s, 12 * s);
+                    g.DrawLines(p, new[] { new PointF(9.5f * s, 9 * s), new PointF(6.5f * s, 12 * s), new PointF(9.5f * s, 15 * s) });
+                    g.DrawLines(p, new[] { new PointF(14.5f * s, 9 * s), new PointF(17.5f * s, 12 * s), new PointF(14.5f * s, 15 * s) });
+                }
+                return b;
+            }
+            return null;
         }
 
         /// <summary>Notes what an image shows. Get and Accent overwrite the note Tinted made (they are more exact).</summary>

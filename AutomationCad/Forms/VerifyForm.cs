@@ -107,18 +107,19 @@ namespace AutomationCad.Forms
             showAside.Text = string.Format(L.T("Show the {0} that wait for the next revision"), aside);
             if (aside > 0 && !showAside.Checked) issues = issues.Where(i => !IsAside(prj, i)).ToList();
             DataGridView g = table.Grid;
-            g.Rows.Clear();
+            List<object[]> data = new List<object[]>();
             Image err = Icons.Get("error", 16), warn = Icons.Get("warning", 16);
             foreach (Issue i in issues)
             {
                 IssueFix f = i.Primary;
-                int r = g.Rows.Add(i.Error ? err : warn, i.Error ? L.T("Error") : L.T("Warning"), i.PageId, i.Message,
-                    f == null ? "" : (f.Safe ? "✓ " : "") + f.Text + (i.Fixes.Count > 1 ? "  (+" + (i.Fixes.Count - 1) + ")" : ""));
-                g.Rows[r].Tag = i;
-                if (prj != null && IsAside(prj, i)) g.Rows[r].DefaultCellStyle.ForeColor = Theme.SubText;
-                else if (i.Error) g.Rows[r].DefaultCellStyle.ForeColor = Theme.ErrorColor;
+                data.Add(new object[] { i.Error ? err : warn, i.Error ? L.T("Error") : L.T("Warning"), i.PageId, i.Message,
+                    f == null ? "" : (f.Safe ? "✓ " : "") + f.Text + (i.Fixes.Count > 1 ? "  (+" + (i.Fixes.Count - 1) + ")" : "") });
             }
-            table.ApplyFilter();
+            if (table.Fill(data, issues.Cast<object>().ToList(), delegate(DataGridViewRow r, int n)
+            {
+                if (prj != null && IsAside(prj, issues[n])) r.DefaultCellStyle.ForeColor = Theme.SubText;
+                else if (issues[n].Error) r.DefaultCellStyle.ForeColor = Theme.ErrorColor;
+            })) table.ApplyFilter();
             // keep the selection on the same kind of problem
             if (selected != null)
                 foreach (DataGridViewRow row in g.Rows)

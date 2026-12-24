@@ -269,8 +269,11 @@ namespace AutomationCad.Forms
                 table.AddColumn("used", L.T("Used here"), 8, true);
                 table.AddColumn("others", L.T("Other projects"), 16, true);
                 table.LayoutKey = "translations";
-                foreach (KeyValuePair<string, LocText> kv in App.Lib.Translations) AddRow(kv.Key, true, kv.Value);
-                if (project != null) foreach (KeyValuePair<string, LocText> kv in project.Translations) AddRow(kv.Key, false, kv.Value);
+                List<DataGridViewRow> rows = App.Lib.Translations.Select(kv => MakeRow(kv.Key, true, kv.Value)).ToList();
+                if (project != null) rows.AddRange(project.Translations.Select(kv => MakeRow(kv.Key, false, kv.Value)));
+                table.Redraw(false);
+                try { g.Rows.AddRange(rows.ToArray()); }
+                finally { table.Redraw(true); }
                 g.Sort(g.Columns["key"], System.ComponentModel.ListSortDirection.Ascending);
                 textCount = null;
             }
@@ -352,19 +355,19 @@ namespace AutomationCad.Forms
             return sb.ToString().Trim('_');
         }
 
-        private void AddRow(string key, bool isShared, LocText texts)
+        private void AddRow(string key, bool isShared, LocText texts) { table.Grid.Rows.Add(MakeRow(key, isShared, texts)); }
+
+        private DataGridViewRow MakeRow(string key, bool isShared, LocText texts)
         {
-            DataGridView g = table.Grid;
-            int r = g.Rows.Add();
-            DataGridViewRow row = g.Rows[r];
-            row.Tag = new Row { OriginalKey = key, OriginalShared = isShared };
-            row.Cells["key"].Value = key;
-            row.Cells["scope"].Value = isShared ? shared : mine;
-            foreach (string l in langs) row.Cells["lang_" + l].Value = texts != null ? texts.GetExact(l) : "";
             int n;
-            row.Cells["used"].Value = key != "" && usedHere.TryGetValue(key, out n) ? n.ToString() : "";
-            row.Cells["others"].Value = OthersText(key);
-            if (!isShared) row.Cells["scope"].Style.ForeColor = Theme.Accent;
+            List<object> v = new List<object> { key, isShared ? shared : mine };
+            foreach (string l in langs) v.Add(texts != null ? texts.GetExact(l) : "");
+            v.Add(key != "" && usedHere.TryGetValue(key, out n) ? n.ToString() : "");
+            v.Add(OthersText(key));
+            DataGridViewRow row = new DataGridViewRow { Height = table.Grid.RowTemplate.Height, Tag = new Row { OriginalKey = key, OriginalShared = isShared } };
+            row.CreateCells(table.Grid, v.ToArray());
+            if (!isShared) row.Cells[1].Style.ForeColor = Theme.Accent;
+            return row;
         }
 
         private string OthersText(string key)

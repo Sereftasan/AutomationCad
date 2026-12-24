@@ -291,33 +291,42 @@ namespace AutomationCad.Core
         {
             int n = wires.Count;
             int[] parent = Enumerable.Range(0, n).ToArray();
+            RectangleF[] boxes = wires.Select(w => { RectangleF r = Geo.BoundsOf(w.Points); r.Inflate(Tol, Tol); return r; }).ToArray();
             Func<int, int> find = null;
             find = i => parent[i] == i ? i : (parent[i] = find(parent[i]));
             for (int i = 0; i < n; i++)
                 for (int j = i + 1; j < n; j++)
                 {
+                    if (!RectangleF.Inflate(boxes[i], Tol, Tol).IntersectsWith(boxes[j])) continue;
                     WireEntity a = wires[i], b = wires[j];
-                    if (canConnect != null && !canConnect(a, b)) continue;
                     bool touch = a.Hit(b.Points[0], Tol) || a.Hit(b.Points[b.Points.Count - 1], Tol) ||
                                  b.Hit(a.Points[0], Tol) || b.Hit(a.Points[a.Points.Count - 1], Tol);
-                    if (touch) parent[find(i)] = find(j);
+                    if (touch && (canConnect == null || canConnect(a, b))) parent[find(i)] = find(j);
                 }
             return Enumerable.Range(0, n).GroupBy(find).Select(g => g.Select(i => wires[i]).ToList()).ToList();
         }
 
         /// <summary>Pins at the ends of a group of wires, e.g. "-F2:2" (symbols without a tag use their symbol id).</summary>
-        public static List<string> Ends(Page page, IEnumerable<WireEntity> net, Func<Entity, bool> visible)
+        public static List<string> Ends(Page page, IEnumerable<WireEntity> net, Func<Entity, bool> visible) { return Ends(PinsOf(page, visible), net); }
+
+        /// <summary>The symbols of a page with their pins, for Ends of many wires of it.</summary>
+        public static List<KeyValuePair<SymbolEntity, List<PointF>>> PinsOf(Page page, Func<Entity, bool> visible)
+        {
+            return page.Entities.OfType<SymbolEntity>().Where(x => visible(x)).Select(s => new KeyValuePair<SymbolEntity, List<PointF>>(s, s.PinPositions())).ToList();
+        }
+
+        public static List<string> Ends(List<KeyValuePair<SymbolEntity, List<PointF>>> syms, IEnumerable<WireEntity> net)
         {
             List<string> list = new List<string>();
-            List<SymbolEntity> syms = page.Entities.OfType<SymbolEntity>().Where(x => visible(x)).ToList();
             foreach (WireEntity w in net)
                 foreach (PointF end in new[] { w.Points[0], w.Points[w.Points.Count - 1] })
-                    foreach (SymbolEntity s in syms)
+                    foreach (KeyValuePair<SymbolEntity, List<PointF>> sp in syms)
                     {
-                        List<PointF> pins = s.PinPositions();
+                        SymbolEntity s = sp.Key;
+                        List<PointF> pins = sp.Value;
                         for (int i = 0; i < pins.Count; i++)
                         {
-                            if (Geo.Dist(pins[i], end) >= Tol) continue;
+                            if (Math.Abs(pins[i].X - end.X) >= Tol || Geo.Dist(pins[i], end) >= Tol) continue;
                             SymbolDef def = s.Def;
                             string pin = def != null && i < def.Pins.Count ? def.Pins[i].Name : "";
                             string name = (s.Tag != "" ? s.Tag : s.Symbol) + (pin != "" ? ":" + pin : "");

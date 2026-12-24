@@ -92,6 +92,7 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\Icons.cs" />
+    <Compile Include="Forms\SlowLog.cs" />
     <Compile Include="Forms\CopyGrid.cs">
       <SubType>Component</SubType>
     </Compile>
