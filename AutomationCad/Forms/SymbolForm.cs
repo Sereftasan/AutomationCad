@@ -141,7 +141,7 @@ namespace AutomationCad.Forms
         private readonly TextBox idBox = new TextBox(), nameBox = new TextBox(), prefixBox = new TextBox();
         private readonly ComboBox categoryBox = new ComboBox();
         private readonly CheckBox pinNamesBox = new CheckBox(), uniqueBox = new CheckBox(), replaceBox = new CheckBox();
-        private readonly DataGridView pinGrid = new DataGridView();
+        private readonly DataGridView pinGrid = new CopyGrid();
         private readonly Label coords = new Label();
         private bool filling;
 

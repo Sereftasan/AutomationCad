@@ -15,7 +15,7 @@ namespace AutomationCad.Forms
     {
         private readonly SymbolEntity symbol;
         private readonly Project project;
-        private readonly DataGridView grid = new DataGridView();
+        private readonly CopyGrid grid = new CopyGrid();
         private readonly TextBox tag = new TextBox();
         private readonly List<string> langs;
 
@@ -72,12 +72,11 @@ namespace AutomationCad.Forms
             }
             grid.KeyDown += delegate(object o, KeyEventArgs e)
             {
-                if (e.Control && e.KeyCode == Keys.V) { Paste(); e.Handled = true; }
-                else if (e.KeyCode == Keys.Delete) foreach (DataGridViewCell c in grid.SelectedCells) if (!c.ReadOnly) c.Value = "";
+                if (e.KeyCode == Keys.Delete) foreach (DataGridViewCell c in grid.SelectedCells) if (!c.ReadOnly) c.Value = "";
             };
 
             Label hint = new Label { Height = 40, ForeColor = Theme.SubText, TextAlign = ContentAlignment.MiddleLeft,
-                Text = L.T("Shift+Enter starts a new line in a text. A block copied from Excel is pasted with Ctrl+V.") };
+                Text = L.T("Shift+Enter starts a new line in a text. Ctrl+C and Ctrl+V take the cells to Excel and back.") };
             Button ok = Ui.Btn(L.T("OK"), delegate { Apply(); }, 100);
             Theme.Style(ok, true);
             Button cancel = Ui.Btn(L.T("Cancel"), null, 100);
@@ -102,21 +101,6 @@ namespace AutomationCad.Forms
                 case "encoder cable": return L.T("Encoder cable");
                 case "function": return L.T("Function");
                 default: return field;
-            }
-        }
-
-        private void Paste()
-        {
-            string text;
-            try { text = Clipboard.GetText(); } catch (Exception) { return; }
-            if (string.IsNullOrEmpty(text) || grid.CurrentCell == null) return;
-            int r = grid.CurrentCell.RowIndex, c0 = Math.Max(1, grid.CurrentCell.ColumnIndex);
-            foreach (string line in text.Replace("\r", "").TrimEnd('\n').Split('\n'))
-            {
-                if (r >= grid.Rows.Count) break;
-                string[] cells = line.Split('\t');
-                for (int i = 0; i < cells.Length && c0 + i < grid.Columns.Count; i++) grid[c0 + i, r].Value = cells[i].Trim();
-                r++;
             }
         }
 

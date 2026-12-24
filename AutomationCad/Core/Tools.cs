@@ -487,16 +487,19 @@ namespace AutomationCad.Core
         {
             List<IoRow> rows = new List<IoRow>();
             if (string.IsNullOrWhiteSpace(text)) return rows;
-            string[] lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n').Where(l => l.Trim() != "").ToArray();
-            if (lines.Length == 0) return rows;
-            char sep = lines[0].IndexOf('\t') >= 0 ? '\t' : lines[0].IndexOf(';') >= 0 ? ';' : ',';
-            List<string> head = Cells(lines[0], sep).Select(c => c.Trim().ToLowerInvariant()).ToList();
+            string first = text.TrimStart().Split('\n')[0];
+            char sep = first.IndexOf('\t') >= 0 ? '\t' : first.IndexOf(';') >= 0 ? ';' : ',';
+            // from Excel (tabs) a cell may have several lines; a CSV file is read line by line
+            List<List<string>> lines = (sep == '\t' ? Forms.TableClip.Read(text).Select(x => x.Select(c => c.Replace("\n", " ")).ToList())
+                : text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n').Select(l => Cells(l, sep))).Where(x => x.Any(c => c.Trim() != "")).ToList();
+            if (lines.Count == 0) return rows;
+            List<string> head = lines[0].Select(c => c.Trim().ToLowerInvariant()).ToList();
             int ia = Col(head, AddrHeads), id = Col(head, DescHeads), it = Col(head, TagHeads), isy = Col(head, SymHeads), ity = Col(head, TypeHeads);
             int from = 1;
             if (ia < 0 && id < 0 && it < 0) { ia = 0; id = 1; it = 2; from = 0; }
-            for (int i = from; i < lines.Length; i++)
+            for (int i = from; i < lines.Count; i++)
             {
-                List<string> c = Cells(lines[i], sep);
+                List<string> c = lines[i];
                 Func<int, string> get = k => k >= 0 && k < c.Count ? c[k].Trim() : "";
                 IoRow r = new IoRow { Address = get(ia), Description = get(id), Tag = get(it), Symbol = get(isy), Type = get(ity) };
                 if (r.Address == "" && r.Description == "" && r.Tag == "") continue;

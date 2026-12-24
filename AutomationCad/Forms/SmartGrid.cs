@@ -24,7 +24,7 @@ namespace AutomationCad.Forms
 
         /// <summary>A DataGridView drawn into a buffer first: Windows' own one draws every cell straight to the screen, a
         /// quarter of a second or more a scroll step on a full page of a long list.</summary>
-        private sealed class FastGrid : DataGridView
+        private sealed class FastGrid : CopyGrid
         {
             public FastGrid()
             {

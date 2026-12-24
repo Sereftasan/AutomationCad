@@ -192,6 +192,11 @@ namespace AutomationCad.Forms
             table.AddColumn("places", L.T("Places (page.column)"), 22, true);
             table.AddColumn("count", L.T("Parts"), 6, true);
             table.LayoutKey = "devices";
+            CopyGrid cg = (CopyGrid)g;
+            cg.KeyColumns = new[] { "tag" };
+            cg.LineBreak = " / ";
+            cg.PasteStarts += delegate { Project p = GetProject != null ? GetProject() : null; if (p != null) p.BeginChanges(); };
+            cg.PasteEnds += delegate { Project p = GetProject != null ? GetProject() : null; if (p == null) return; p.EndChanges(); if (Changed != null) Changed(); BeginInvoke((Action)Fill); };
             g.SelectionChanged += delegate
             {
                 if (filling || g.CurrentRow == null) return;
@@ -271,7 +276,8 @@ namespace AutomationCad.Forms
             if (d == null) return;
             string name = table.Grid.Columns[col].Name;
             string value = Convert.ToString(r.Cells[col].Value ?? "").Trim();
-            p.BeginChanges();
+            bool one = !((CopyGrid)table.Grid).Pasting;             // a pasted block is one step to undo
+            if (one) p.BeginChanges();
             try
             {
                 if (name == "tag")
@@ -295,7 +301,8 @@ namespace AutomationCad.Forms
                     d.Main.Component = value;
                 }
             }
-            finally { p.EndChanges(); }
+            finally { if (one) p.EndChanges(); }
+            if (!one) return;
             if (Changed != null) Changed();
             BeginInvoke((Action)Fill);
         }
@@ -587,7 +594,7 @@ namespace AutomationCad.Forms
     // =====================================================================
     public class PlcIoForm : Form
     {
-        private readonly DataGridView grid = new DataGridView();
+        private readonly CopyGrid grid = new CopyGrid();
         private readonly TextBox plcTag = new TextBox(), partNo = new TextBox(), strip = new TextBox(), plus = new TextBox(), minus = new TextBox();
         private readonly ComboBox perPage = new ComboBox(), inSym = new ComboBox(), outSym = new ComboBox();
         private readonly CheckBox octal = new CheckBox(), wireNo = new CheckBox(), cards = new CheckBox();
@@ -621,13 +628,13 @@ namespace AutomationCad.Forms
             grid.Columns[0].FillWeight = 14; grid.Columns[1].FillWeight = 50; grid.Columns[2].FillWeight = 14; grid.Columns[3].FillWeight = 22;
             grid.KeyDown += delegate(object s, KeyEventArgs e)
             {
-                if (e.Control && e.KeyCode == Keys.V) { PasteInto(grid.CurrentCell != null ? grid.CurrentCell.RowIndex : 0, grid.CurrentCell != null ? grid.CurrentCell.ColumnIndex : 0); e.Handled = true; }
                 if (e.KeyCode == Keys.Delete && !grid.IsCurrentCellInEditMode)
                 {
                     foreach (DataGridViewCell c in grid.SelectedCells) c.Value = null;
                     e.Handled = true;
                 }
             };
+            grid.OwnPaste = delegate { PasteInto(grid.CurrentCell != null ? grid.CurrentCell.RowIndex : 0, grid.CurrentCell != null ? grid.CurrentCell.ColumnIndex : 0); };
             grid.RowsAdded += delegate { UpdateCount(); };
             grid.RowsRemoved += delegate { UpdateCount(); };
             grid.CellEndEdit += delegate { UpdateCount(); };
@@ -753,16 +760,15 @@ namespace AutomationCad.Forms
             catch (Exception) { return; }
             if (string.IsNullOrEmpty(text)) return;
             List<IoRow> parsed = PlcIo.Parse(text);
-            string[] lines = text.Replace("\r\n", "\n").TrimEnd('\n').Split('\n');
-            bool header = parsed.Count < lines.Count(l => l.Trim() != "");
+            List<string[]> lines = TableClip.Read(text);
+            bool header = parsed.Count < lines.Count(l => l.Any(x => x.Trim() != ""));
             if (header || col == 0) { foreach (IoRow r in parsed) AddRow(r); }
             else
             {
                 // plain cells pasted from the current cell on
-                foreach (string line in lines)
+                foreach (string[] cells in lines)
                 {
                     while (row >= grid.Rows.Count - 1) grid.Rows.Add();
-                    string[] cells = line.Split('\t');
                     for (int i = 0; i < cells.Length && col + i < grid.Columns.Count; i++) grid.Rows[row].Cells[col + i].Value = cells[i].Trim();
                     row++;
                 }
@@ -825,7 +831,7 @@ namespace AutomationCad.Forms
     public class CablesForm : Form
     {
         private readonly Project project;
-        private readonly DataGridView grid = new DataGridView();
+        private readonly CopyGrid grid = new CopyGrid();
 
         public CablesForm(Project p)
         {
@@ -856,6 +862,7 @@ namespace AutomationCad.Forms
             grid.Columns.Add("pages", L.T("Pages"));
             float[] w = { 12, 16, 30, 8, 10, 10, 14 };
             for (int i = 0; i < w.Length; i++) grid.Columns[i].FillWeight = w[i];
+            grid.KeyColumns = new[] { "tag" };
             grid.Columns["used"].ReadOnly = true;
             grid.Columns["pages"].ReadOnly = true;
             grid.Columns["used"].DefaultCellStyle.ForeColor = Theme.SubText;

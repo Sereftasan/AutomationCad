@@ -19,7 +19,7 @@ namespace AutomationCad.Forms
         private readonly TextBox device = new TextBox();
         private readonly NumericUpDown columns = new NumericUpDown { Minimum = 1, Maximum = 12 };
         private readonly NumericUpDown size = new NumericUpDown { Minimum = 1.5m, Maximum = 8, DecimalPlaces = 1, Increment = 0.5m };
-        private readonly DataGridView grid = new DataGridView();
+        private readonly CopyGrid grid = new CopyGrid();
         private readonly PictureBox preview = new PictureBox();
 
         public ParamTableForm(Project p, ParamTableEntity t)
@@ -82,10 +82,10 @@ namespace AutomationCad.Forms
             foreach (ParamItem i in t.Items) grid.Rows.Add(i.Name, i.Value, i.Note);
             grid.CellValueChanged += delegate { ShowPreview(); };
             grid.RowsRemoved += delegate { ShowPreview(); };
+            grid.OwnPaste = Paste;
             grid.KeyDown += delegate(object o, KeyEventArgs e)
             {
-                if (e.Control && e.KeyCode == Keys.V) { Paste(); e.Handled = true; }
-                else if (e.Alt && (e.KeyCode == Keys.Up || e.KeyCode == Keys.Down)) { MoveRow(e.KeyCode == Keys.Up ? -1 : 1); e.Handled = true; }
+                if (e.Alt && (e.KeyCode == Keys.Up || e.KeyCode == Keys.Down)) { MoveRow(e.KeyCode == Keys.Up ? -1 : 1); e.Handled = true; }
                 else if (e.KeyCode == Keys.Delete && grid.SelectedRows.Count == 0) foreach (DataGridViewCell c in grid.SelectedCells) c.Value = "";
             };
 
@@ -187,9 +187,9 @@ namespace AutomationCad.Forms
         public static List<string[]> Parse(string text, int firstColumn)
         {
             List<string[]> rows = new List<string[]>();
-            foreach (string line in text.Replace("\r", "").TrimEnd('\n').Split('\n'))
+            foreach (string[] line in TableClip.Read(text))
             {
-                string[] cells = line.Split('\t').Select(x => x.Trim()).ToArray();
+                string[] cells = line.Select(x => x.Trim()).ToArray();
                 if (firstColumn == 0 && cells.Any(x => x != "") && cells.Where(x => x != "").All(x => Regex.IsMatch(x, @"^[^=:]+[=:].*$")))
                     foreach (string x in cells.Where(q => q != "")) { int at = x.IndexOfAny(new[] { '=', ':' }); rows.Add(new[] { x.Substring(0, at).Trim(), x.Substring(at + 1).Trim() }); }
                 else rows.Add(cells);

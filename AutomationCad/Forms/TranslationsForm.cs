@@ -101,6 +101,7 @@ namespace AutomationCad.Forms
             g.AllowUserToDeleteRows = false;
             g.SelectionMode = DataGridViewSelectionMode.CellSelect;
             table.ExtraFilter = RowFilter;
+            ((CopyGrid)g).KeyColumns = new[] { "key" };          // a list back from Excel finds its keys, in any order
             g.SelectionChanged += delegate { if (!loading) ShowUses(); };
             g.CellValueChanged += delegate { if (!loading) SetDirty(); };
             g.CellEndEdit += delegate(object s, DataGridViewCellEventArgs e)

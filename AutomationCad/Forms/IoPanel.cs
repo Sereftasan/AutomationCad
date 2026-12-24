@@ -49,6 +49,11 @@ namespace AutomationCad.Forms
             g.CellEndEdit += delegate(object s, DataGridViewCellEventArgs e) { if (!filling) CellChanged(e.RowIndex, e.ColumnIndex); };
             g.CellDoubleClick += delegate(object s, DataGridViewCellEventArgs e) { if (e.RowIndex >= 0 && g.Columns[e.ColumnIndex].ReadOnly) Go(LineAt(e.RowIndex)); };
             g.CellMouseClick += Menu;
+            CopyGrid cg = (CopyGrid)g;
+            cg.KeyColumns = new[] { "plc", "address" };
+            cg.LineBreak = " / ";
+            cg.PasteStarts += delegate { Project p = GetProject != null ? GetProject() : null; if (p != null) p.BeginChanges(); };
+            cg.PasteEnds += delegate { Project p = GetProject != null ? GetProject() : null; if (p == null) return; p.EndChanges(); if (Changed != null) Changed(); BeginInvoke((Action)Fill); };
 
             onlyChanged.Text = L.T("Only the changes");
             onlyChanged.CheckedChanged += delegate { Fill(); };
@@ -230,8 +235,8 @@ namespace AutomationCad.Forms
             string name = table.Grid.Columns[col].Name, value = Convert.ToString(table.Grid.Rows[row].Cells[col].Value ?? "").Trim();
             string old = name == "device" ? l.Device == null ? "" : l.Device.Tag : name == "part" ? l.Device == null ? "" : l.Device.Component : name == "wire" ? l.Wire : name.StartsWith("text.") ? l.Text(p, name.Substring(5)).Replace("\n", " / ") : value;
             if (value == old) return;
-            bool changed = true;
-            p.BeginChanges();
+            bool changed = true, one = !((CopyGrid)table.Grid).Pasting;      // a pasted block is one step to undo
+            if (one) p.BeginChanges();
             try
             {
                 if (name == "device") changed = Device(p, l, value);
@@ -239,7 +244,8 @@ namespace AutomationCad.Forms
                 else if (name == "wire") { if (l.Free) changed = false; else IoMap.SetWire(l, value); }
                 else if (name.StartsWith("text.")) IoMap.SetText(p, l, name.Substring(5), value);
             }
-            finally { p.EndChanges(); }
+            finally { if (one) p.EndChanges(); }
+            if (!one) return;
             if (changed && Changed != null) Changed();
             BeginInvoke((Action)Fill);
         }
