@@ -230,6 +230,7 @@ namespace AutomationCad.Forms
             drawBar.Items.Add(langPill);
             drawBar.Items.Add(optionsPill);
             drawBar.Items.Add(screenPage);
+            screenButton.Overflow = langPill.Overflow = optionsPill.Overflow = ToolStripItemOverflow.Never;      // when it is narrow the seldom used tools go first
             UpdateScreenPage();
             UpdateOptionsPill();
             BuildRightBar();
@@ -324,6 +325,7 @@ namespace AutomationCad.Forms
 
         private void UpdateScreenPage()
         {
+            PageButtons();
             if (screenPage == null) return;
             Page p = canvas.Page;
             screenPage.Visible = focusMode && p != null;

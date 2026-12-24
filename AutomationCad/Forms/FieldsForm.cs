@@ -8,40 +8,46 @@ using AutomationCad.Core;
 namespace AutomationCad.Forms
 {
     /// <summary>
-    /// The texts of a placed component in one table - the function text of each terminal of a PLC card, a drive's model and axis -
-    /// a column for each language of the project. A block copied from Excel is pasted with Ctrl+V.
+    /// The window of a placed component (double-click): its tag - on the device's other parts too -, part number, description and
+    /// option; and its texts in one table (the function of each terminal of a PLC card, a drive's model and axis), a column for each
+    /// language of the project.
     /// </summary>
     public class FieldsForm : Form
     {
         private readonly SymbolEntity symbol;
         private readonly Project project;
         private readonly CopyGrid grid = new CopyGrid();
-        private readonly TextBox tag = new TextBox();
+        private readonly TextBox tag = new TextBox(), description = new TextBox();
+        private readonly ComboBox part = new ComboBox(), option = new ComboBox();
+        private readonly CheckBox others = new CheckBox();
+        private readonly Label partInfo = new Label();
+        private readonly List<Device> devices;
+        private readonly Device device;
         private readonly List<string> langs;
 
         /// <summary>Whether a symbol has texts to fill in.</summary>
         public static bool Has(SymbolEntity s) { return s != null && s.Def != null && s.Def.Graphics.OfType<TextEntity>().Any(t => t.Field != ""); }
 
-        public FieldsForm(Project p, SymbolEntity s)
+        public FieldsForm(Project p, Page page, SymbolEntity s)
         {
             project = p;
             symbol = s;
             langs = p.Languages.Count > 0 ? p.Languages.ToList() : new List<string> { App.Lang };
             Theme.Apply(this);
-            Text = s.Def.Name.Get(L.Lang) + (s.Tag != "" ? "  " + s.Tag : "");
+            Text = L.T("Component") + (s.Tag != "" ? "  " + s.Tag : "");
+            devices = DeviceTools.Build(p);
+            device = s.Tag == "" ? null : devices.FirstOrDefault(d => string.Equals(d.Tag, s.Tag, StringComparison.OrdinalIgnoreCase));
             StartPosition = FormStartPosition.CenterParent;
             MinimizeBox = false;
             ShowInTaskbar = false;
-            List<TextEntity> fields = s.Def.Graphics.OfType<TextEntity>().Where(t => t.Field != "").ToList();
-            ClientSize = new Size(260 + 260 * langs.Count, Math.Min(760, 190 + 34 * fields.Count));
+            List<TextEntity> fields = s.Def == null ? new List<TextEntity>() : s.Def.Graphics.OfType<TextEntity>().Where(t => t.Field != "").ToList();
+            PropertiesHeader head = new PropertiesHeader();
+            head.Set(p, page, new List<Entity> { s });
+            Panel top = BuildTop();
+            int width = Math.Max(620, fields.Count == 0 ? 0 : 260 + 260 * langs.Count), height = 20 + head.Height + top.Height + 50 + (fields.Count == 0 ? 0 : 40 + 40 + 34 * fields.Count);
+            ClientSize = new Size(width, Math.Min(Math.Min(860, Screen.PrimaryScreen.WorkingArea.Height - 80), height));
+            MinimumSize = new Size(560, Math.Min(height, 420));
             Padding = new Padding(14, 10, 14, 10);
-
-            Label tl = new Label { Text = L.T("Tag"), AutoSize = true, Location = new Point(0, 8), ForeColor = Theme.SubText };
-            Panel top = new Panel { Height = 40 };
-            tag.SetBounds(110, 4, 140, 26);
-            tag.Text = s.Tag;
-            top.Controls.Add(tl);
-            top.Controls.Add(tag);
 
             grid.Dock = DockStyle.Fill;
             grid.AllowUserToAddRows = grid.AllowUserToDeleteRows = grid.AllowUserToResizeRows = false;
@@ -82,14 +88,107 @@ namespace AutomationCad.Forms
             Button cancel = Ui.Btn(L.T("Cancel"), null, 100);
             cancel.DialogResult = DialogResult.Cancel;
             CancelButton = cancel;
+            AcceptButton = ok;
             FlowLayoutPanel buttons = Ui.Row(DockStyle.Bottom, cancel, ok);
             buttons.FlowDirection = FlowDirection.RightToLeft;
+            Ui.Add(this, head, DockStyle.Top);
             Ui.Add(this, top, DockStyle.Top);
             Ui.Add(this, buttons, DockStyle.Bottom);
-            Ui.Add(this, hint, DockStyle.Bottom);
-            Ui.Add(this, grid, DockStyle.Fill);
-            grid.BringToFront();
-            if (grid.Rows.Count > 0) grid.CurrentCell = grid[1, 0];
+            if (fields.Count > 0)
+            {
+                Ui.Add(this, hint, DockStyle.Bottom);
+                Ui.Add(this, grid, DockStyle.Fill);
+                grid.BringToFront();
+                grid.CurrentCell = grid[1, 0];
+            }
+            Shown += delegate { if (fields.Count > 0) grid.Focus(); else { tag.Focus(); tag.SelectAll(); } };
+        }
+
+        /// <summary>Tag, part number, description, option.</summary>
+        private Panel BuildTop()
+        {
+            const int left = 124;
+            Panel top = new Panel();
+            int y = 12;
+            Action<string> caption = t => top.Controls.Add(new Label { Text = L.T(t), AutoSize = true, Location = new Point(2, y + 4), ForeColor = Theme.SubText });
+            int more = device == null ? 0 : device.Parts.Count(x => x.Symbol != symbol);
+
+            caption("Tag");
+            tag.SetBounds(left, y, 140, 26);
+            tag.Text = symbol.Tag;
+            others.AutoSize = true;
+            others.Location = new Point(left + 156, y + 3);
+            others.Visible = more > 0;
+            others.Text = string.Format(L.T("also on its other parts: {0}"), more == 0 ? "" : Places(device.Parts.Where(x => x.Symbol != symbol)));
+            // a potential's arrows stand on many pages: only when asked
+            bool all = more > 0 && !device.IsReference;
+            others.Checked = all;
+            // the tag of another device: this part goes to it, the others stay
+            tag.TextChanged += delegate { others.Checked = all && !Exists(tag.Text.Trim()); };
+            top.Controls.Add(tag);
+            top.Controls.Add(others);
+            y += 36;
+
+            caption("Part number");
+            part.SetBounds(left, y, 260, 26);
+            List<string> numbers = App.Lib.Components.Where(c => string.Equals(c.Symbol, symbol.Symbol, StringComparison.OrdinalIgnoreCase)).Select(c => c.PartNo).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+            if (numbers.Count == 0) numbers = App.Lib.Components.Select(c => c.PartNo).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+            part.Items.AddRange(numbers.Cast<object>().ToArray());
+            part.DropDownStyle = ComboBoxStyle.DropDown;
+            part.AutoCompleteSource = AutoCompleteSource.ListItems;
+            part.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            part.Text = symbol.Component;
+            partInfo.SetBounds(left, y + 30, 480, 20);
+            partInfo.AutoEllipsis = true;
+            partInfo.ForeColor = Theme.SubText;
+            part.TextChanged += delegate { ShowPart(); };
+            ShowPart();
+            top.Controls.Add(part);
+            top.Controls.Add(partInfo);
+            y += 58;
+
+            caption("Description");
+            description.Multiline = true;
+            description.AcceptsReturn = true;
+            description.ScrollBars = ScrollBars.Vertical;
+            description.SetBounds(left, y, 440, 46);
+            description.Text = (symbol.Description ?? "").Replace("\r", "").Replace("\n", "\r\n");
+            top.Controls.Add(description);
+            y += 56;
+
+            if (project.Options.Count > 0 || symbol.Opt != "")
+            {
+                caption("Option");
+                option.SetBounds(left, y, 260, 26);
+                option.DropDownStyle = ComboBoxStyle.DropDown;
+                option.Items.Add("");
+                foreach (OptionDef o in project.Options) { option.Items.Add(o.Id); option.Items.Add("!" + o.Id); }
+                option.Text = symbol.Opt;
+                top.Controls.Add(option);
+                y += 36;
+            }
+            else option.Text = symbol.Opt;
+            top.Height = y + 6;
+            return top;
+        }
+
+        private static string Places(IEnumerable<Xref.Place> parts)
+        {
+            List<string> l = parts.Select(x => x.Label).Distinct().ToList();
+            return string.Join(", ", l.Take(4)) + (l.Count > 4 ? " ..." : "");
+        }
+
+        private bool Exists(string t) { return t != "" && !string.Equals(t, symbol.Tag, StringComparison.OrdinalIgnoreCase) && devices.Any(d => string.Equals(d.Tag, t, StringComparison.OrdinalIgnoreCase)); }
+
+        /// <summary>What the part number is; without one, where the device's number stands.</summary>
+        private void ShowPart()
+        {
+            string no = part.Text.Trim();
+            Core.Component c = no == "" ? null : App.Lib.FindComponent(no);
+            Xref.Place at = no != "" || device == null ? null : device.Parts.FirstOrDefault(x => x.Symbol != symbol && !string.IsNullOrEmpty(x.Symbol.Component));
+            partInfo.Text = c != null ? string.Join("  \u00b7  ", new[] { c.Manufacturer, c.Description.Get(L.Lang) }.Where(x => !string.IsNullOrEmpty(x)))
+                : no != "" ? L.T("Not in the component database.")
+                : at != null ? string.Format(L.T("{0}'s number is {1}, at {2}."), device.Tag, at.Symbol.Component, at.Label) : "";
         }
 
         private static string Caption(string field)
@@ -127,7 +226,12 @@ namespace AutomationCad.Forms
         private void Apply()
         {
             grid.EndEdit();
-            symbol.Tag = tag.Text.Trim();
+            string was0 = symbol.Tag, now0 = tag.Text.Trim();
+            if (now0 != was0 && others.Visible && others.Checked && was0 != "" && now0 != "") DeviceTools.Rename(project, was0, now0);
+            symbol.Tag = now0;
+            symbol.Component = part.Text.Trim();
+            symbol.Description = description.Text.Replace("\r", "").Trim();
+            symbol.Opt = option.Text.Trim();
             foreach (DataGridViewRow r in grid.Rows)
             {
                 string field = (string)r.Tag;

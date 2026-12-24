@@ -19,13 +19,15 @@ Cihazlar, Tel Numaraları, Çeviriler ve Sorunlar tam sayfa açılır; sağ üst
 
 Her panel sekmesi başka bir kenara veya çizimin altına sürüklenebilir; kenarındaki ok paneli katlar. 
 
-**Daha çok yer, daha az yakınlaştırma.** **Tam ekran** (`F11` ya da çizim araçlarının sağ ucundaki düğme) sayfaya tüm ekranı verir, üstünde yalnız çizim araçları kalır; `Esc` ya da `F11` geri döner. `W` sayfayı pencere genişliğine getirir, `F` tamamını gösterir, `Z` tüm sayfadan farenin yerinde son çalıştığınız yakınlığa ve geri geçer. `PageUp` / `PageDown` önceki / sonraki sayfayı aynı yer ve yakınlıkta gösterir. *Görünüm > Tekerlek Sayfayı Kaydırsın* ile tekerlek kaydırır, `Ctrl`+tekerlek yakınlaştırır (PDF okuyucudaki gibi).
+**Daha çok yer, daha az yakınlaştırma.** **Tam ekran** (`F11` ya da çizim araçlarının sağ ucundaki düğme) sayfaya tüm ekranı verir, üstünde yalnız çizim araçları kalır; `Esc` ya da `F11` geri döner. `W` sayfayı pencere genişliğine getirir, `F` tamamını gösterir, `Z` tüm sayfadan farenin yerinde son çalıştığınız yakınlığa ve geri geçer. `PageUp` / `PageDown` ya da çizim araçlarındaki oklu iki sayfa simgesi önceki / sonraki sayfayı aynı yer ve yakınlıkta gösterir; aralarındaki numaraya tıklamak tüm sayfaları listeler. (Yanlarındaki düz oklar gezdiğiniz yerler arasında geri ve ileri gider.) *Görünüm > Tekerlek Sayfayı Kaydırsın* ile tekerlek kaydırır, `Ctrl`+tekerlek yakınlaştırır (PDF okuyucudaki gibi).
 
 Koyu renklerde sayfa açık çizgili koyu bir kâğıttır; yazdırma, PDF ve DXF her zaman normal beyaz kâğıdı kullanır. Görünür bir şey değiştirmeyen işlemler (kopyalama, kaydetme, sayfa yapıştırma) çizimin altında kısa bir mesajla onaylanır.
 
-### 1.1 Kendi yazıları olan malzemeler
+### 1.1 Malzemenin penceresi
 
-Bir PLC kartı, sürücü ya da invertör **tek malzemedir**: çerçevesi, adlarıyla klemensleri ve yazılarının yerleri (her girişin görevi, sürücünün modeli, eksen) bir aradadır. Doldurmak için **çift tıklayın** (ya da sağ tıklama > **Bu malzemenin yazıları...**): her klemens bir satır, her dil bir sütun. `Ctrl+C` ve `Ctrl+V` yazıları Excel'e götürür ve geri getirir: çok satırlı bir yazı tek hücrede kalır, bütün satırlar hangi sırada olursa olsun kendi klemensini bulur. Programın her tablosunda aynıdır (Cihazlar, Giriş / Çıkışlar, Çeviriler, Kablolar ...): düzenlenemeyen hücreler değişmez, sayfada yapıştırılan blok tek adımda geri alınır. Kart taşınınca hepsi birlikte taşınır; bağlantı noktaları telleri tutar.
+Herhangi bir malzemeye **çift tıklayın** (ya da seçip `Enter`'a basın): etiketi, ne olduğuyla birlikte parça numarası, açıklaması ve opsiyonu tek pencerede. Yeni etiket cihazın diğer parçalarına da verilir (bir rölenin hangi sayfada olursa olsun kontakları; etiketin yanındaki tik yerlerini söyler). Başka bir cihazın etiketini yazarsanız yalnız bu parça ona geçer. Geri alma sayfa sayfadır. Bir **tele** çift tıklamak numarasını sorar.
+
+Bir PLC kartı, sürücü ya da invertör **tek malzemedir**: çerçevesi, adlarıyla klemensleri ve yazılarının yerleri (her girişin görevi, sürücünün modeli, eksen) bir aradadır. Penceresinde parça numarasının altında durur: her klemens bir satır, her dil bir sütun. `Ctrl+C` ve `Ctrl+V` yazıları Excel'e götürür ve geri getirir: çok satırlı bir yazı tek hücrede kalır, bütün satırlar hangi sırada olursa olsun kendi klemensini bulur. Programın her tablosunda aynıdır (Cihazlar, Giriş / Çıkışlar, Çeviriler, Kablolar ...): düzenlenemeyen hücreler değişmez, sayfada yapıştırılan blok tek adımda geri alınır. Kart taşınınca hepsi birlikte taşınır; bağlantı noktaları telleri tutar.
 
 ### 1.2 Sembollerin yanındaki etiketler
 
@@ -193,6 +195,7 @@ Program bir yapay zekâ ile kendiliğinden konuşmaz. Yapay zekânın ihtiyaç d
 | `F` | tüm sayfa |
 | `W` | sayfa pencere genişliğinde |
 | `Z` | tüm sayfa / son çalışılan yakınlık, farenin yerinde |
+| `Enter` | seçili malzemenin penceresi |
 | `Esc` | seçili aracı bitirir; `Enter` teli veya çizgiyi bitirir |
 | ok tuşları | seçimi bir ızgara adımı taşır |
 

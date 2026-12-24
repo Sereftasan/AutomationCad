@@ -140,6 +140,22 @@ namespace AutomationCad.Forms
                 Remember(turned, new Made { Name = name, Size = size });
                 return turned;
             }
+            if (name == "page_before" || name == "page_next")
+            {
+                // a sheet with a chevron to its side: another page, not the way back (the plain arrows)
+                Bitmap b = new Bitmap(size, size, PixelFormat.Format32bppArgb);
+                float s = size / 24f, d = name == "page_next" ? 1 : -1, x = name == "page_next" ? 3 : 10;
+                using (Graphics g = Graphics.FromImage(b))
+                using (Pen p = new Pen(ColorOf("zoom_fit"), 1.7f * s) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.DrawRectangle(p, x * s, 4.5f * s, 11 * s, 15 * s);
+                    float c = name == "page_next" ? 18.5f : 5.5f;
+                    g.DrawLines(p, new[] { new PointF((c - d * 1.5f) * s, 8.5f * s), new PointF((c + d * 2) * s, 12 * s), new PointF((c - d * 1.5f) * s, 15.5f * s) });
+                }
+                Remember(b, new Made { Name = name, Size = size });
+                return b;
+            }
             if (name == "zoom_width")
             {
                 // an arrow to both sides between two edges

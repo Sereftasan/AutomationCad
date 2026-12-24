@@ -996,5 +996,15 @@
   "This is the last page.": "Bu son sayfa.",
   "Wheel Scrolls the Page (Ctrl+wheel zooms)": "Tekerlek Sayfayı Kaydırsın (Ctrl+tekerlek yakınlaştırır)",
   "The sheet and the drawing tools on the whole screen. Esc or F11 goes back; PageUp / PageDown shows the page before / after.": "Sayfa ve çizim araçları tüm ekranda. Esc ya da F11 geri döner; PageUp / PageDown önceki / sonraki sayfayı gösterir.",
-  "Esc or F11: back to the window. PageUp / PageDown: the page before / after.": "Esc ya da F11: pencereye dön. PageUp / PageDown: önceki / sonraki sayfa."
+  "Esc or F11: back to the window. PageUp / PageDown: the page before / after.": "Esc ya da F11: pencereye dön. PageUp / PageDown: önceki / sonraki sayfa.",
+  "The page before this one in the project. The zoom and the place stay.": "Projede bu sayfadan önceki sayfa. Yakınlık ve yer aynı kalır.",
+  "The page after this one in the project. The zoom and the place stay.": "Projede bu sayfadan sonraki sayfa. Yakınlık ve yer aynı kalır.",
+  "Before": "Önceki",
+  "Next": "Sonraki",
+  "Click: go to any page.": "Tıklayın: istediğiniz sayfaya gidin.",
+  "Edit this component...": "Bu malzemeyi düzenle...",
+  "Component": "Malzeme",
+  "also on its other parts: {0}": "diğer parçalarında da: {0}",
+  "Not in the component database.": "Malzeme veritabanında yok.",
+  "{0}'s number is {1}, at {2}.": "{0} numarası: {1}, yeri: {2}."
 }

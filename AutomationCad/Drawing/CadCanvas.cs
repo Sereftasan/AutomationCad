@@ -115,9 +115,11 @@ namespace AutomationCad.Drawing
 
         /// <summary>Double click on a text that uses a translation key.</summary>
         public event Action<TextEntity> KeyTextDoubleClicked;
-        /// <summary>A symbol was double-clicked: its texts are filled in.</summary>
+        /// <summary>A symbol was double-clicked: its window with tag, part number and texts.</summary>
         public Action<SymbolEntity> EditFields;
         public Action<ParamTableEntity> EditTable;
+        /// <summary>A wire was double-clicked: its number.</summary>
+        public Action<WireEntity> EditWire;
         /// <summary>Asked first on Ctrl+V: returns true when the clipboard held something else than drawing parts and it was pasted (a page).</summary>
         public Func<bool> PasteOther;
 
@@ -1291,6 +1293,8 @@ namespace AutomationCad.Drawing
             if (component != null && EditFields != null) { drag = Drag.None; EditFields(component); return; }
             ParamTableEntity table = hit as ParamTableEntity;
             if (table != null && EditTable != null) { drag = Drag.None; EditTable(table); return; }
+            WireEntity wire = hit as WireEntity;
+            if (wire != null && EditWire != null) { drag = Drag.None; EditWire(wire); return; }
             TextEntity t = hit as TextEntity;
             if (t == null || TextPrompt == null) return;
             drag = Drag.None;
@@ -1363,7 +1367,11 @@ namespace AutomationCad.Drawing
                     else if (Tool != CadTool.Select) SetTool(CadTool.Select);
                     else ClearSelection();
                     break;
-                case Keys.Enter: FinishDraft(); break;
+                case Keys.Enter:
+                    // the selected component's window, as a double-click
+                    if (Tool == CadTool.Select && draft.Count == 0 && selection.Count == 1 && selection[0] is SymbolEntity && Editable && EditFields != null) EditFields((SymbolEntity)selection[0]);
+                    else FinishDraft();
+                    break;
                 case Keys.Delete: DeleteSelection(); break;
                 case Keys.R: RotateSelection(!e.Shift); break;                 // R clockwise, Shift+R counter-clockwise
                 case Keys.M: if (e.Shift) FlipSelection(); else MirrorSelection(); break;

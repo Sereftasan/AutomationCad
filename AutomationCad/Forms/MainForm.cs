@@ -144,6 +144,7 @@ namespace AutomationCad.Forms
             canvas.ContextMenuRequested += ShowCanvasMenu;
             canvas.EditFields = EditFields;
             canvas.EditTable = EditTable;
+            canvas.EditWire = w => AskWireNumber(new List<WireEntity> { w });
             canvas.FollowLink = place => GoToUsage(project.Folder, place.Page.Id, place.Symbol.Id);
             canvas.ShowAllLinks = ShowAllLinks;
             canvas.Travel = Travel;
@@ -381,8 +382,8 @@ namespace AutomationCad.Forms
                 Item("Zoom to Fit", delegate { canvas.ZoomFit(); }, "zoom_fit", Keys.None, "F"),
                 Item("Fit the Width", delegate { canvas.ZoomWidth(); }, "zoom_width", Keys.None, "W"),
                 Item("Whole Sheet / Back to the Working Zoom", delegate { canvas.ToggleZoom(); }, null, Keys.None, "Z"),
-                Item("Page Before", delegate { StepPage(-1); }, null, Keys.None, "PageUp"),
-                Item("Next Page", delegate { StepPage(1); }, null, Keys.None, "PageDown"),
+                Item("Page Before", delegate { StepPage(-1); }, "page_before", Keys.None, "PageUp"),
+                Item("Next Page", delegate { StepPage(1); }, "page_next", Keys.None, "PageDown"),
                 WheelItem(),
                 Item("Show Grid", delegate { ToggleGrid(); }, "grid"),
                 Item("Snap to Grid (2.5 mm)", delegate { ToggleSnap(); }, "snap"),
@@ -490,6 +491,14 @@ namespace AutomationCad.Forms
             forwardButton = Tool("forward", "Forward", "Forward", delegate { Travel(1); }, "Alt+Right", "Forward again.");
             backButton.Enabled = back.Count > 0;
             forwardButton.Enabled = forward.Count > 0;
+            Group();
+            // the page before / after in the project's order (the arrows above go through the places visited)
+            pageBefore = Tool("page_before", "Page Before", "Before", delegate { StepPage(-1); canvas.Focus(); }, "PageUp", "The page before this one in the project. The zoom and the place stay.");
+            pageCount = new ToolStripButton("") { DisplayStyle = ToolStripItemDisplayStyle.Text, Font = Theme.Font, ForeColor = Theme.Text, AutoToolTip = false, Margin = new Padding(0), Padding = new Padding(2, 0, 2, 0) };
+            pageCount.Click += delegate { ShowPageMenu(drawBar.PointToScreen(new Point(pageCount.Bounds.X, drawBar.Height))); };
+            RichTip.Attach(pageCount, () => new[] { L.T("Page"), "", L.T("Click: go to any page.") });
+            drawBar.Items.Add(pageCount);
+            pageNext = Tool("page_next", "Next Page", "Next", delegate { StepPage(1); canvas.Focus(); }, "PageDown", "The page after this one in the project. The zoom and the place stay.");
             Group();
             AddToolButton(CadTool.Select, "select", "Select", "Select", "Esc", "Click a part to select it, drag to move it. Drag over empty paper to select with a box.");
             AddToolButton(CadTool.Wire, "wire", "Wire", "Wire", null, "Click the points of the wire. Right-click or Enter finishes, Esc cancels.");
@@ -1841,6 +1850,18 @@ namespace AutomationCad.Forms
             ShowSelectedPage();
         }
 
+        private ToolStripButton pageBefore, pageNext, pageCount;
+
+        private void PageButtons()
+        {
+            if (pageCount == null) return;
+            int i = project == null || canvas.Page == null ? -1 : project.Pages.IndexOf(canvas.Page);
+            pageCount.Text = i < 0 ? "" : canvas.Page.Id + " / " + project.Pages.Count;
+            pageCount.Visible = i >= 0;
+            pageBefore.Enabled = i > 0;
+            pageNext.Enabled = i >= 0 && i < project.Pages.Count - 1;
+        }
+
         /// <summary>The page before / after the open one (PageUp, PageDown); the zoom and the place stay.</summary>
         private void StepPage(int by)
         {
@@ -2290,12 +2311,27 @@ namespace AutomationCad.Forms
         }
 
         /// <summary>The texts of a component (a PLC card's functions, a drive's model) in a table.</summary>
+        private void AskWireNumber(List<WireEntity> wires)
+        {
+            string common = wires.Select(w => w.Label).Distinct().Count() == 1 ? wires[0].Label : "";
+            string label = InputBox.Show(this, L.T("Wire Number..."), L.T("Wire number:"), common);
+            if (label == null) return;
+            foreach (WireEntity w in wires) { w.Label = label.Trim(); w.NoNumber = false; }
+            canvas.CommitChange();
+            UpdateProperties();
+        }
+
         private void EditFields(SymbolEntity s)
         {
-            if (project == null || !FieldsForm.Has(s)) return;
-            using (FieldsForm f = new FieldsForm(project, s))
-                if (f.ShowDialog(this) != DialogResult.OK) return;
-            canvas.CommitChange();
+            if (project == null || s == null || canvas.Page == null) return;
+            project.BeginChanges();
+            using (FieldsForm f = new FieldsForm(project, canvas.Page, s))
+                if (f.ShowDialog(this) != DialogResult.OK) { canvas.Focus(); return; }
+            project.EndChanges();                       // its tag may have changed on other pages too
+            RefreshPages(canvas.Page);
+            UpdateTitle();
+            canvas.Invalidate();
+            canvas.Focus();
             translationsPanel.ReloadIfClean();
             UpdateProperties();
         }
@@ -2530,9 +2566,9 @@ namespace AutomationCad.Forms
             opt.Enabled = any;
             m.Items.Add(opt);
 
-            // a component's texts
+            // a component: its tag, part number, texts
             SymbolEntity one = sel.Count == 1 ? sel[0] as SymbolEntity : null;
-            if (FieldsForm.Has(one)) m.Items.Add(Item("Texts of this component...", delegate { EditFields(one); }, "edit", Keys.None, L.T("Double-click")));
+            if (one != null) m.Items.Add(Item("Edit this component...", delegate { EditFields(one); }, "edit", Keys.None, L.T("Double-click")));
 
             ParamTableEntity table = sel.Count == 1 ? sel[0] as ParamTableEntity : null;
             if (table != null) m.Items.Add(Item("Parameters of this table...", delegate { EditTable(table); }, "table", Keys.None, L.T("Double-click")));
@@ -2556,14 +2592,7 @@ namespace AutomationCad.Forms
             if (wires.Count > 0)
             {
                 m.Items.Add(new ToolStripSeparator());
-                m.Items.Add(Item("Wire Number...", delegate
-                {
-                    string common = wires.Select(w => w.Label).Distinct().Count() == 1 ? wires[0].Label : "";
-                    string label = InputBox.Show(this, L.T("Wire Number..."), L.T("Wire number:"), common);
-                    if (label == null) return;
-                    foreach (WireEntity w in wires) { w.Label = label.Trim(); w.NoNumber = false; }
-                    canvas.CommitChange();
-                }, "wire_numbers"));
+                m.Items.Add(Item("Wire Number...", delegate { AskWireNumber(wires); }, "wire_numbers"));
                 ToolStripMenuItem nonum = Item("No Number Needed", delegate
                 {
                     bool set = !wires.All(w => w.NoNumber);

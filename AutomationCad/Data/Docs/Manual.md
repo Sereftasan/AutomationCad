@@ -19,13 +19,15 @@ Devices, Wire Numbers, Translations and Problems open as whole pages; **Beside t
 
 Every panel tab can be dragged to another side or under the drawing; the arrow at its edge folds it away. 
 
-**More room, less zooming.** **Full screen** (`F11`, or the button at the right end of the drawing tools) gives the sheet the whole screen with only the drawing tools over it; `Esc` or `F11` goes back. `W` makes the sheet as wide as the window, `F` shows it whole, and `Z` goes from the whole sheet to the zoom you worked with - at the mouse - and back. `PageUp` / `PageDown` shows the page before / after at the same place and zoom. *View > Wheel Scrolls the Page* makes the wheel scroll and `Ctrl`+wheel zoom, as in a PDF reader.
+**More room, less zooming.** **Full screen** (`F11`, or the button at the right end of the drawing tools) gives the sheet the whole screen with only the drawing tools over it; `Esc` or `F11` goes back. `W` makes the sheet as wide as the window, `F` shows it whole, and `Z` goes from the whole sheet to the zoom you worked with - at the mouse - and back. `PageUp` / `PageDown`, or the two sheets with an arrow in the drawing tools, show the page before / after at the same place and zoom; a click on the number between them lists all pages. (The plain arrows beside them go back and forward through the places you visited.) *View > Wheel Scrolls the Page* makes the wheel scroll and `Ctrl`+wheel zoom, as in a PDF reader.
 
 The dark colours show the sheet as dark paper with light lines; printing, PDF and DXF always use the normal white paper. Actions that change nothing visible (copy, save, paste a page) are confirmed by a short message at the bottom of the drawing.
 
-### 1.1 Components with their own texts
+### 1.1 A component's window
 
-A PLC card, a drive or an inverter is **one component**: its frame, its terminals with their names, and the places for its texts (the function of each input, the drive's model, the axis). **Double-click** it (or right-click > **Texts of this component...**) to fill them in: one line per terminal, one column per language. `Ctrl+C` and `Ctrl+V` take the texts to Excel and back: a text with several lines stays in one cell, and whole rows find their own terminals again, in any order. The same in every table of the program (Devices, Inputs / Outputs, Translations, Cables ...): cells that cannot be edited stay as they are, and a pasted block is one step to undo on a sheet. Moving the card moves everything with it, and its connection points hold the wires.
+**Double-click** any component (or select it and press `Enter`): its tag, part number with what it is, description and option in one window. A new tag goes to the device's other parts too (the contacts of a relay, on whatever page; the tick beside the tag says where). When you type the tag of another device, only this part goes to it. Undo works page by page. A double-click on a **wire** asks for its number.
+
+A PLC card, a drive or an inverter is **one component**: its frame, its terminals with their names, and the places for its texts (the function of each input, the drive's model, the axis). Its window has them under the part number: one line per terminal, one column per language. `Ctrl+C` and `Ctrl+V` take the texts to Excel and back: a text with several lines stays in one cell, and whole rows find their own terminals again, in any order. The same in every table of the program (Devices, Inputs / Outputs, Translations, Cables ...): cells that cannot be edited stay as they are, and a pasted block is one step to undo on a sheet. Moving the card moves everything with it, and its connection points hold the wires.
 
 ### 1.2 Tags beside the symbols
 
@@ -193,6 +195,7 @@ The program does not talk to an AI by itself. It writes a **prompt** (a text wit
 | `F` | the whole sheet |
 | `W` | the sheet as wide as the window |
 | `Z` | the whole sheet / the zoom worked with, at the mouse |
+| `Enter` | the window of the selected component |
 | `Esc` | end the current tool; `Enter` ends a wire or line |
 | arrow keys | move the selection one grid step |
 
