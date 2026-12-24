@@ -1652,6 +1652,7 @@ namespace AutomationCad.Forms
                 try { p.SaveAs(f.Target, f.ProjectName, f.Stay); }
                 catch (Exception ex) { Ui.Error(this, L.T("The project could not be saved:") + "\n" + ex.Message); return; }
                 AddRecent(f.Target);
+                ProjectLink.Note(f.Target, from, f.Stay || (f.Machines.Count > 0 && !f.Follow));
                 if (f.Stay)
                 {
                     AddRecent(from);
@@ -1661,10 +1662,19 @@ namespace AutomationCad.Forms
                 }
                 p.SeenFile = p.NewestFile();
                 try { History.Save(p, string.Format(L.T("Saved as a new project from {0}"), from), false); } catch (Exception) { }
+                List<string> not = new List<string>();
+                if (f.Follow)
+                {
+                    Cursor = Cursors.WaitCursor;
+                    try { foreach (MachineLink m in f.Machines) if (!m.Follow(from, p.Folder)) not.Add(m.Name); }
+                    finally { Cursor = Cursors.Default; }
+                }
                 Page pg = canvas.Page;
                 project = null;                             // everything shown is read for the new project
                 Activate(p, pg);
-                SetStatus(string.Format(unsaved ? L.T("You are working in {0} now. {1} stays as it was saved last, without the latest changes.") : L.T("You are working in {0} now. {1} stays as it was."), p.Name, was));
+                SetStatus(string.Format(unsaved ? L.T("You are working in {0} now. {1} stays as it was saved last, without the latest changes.") : L.T("You are working in {0} now. {1} stays as it was."), p.Name, was) +
+                    (f.Follow && not.Count == 0 ? "  " + string.Format(L.T("The machine {0} uses it too."), string.Join(", ", f.Machines.Select(m => m.Name))) : ""));
+                if (not.Count > 0) Ui.Error(this, string.Format(L.T("The Automation Suite could not change the machine {0}. Choose the new drawing in its Machine Properties."), string.Join(", ", not)));
             }
         }
 

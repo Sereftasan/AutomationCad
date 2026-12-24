@@ -13,22 +13,26 @@ namespace AutomationCad.Forms
         private readonly TextBox name = new TextBox(), where = new TextBox();
         private readonly Label result = new Label { AutoSize = false, Height = 44, AutoEllipsis = true };
         private readonly CheckBox stay = new CheckBox { Text = L.T("Only make a copy - I go on working in this project"), Height = 30, AutoSize = false };
+        private readonly CheckBox follow = new CheckBox { Height = 30, AutoSize = false, Checked = true, UseMnemonic = false, AutoEllipsis = true };
+        public readonly System.Collections.Generic.List<MachineLink> Machines;       // those of the Automation Suite that use this drawing
         private readonly Button ok;
         private readonly Project project;
 
         public string ProjectName { get { return name.Text.Trim(); } }
         public string Target { get { return Path.Combine(where.Text.Trim(), ProjectLink.SafeName(name.Text)); } }
         public bool Stay { get { return stay.Checked; } }
+        public bool Follow { get { return Machines.Count > 0 && follow.Checked && !stay.Checked; } }
 
         public SaveAsForm(Project p)
         {
             project = p;
+            Machines = MachineLink.AllOf(p.Folder);
             Theme.Apply(this);
             Text = L.T("Save Project As");
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterParent;
             MinimizeBox = MaximizeBox = ShowInTaskbar = false;
-            ClientSize = new Size(620, 280);
+            ClientSize = new Size(620, Machines.Count > 0 ? 312 : 280);
             Padding = new Padding(16, 12, 16, 10);
 
             string own = p.Folder.TrimEnd('\\', '/');
@@ -60,6 +64,13 @@ namespace AutomationCad.Forms
             Ui.Add(this, place, DockStyle.Top);
             Ui.Add(this, result, DockStyle.Top);
             Ui.Add(this, stay, DockStyle.Top);
+            if (Machines.Count > 0)
+            {
+                follow.Text = string.Format(L.T("The machine {0} in the Automation Suite uses the new project from now on"), string.Join(", ", Machines.Select(x => x.Name)));
+                Ui.Add(this, follow, DockStyle.Top);
+                bool was = true;
+                stay.CheckedChanged += delegate { if (stay.Checked) { was = follow.Checked; follow.Checked = false; } else follow.Checked = was; follow.Enabled = !stay.Checked; };
+            }
             Ui.Add(this, buttons, DockStyle.Bottom);
             AcceptButton = ok;
             CancelButton = cancel;

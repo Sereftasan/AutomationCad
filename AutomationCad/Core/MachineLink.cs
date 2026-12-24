@@ -82,6 +82,39 @@ namespace AutomationCad.Core
             catch (Exception) { return null; }
         }
 
+        /// <summary>Every machine that has this drawing and can be changed (its folder and the suite are there).</summary>
+        public static List<MachineLink> AllOf(string projectFolder)
+        {
+            List<MachineLink> r = new List<MachineLink>();
+            try
+            {
+                if (string.IsNullOrEmpty(projectFolder) || !Directory.Exists(Folder)) return r;
+                string mine = Clean(projectFolder);
+                foreach (string f in Directory.GetFiles(Folder, "*.json"))
+                    try
+                    {
+                        MachineLink m = Load(f);
+                        if (m.Drawings.Any(d => string.Equals(Clean(d), mine, StringComparison.OrdinalIgnoreCase)) && System.IO.File.Exists(m.File) && System.IO.File.Exists(m.Suite)) r.Add(m);
+                    }
+                    catch (Exception) { }
+            }
+            catch (Exception) { }
+            return r;
+        }
+
+        /// <summary>Asks the suite to use the drawing in the folder now instead of the one in the folder old. The suite changes its own
+        /// machine.json: the open one at once, else one started for it without a window.</summary>
+        public bool Follow(string old, string now)
+        {
+            try
+            {
+                string args = "\"" + Path.GetDirectoryName(File) + "\" --drawing \"" + Clean(old) + "\" \"" + Clean(now) + "\"";
+                using (Process p = Process.Start(new ProcessStartInfo(Suite, args) { UseShellExecute = false }))
+                    return p.WaitForExit(10000) && p.ExitCode == 0;
+            }
+            catch (Exception) { return false; }
+        }
+
         private static string Clean(string folder)
         {
             try { return Path.GetFullPath(folder).TrimEnd('\\', '/'); } catch (Exception) { return folder.TrimEnd('\\', '/'); }

@@ -1036,5 +1036,8 @@
   "Saved as a new project from {0}": "{0} projesinden farklı kaydedildi",
   "You are working in {0} now. {1} stays as it was saved last, without the latest changes.": "Artık {0} projesinde çalışıyorsunuz. {1} son kaydedildiği gibi kalır, son değişiklikler onda yok.",
   "You are working in {0} now. {1} stays as it was.": "Artık {0} projesinde çalışıyorsunuz. {1} olduğu gibi kalır.",
-  "{0} - copy": "{0} - kopya"
+  "{0} - copy": "{0} - kopya",
+  "The machine {0} in the Automation Suite uses the new project from now on": "Automation Suite'teki {0} makinesi bundan sonra yeni projeyi kullansın",
+  "The machine {0} uses it too.": "{0} makinesi de onu kullanıyor.",
+  "The Automation Suite could not change the machine {0}. Choose the new drawing in its Machine Properties.": "Automation Suite {0} makinesini değiştiremedi. Yeni çizimi Makine Özellikleri'nde seçin."
 }

@@ -41,11 +41,30 @@ namespace AutomationCad.Core
                     if (!string.Equals(made, Path.GetFileNameWithoutExtension(have[0]), StringComparison.OrdinalIgnoreCase)) return;
                 }
                 JsonObject o = new JsonObject();
+                if (have.Length == 1) try { o = Json.ParseObject(File.ReadAllText(have[0])); } catch (Exception) { }     // where it came from stays
                 o["program"] = "AutomationCad";
                 o["name"] = name;
                 o["about"] = "Double-click opens the AutomationCad project in this folder.";
                 App.WriteText(want, Json.Write(o));
                 if (have.Length == 1) File.Delete(have[0]);
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>Notes in the new project's file which one it was saved from, and whether the question if a machine is to use it was
+        /// answered with no: the Automation Suite reads both. The folder stands beside them, a later copy of it is no answer.</summary>
+        public static void Note(string folder, string from, bool notForMachine)
+        {
+            try
+            {
+                foreach (string f in Directory.GetFiles(folder, "*" + Ext).Where(Is))
+                {
+                    JsonObject o = Json.ParseObject(File.ReadAllText(f));
+                    o["from"] = from;
+                    o["savedAs"] = folder;
+                    if (notForMachine) o["notForMachine"] = folder;
+                    App.WriteText(f, Json.Write(o));
+                }
             }
             catch (Exception) { }
         }
