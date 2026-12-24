@@ -74,7 +74,7 @@ namespace AutomationCad.Drawing
             }
         }
 
-        private bool autoFit = true;                   // keep the sheet fitted to the window until the user zooms or pans
+        private bool autoFit = true, autoWidth;        // the sheet as wide as the window; keep the sheet fitted to the window until the user zooms or pans
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern IntPtr GetFocus();
@@ -242,6 +242,7 @@ namespace AutomationCad.Drawing
         public void SetZoomPercent(float percent)
         {
             if (project == null) return;
+            autoWidth = false;
             PointF middle = new PointF(origin.X + ViewW / 2f / zoom, origin.Y + ViewH / 2f / zoom);
             zoom = Math.Max(0.2f, Math.Min(80f, percent / 100f * 96f / 25.4f));
             origin = new PointF(middle.X - ViewW / 2f / zoom, middle.Y - ViewH / 2f / zoom);
@@ -278,13 +279,51 @@ namespace AutomationCad.Drawing
             zoom = Math.Max(0.2f, Math.Min(zx, zy));
             origin = new PointF(-(ViewW / zoom - project.SheetWidth) / 2, -(ViewH / zoom - project.SheetHeight) / 2);
             autoFit = true;
+            autoWidth = false;
             ViewChanged();
         }
+
+        /// <summary>The sheet as wide as the window (it stays so when the window changes its size); the height where it was.</summary>
+        public void ZoomWidth()
+        {
+            if (project == null || ViewW < 20 || ViewH < 20) { UpdateBars(); return; }
+            float middle = autoFit ? 0 : origin.Y + ViewH / 2f / zoom;
+            zoom = Math.Max(0.2f, (ViewW - 12) / project.SheetWidth);
+            float h = ViewH / zoom, m = 6 / zoom, y = middle - h / 2;
+            y = Math.Max(-m, Math.Min(y, project.SheetHeight + m - h));
+            if (h > project.SheetHeight) y = -(h - project.SheetHeight) / 2;
+            origin = new PointF(-(ViewW / zoom - project.SheetWidth) / 2, y);
+            autoFit = false;
+            autoWidth = true;
+            ViewChanged();
+        }
+
+        private float workZoom;                        // the zoom worked with before the whole sheet was shown
+
+        /// <summary>Z: from the whole sheet to the zoom worked with last, at the mouse, and back to the whole sheet.</summary>
+        public void ToggleZoom()
+        {
+            if (project == null) return;
+            if (!autoFit) { workZoom = zoom; ZoomFit(); return; }
+            Point at = PointToClient(MousePosition);
+            if (!ClientRectangle.Contains(at)) at = new Point(ViewW / 2, ViewH / 2);
+            PointF p = ToPage(at);
+            zoom = Math.Min(80f, Math.Max(workZoom, zoom * 1.6f));
+            origin = new PointF(p.X - at.X / zoom, p.Y - at.Y / zoom);
+            autoFit = false;
+            ViewChanged();
+        }
+
+        /// <summary>Nothing is being drawn, placed or selected: Esc has nothing to do on the drawing.</summary>
+        public bool Idle { get { return Tool == CadTool.Select && draft.Count == 0 && selection.Count == 0 && drag == Drag.None; } }
+
+        /// <summary>The wheel scrolls and Ctrl+wheel zooms (else the wheel zooms and Ctrl+wheel scrolls).</summary>
+        public bool WheelScrolls { get; set; }
 
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-            if (autoFit) ZoomFit(); else ViewChanged();
+            if (autoFit) ZoomFit(); else if (autoWidth) ZoomWidth(); else ViewChanged();
         }
 
         private PointF ToPage(Point screen) { return new PointF(screen.X / zoom + origin.X, screen.Y / zoom + origin.Y); }
@@ -1271,10 +1310,11 @@ namespace AutomationCad.Drawing
             float step = -Math.Sign(e.Delta) * 0.12f;
             if ((ModifierKeys & Keys.Shift) != 0)          // Shift + wheel: scroll left / right
                 origin = new PointF(origin.X + step * ViewW / zoom, origin.Y);
-            else if ((ModifierKeys & Keys.Control) != 0)   // Ctrl + wheel: scroll up / down
+            else if (((ModifierKeys & Keys.Control) != 0) != WheelScrolls)   // Ctrl + wheel (or the wheel alone, View menu): scroll up / down
                 origin = new PointF(origin.X, origin.Y + step * ViewH / zoom);
             else                                           // wheel: zoom at the mouse position
             {
+                autoWidth = false;
                 PointF before = ToPage(e.Location);
                 float factor = e.Delta > 0 ? 1.2f : 1 / 1.2f;
                 zoom = Math.Max(0.2f, Math.Min(80f, zoom * factor));
@@ -1328,6 +1368,8 @@ namespace AutomationCad.Drawing
                 case Keys.R: RotateSelection(!e.Shift); break;                 // R clockwise, Shift+R counter-clockwise
                 case Keys.M: if (e.Shift) FlipSelection(); else MirrorSelection(); break;
                 case Keys.F: ZoomFit(); break;
+                case Keys.W: ZoomWidth(); break;
+                case Keys.Z: ToggleZoom(); break;
                 case Keys.T: SetTool(CadTool.Trim); break;
                 case Keys.Left: Nudge(-step, 0); break;
                 case Keys.Right: Nudge(step, 0); break;
@@ -1503,10 +1545,11 @@ namespace AutomationCad.Drawing
         /// <summary>What is shown: the zoom and the place (to come back to it).</summary>
         public float[] View
         {
-            get { return new[] { zoom, origin.X, origin.Y, autoFit ? 1 : 0 }; }
+            get { return new[] { zoom, origin.X, origin.Y, autoFit ? 1 : autoWidth ? 2 : 0 }; }
             set
             {
-                if (value[3] > 0) { ZoomFit(); return; }
+                if (value[3] == 1) { ZoomFit(); return; }
+                autoWidth = value[3] == 2;
                 zoom = value[0];
                 origin = new PointF(value[1], value[2]);
                 autoFit = false;

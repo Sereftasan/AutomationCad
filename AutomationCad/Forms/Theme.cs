@@ -860,6 +860,7 @@ namespace AutomationCad.Forms
             else if (e.Item.ForeColor.ToArgb() == Theme.SubText.ToArgb()) e.TextColor = Theme.SubText;
             else if (e.Item.IsOnDropDown && e.Item is ToolStripMenuItem && e.Text != e.Item.Text) e.TextColor = Theme.SubText;   // the shortcut key
             else e.TextColor = Theme.Text;
+            if (e.Item is ToolStripStatusLabel) e.TextFormat = (e.TextFormat & ~TextFormatFlags.WordBreak) | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
             base.OnRenderItemText(e);
         }
 

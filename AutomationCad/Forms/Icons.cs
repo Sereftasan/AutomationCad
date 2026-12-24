@@ -140,6 +140,24 @@ namespace AutomationCad.Forms
                 Remember(turned, new Made { Name = name, Size = size });
                 return turned;
             }
+            if (name == "zoom_width")
+            {
+                // an arrow to both sides between two edges
+                Bitmap b = new Bitmap(size, size, PixelFormat.Format32bppArgb);
+                float s = size / 24f;
+                using (Graphics g = Graphics.FromImage(b))
+                using (Pen p = new Pen(ColorOf("zoom_fit"), 1.7f * s) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+
+                    foreach (float x in new[] { 3f, 21f }) g.DrawLine(p, x * s, 5 * s, x * s, 19 * s);
+                    g.DrawLine(p, 7 * s, 12 * s, 17 * s, 12 * s);
+                    g.DrawLines(p, new[] { new PointF(9.5f * s, 9 * s), new PointF(6.5f * s, 12 * s), new PointF(9.5f * s, 15 * s) });
+                    g.DrawLines(p, new[] { new PointF(14.5f * s, 9 * s), new PointF(17.5f * s, 12 * s), new PointF(14.5f * s, 15 * s) });
+                }
+                Remember(b, new Made { Name = name, Size = size });
+                return b;
+            }
             if (keepOriginal.Contains(name)) return Original(name, size);
             Image img = Tinted(name, size, ColorOf(name));
             Remember(img, new Made { Name = name, Size = size });

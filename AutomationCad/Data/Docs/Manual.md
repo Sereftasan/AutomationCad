@@ -17,13 +17,15 @@ The window is laid out like the Automation Suite: one row at the top, the list o
 
 Devices, Wire Numbers, Translations and Problems open as whole pages; **Beside the drawing** at their top right puts the same table under the drawing. While you draw, `F8`, `Ctrl+D` and the icons open them there directly. A double-click on a line shows the part on its sheet.
 
-Every panel tab can be dragged to another side or under the drawing; the arrow at its edge folds it away. **Focus on the Page** (`F11`) shows the page alone.
+Every panel tab can be dragged to another side or under the drawing; the arrow at its edge folds it away. 
+
+**More room, less zooming.** **Full screen** (`F11`, or the button at the right end of the drawing tools) gives the sheet the whole screen with only the drawing tools over it; `Esc` or `F11` goes back. `W` makes the sheet as wide as the window, `F` shows it whole, and `Z` goes from the whole sheet to the zoom you worked with - at the mouse - and back. `PageUp` / `PageDown` shows the page before / after at the same place and zoom. *View > Wheel Scrolls the Page* makes the wheel scroll and `Ctrl`+wheel zoom, as in a PDF reader.
 
 The dark colours show the sheet as dark paper with light lines; printing, PDF and DXF always use the normal white paper. Actions that change nothing visible (copy, save, paste a page) are confirmed by a short message at the bottom of the drawing.
 
 ### 1.1 Components with their own texts
 
-A PLC card, a drive or an inverter is **one component**: its frame, its terminals with their names, and the places for its texts (the function of each input, the drive's model, the axis). **Double-click** it (or right-click > **Texts of this component...**) to fill them in: one line per terminal, one column per language. A block copied from Excel goes in with `Ctrl+V`. Moving the card moves everything with it, and its connection points hold the wires.
+A PLC card, a drive or an inverter is **one component**: its frame, its terminals with their names, and the places for its texts (the function of each input, the drive's model, the axis). **Double-click** it (or right-click > **Texts of this component...**) to fill them in: one line per terminal, one column per language. `Ctrl+C` and `Ctrl+V` take the texts to Excel and back: a text with several lines stays in one cell, and whole rows find their own terminals again, in any order. The same in every table of the program (Devices, Inputs / Outputs, Translations, Cables ...): cells that cannot be edited stay as they are, and a pasted block is one step to undo on a sheet. Moving the card moves everything with it, and its connection points hold the wires.
 
 ### 1.2 Tags beside the symbols
 
@@ -176,7 +178,8 @@ The program does not talk to an AI by itself. It writes a **prompt** (a text wit
 | `F1` | this manual |
 | `Alt+Home`, `Alt+1` | Home, the drawing |
 | `Ctrl+B` | the list at the left: names or icons only |
-| `F11` | the page alone, and back |
+| `F11` | full screen, and back |
+| `PageUp`, `PageDown` | the page before / after |
 | `F5` | reload the project from the disk |
 | `F8` | verify the project |
 | `F9` | update the generated lists |
@@ -187,7 +190,9 @@ The program does not talk to an AI by itself. It writes a **prompt** (a text wit
 | `Ctrl+Shift+P` | select the whole potential of the selected wire |
 | `R`, `Shift+R`, `M`, `Shift+M` | rotate, mirror, flip |
 | `T` | trim |
-| `F` | zoom to fit |
+| `F` | the whole sheet |
+| `W` | the sheet as wide as the window |
+| `Z` | the whole sheet / the zoom worked with, at the mouse |
 | `Esc` | end the current tool; `Enter` ends a wire or line |
 | arrow keys | move the selection one grid step |
 

@@ -145,8 +145,8 @@ namespace AutomationCad.Forms
     /// </summary>
     public class PageTabStrip : Control
     {
-        public const int StripHeight = 44, MaxTabs = 16;
-        private const int TabTop = 8, PlusSize = 28, CloseSize = 16, Pad = 12;
+        public const int StripHeight = 32, MaxTabs = 16;
+        private const int TabTop = 3, PlusSize = 24, CloseSize = 16, Pad = 10;
         public readonly List<PageTab> Tabs = new List<PageTab>();
         public PageTab Active;
         /// <summary>The text of a tab: (tab, short) - short = only the page number.</summary>
@@ -289,7 +289,7 @@ namespace AutomationCad.Forms
                     }
                 }
                 else if (i == hover)
-                    Theme.FillRound(g, Theme.Hover, new RectangleF(r.X + 3, r.Y + 3, r.Width - 6, r.Height - 9), 7);
+                    Theme.FillRound(g, Theme.Hover, new RectangleF(r.X + 3, r.Y + 2, r.Width - 6, r.Height - 5), 7);
                 Color fg = active ? Theme.AccentText : Theme.Text;
                 Glyphs.Draw(g, "page", new RectangleF(r.X + Pad, r.Y + (r.Height - 16) / 2f, 16, 16), active ? Theme.AccentText : Theme.SubText);
                 int tx = r.X + Pad + 16 + 6;
@@ -312,7 +312,7 @@ namespace AutomationCad.Forms
                     }
             }
             if (hoverPlus) Theme.FillRound(g, Theme.Hover, plus, 7);
-            Glyphs.Draw(g, "plus", new RectangleF(plus.X + 7, plus.Y + 7, plus.Width - 14, plus.Height - 14), Theme.SubText);
+            Glyphs.Draw(g, "plus", new RectangleF(plus.X + 6, plus.Y + 6, plus.Width - 12, plus.Height - 12), Theme.SubText);
             Theme.PaintCardCorners(this, g);
         }
 

@@ -20,7 +20,7 @@ namespace AutomationCad.Forms
         public Action<Issue> GoTo;
         public Action<int, int> Checked;            // the check ran: errors, warnings
 
-        private readonly Panel head = new Panel { Height = 70 };
+        private readonly Panel head = new Panel { Height = 56 };
         private readonly Panel page = new Panel { AutoScroll = true };
         private readonly FlowLayoutPanel buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, WrapContents = false };
         private readonly TableLayoutPanel tiles = new TableLayoutPanel { RowCount = 1, Height = 126 };
@@ -28,7 +28,7 @@ namespace AutomationCad.Forms
         private readonly Timer check = new Timer { Interval = 60 };
         private HomeCard versions, others;
         private StatTile problems;
-        private string title = "", detail = "";
+        private string title = "";
         private Project shown;
 
         public ProjectHome()
@@ -37,14 +37,13 @@ namespace AutomationCad.Forms
             head.Controls.Add(buttons);
             buttons.Dock = DockStyle.Right;
             buttons.Width = 480;
-            buttons.Padding = new Padding(0, 16, 4, 0);
+            buttons.Padding = new Padding(0, 9, 4, 0);
             head.Resize += delegate { head.Invalidate(); };
             head.Paint += delegate(object s, PaintEventArgs e)
             {
                 using (SolidBrush b = new SolidBrush(Theme.Window)) e.Graphics.FillRectangle(b, head.ClientRectangle);
                 int w = Math.Max(50, head.Width - buttons.Width - 20);
-                TextRenderer.DrawText(e.Graphics, title, Theme.PageTitle, new Rectangle(8, 4, w, 36), Theme.Text, TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
-                TextRenderer.DrawText(e.Graphics, detail, Theme.Font, new Rectangle(12, 40, w, 22), Theme.SubText, TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+                TextRenderer.DrawText(e.Graphics, title, Theme.PageTitle, new Rectangle(8, 9, w, 36), Theme.Text, TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
             };
             page.Resize += delegate { Arrange(); };
             page.Controls.Add(tiles);
@@ -107,7 +106,6 @@ namespace AutomationCad.Forms
         private void FillEmpty()
         {
             title = "AutomationCad";
-            detail = L.T("Electrical and pneumatic drawings of machines");
             next.Add(new NextCard(Theme.Info, "open", L.T("Open a project"), L.T("A folder with a project.json - it is added to the projects that are open."), "", () => Run("open"), null, Act(L.T("Open"), () => Run("open"))));
             next.Add(new NextCard(Theme.Info, "new", L.T("New project"), L.T("An empty project in a folder of its own."), "", () => Run("new"), null, Act(L.T("New"), () => Run("new"))));
             next.Add(new NextCard(Theme.Purple, "ai_help", L.T("Ask an AI how to do it"), L.T("Makes a prompt with the manual and your question for an AI chat."), "AI", () => Run("aihelp"), null, Act(L.T("Ask"), () => Run("aihelp"))));
@@ -116,8 +114,7 @@ namespace AutomationCad.Forms
         private void FillProject(Project p)
         {
             title = p.Name != "" ? p.Name : Path.GetFileName(p.Folder.TrimEnd('\\', '/'));
-            detail = string.Join("  \u00b7  ", new[] { p.Customer, p.Revision != "" ? L.T("Revision") + " " + p.Revision : "", p.Folder }.Where(s => !string.IsNullOrEmpty(s)));
-            buttons.Controls.Add(Ui.IconBtn("add", L.T("New page"), delegate { Run("add"); }, 130, true));
+            buttons.Controls.Add(Ui.IconBtn("add", L.T("New page"), delegate { Run("add"); }, 130));
             buttons.Controls.Add(Ui.IconBtn("print_preview", L.T("Print Preview"), delegate { Run("preview"); }, 130));
             buttons.Controls.Add(Ui.IconBtn("properties", L.T("Properties"), delegate { Run("properties"); }, 120));
 

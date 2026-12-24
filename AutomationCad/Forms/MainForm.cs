@@ -172,6 +172,7 @@ namespace AutomationCad.Forms
             };
 
             BuildUi();
+            CopyGrid.Say = t => SetStatus(t);
 
             Load += delegate
             {
@@ -207,6 +208,7 @@ namespace AutomationCad.Forms
             FormClosing += delegate(object s, FormClosingEventArgs e)
             {
                 if (!translationsPanel.ConfirmLeave(true) || !ConfirmCloseAll()) { e.Cancel = true; return; }
+                SetFocusMode(false);
                 HideCommandList();
                 RichTip.HideTip();
                 SaveOpenList();
@@ -273,7 +275,7 @@ namespace AutomationCad.Forms
             b.AutoSize = false;
             b.ImageScaling = ToolStripItemImageScaling.None;
             b.DisplayStyle = ToolStripItemDisplayStyle.Image;
-            int s = toolTarget == drawBar ? 34 : 38;
+            int s = toolTarget == drawBar ? 32 : 36;
             b.Size = new Size(s, s);
         }
 
@@ -374,9 +376,14 @@ namespace AutomationCad.Forms
                 Item("Drawing", delegate { ShowView("drawing"); }, "pages", Keys.Alt | Keys.D1),
                 new ToolStripSeparator(),
                 sideListItem = Item("Side List", delegate { ToggleSideList(); }, "dock_left", Keys.Control | Keys.B),
-                focusItem = Item("Focus on the Page", delegate { SetFocusMode(!focusMode); }, "zoom_fit", Keys.F11),
+                focusItem = Item("Full Screen", delegate { SetFocusMode(!focusMode); }, "float", Keys.F11),
                 new ToolStripSeparator(),
                 Item("Zoom to Fit", delegate { canvas.ZoomFit(); }, "zoom_fit", Keys.None, "F"),
+                Item("Fit the Width", delegate { canvas.ZoomWidth(); }, "zoom_width", Keys.None, "W"),
+                Item("Whole Sheet / Back to the Working Zoom", delegate { canvas.ToggleZoom(); }, null, Keys.None, "Z"),
+                Item("Page Before", delegate { StepPage(-1); }, null, Keys.None, "PageUp"),
+                Item("Next Page", delegate { StepPage(1); }, null, Keys.None, "PageDown"),
+                WheelItem(),
                 Item("Show Grid", delegate { ToggleGrid(); }, "grid"),
                 Item("Snap to Grid (2.5 mm)", delegate { ToggleSnap(); }, "snap"),
                 Item("Show Open Wire Ends", delegate { ToggleOpenEnds(); }, "open_ends"),
@@ -501,7 +508,8 @@ namespace AutomationCad.Forms
             Tool("make_symbol", "Create Symbol from Selection...", "Make symbol", delegate { CreateSymbol(); }, null, "Save the selected lines, wires and texts as a new library symbol.");
             Tool("explode", "Explode Symbol (to change it)", "Explode", delegate { ExplodeSymbol(); }, null, "Turn a placed symbol into lines and texts so it can be changed.");
             Group();
-            Tool("zoom_fit", "Zoom to Fit", "Fit", delegate { canvas.ZoomFit(); }, "F", "Show the whole sheet.");
+            Tool("zoom_fit", "Zoom to Fit", "Fit", delegate { canvas.ZoomFit(); }, "F", "Show the whole sheet. Z goes from the whole sheet to the zoom you worked with, at the mouse, and back.");
+            Tool("zoom_width", "Fit the Width", "Width", delegate { canvas.ZoomWidth(); canvas.Focus(); }, "W", "The sheet as wide as the window: larger, the rest with the wheel (Ctrl) or the scroll bar.");
             gridButton = Tool("grid", "Show Grid", "Grid", delegate { ToggleGrid(); }, null, "Show or hide the grid dots.");
             snapButton = Tool("snap", "Snap to Grid (2.5 mm)", "Snap", delegate { ToggleSnap(); }, null, "Points jump to the 2.5 mm grid while you draw.");
             openEndsButton = Tool("open_ends", "Show Open Wire Ends", "Open ends", delegate { ToggleOpenEnds(); }, null, "Mark the wire ends that are not connected (on the screen only).");
@@ -1080,9 +1088,11 @@ namespace AutomationCad.Forms
                 case CadTool.Symbol: hint = L.T("Click to place the symbol (a wire under it is cut at its pins). R: rotate, M: mirror, Esc or right-click: stop."); break;
                 case CadTool.Table: hint = L.T("Click where the table goes. Esc or right-click: cancel."); break;
                 case CadTool.Trim: hint = L.T("Click the part of a line or wire to cut away (up to the next crossing on both sides). Esc or right-click: stop."); break;
-                default: hint = L.T("Click: select. Drag: move (connected wires follow). Right/middle drag: pan. Wheel: zoom, Shift/Ctrl+wheel: scroll. Double-click a symbol in the list to place it."); break;
+                default: hint = L.T("Click: select. Drag: move (connected wires follow). Right/middle drag: pan. W: fit the width, Z: whole sheet and back, F11: full screen, PageUp / PageDown: other page."); break;
             }
-            if (view != "drawing") hint = project == null ? "" : ShortName(project) + "  \u00b7  " + string.Format(L.T("{0} pages"), project.Pages.Count) + "  \u00b7  " + project.Folder;
+            // a page's own line is here, not under its name
+            if (view != "drawing") hint = project == null ? "" : view != "home" ? L.T(PageHint(view))
+                : string.Join("  \u00b7  ", new[] { project.Customer, project.Revision != "" ? L.T("Revision") + " " + project.Revision : "", project.Folder }.Where(s => !string.IsNullOrEmpty(s)));
             statusHint.Text = statusMessage != null && DateTime.Now < statusUntil ? statusMessage : hint;
             // a page is duplicated only for option variants: the button is there when the project has options
             bool hasOptions = project != null && project.Options.Count > 0;
@@ -1718,6 +1728,11 @@ namespace AutomationCad.Forms
         {
             if (keyData == (Keys.Control | Keys.Q)) { FocusCommandSearch(); return true; }       // command search
             Control focus = FocusedControl();
+            if (view == "drawing" && !EditsText(focus) && canvas.Page != null)
+            {
+                if (keyData == Keys.Escape && focusMode && canvas.Idle) { SetFocusMode(false); return true; }
+                if ((keyData == Keys.PageUp || keyData == Keys.PageDown) && !Within(focus, pageList)) { StepPage(keyData == Keys.PageUp ? -1 : 1); return true; }
+            }
             if (focus == null || EditsText(focus) || focus == canvas) return base.ProcessCmdKey(ref msg, keyData);   // the drawing handles its own keys
 
             // ----- the project list: the shortcuts work on pages
@@ -1826,6 +1841,30 @@ namespace AutomationCad.Forms
             ShowSelectedPage();
         }
 
+        /// <summary>The page before / after the open one (PageUp, PageDown); the zoom and the place stay.</summary>
+        private void StepPage(int by)
+        {
+            if (project == null || canvas.Page == null) return;
+            int i = project.Pages.IndexOf(canvas.Page) + by;
+            if (i < 0 || i >= project.Pages.Count) { SetStatus(L.T(by < 0 ? "This is the first page." : "This is the last page.")); return; }
+            RefreshPages(project.Pages[i]);
+        }
+
+        /// <summary>View > the wheel scrolls the page and Ctrl+wheel zooms, as in a PDF reader; off (as before): the other way round.</summary>
+        private ToolStripMenuItem WheelItem()
+        {
+            canvas.WheelScrolls = App.Settings.Bool("wheelScrolls");
+            ToolStripMenuItem m = Item("Wheel Scrolls the Page (Ctrl+wheel zooms)", null);
+            m.Checked = canvas.WheelScrolls;
+            m.Click += delegate
+            {
+                canvas.WheelScrolls = m.Checked = !m.Checked;
+                App.Settings["wheelScrolls"] = m.Checked;
+                App.SaveSettings();
+            };
+            return m;
+        }
+
         private void ShowSelectedPage()
         {
             Page p = pageList.SelectedItem as Page;
@@ -1843,6 +1882,7 @@ namespace AutomationCad.Forms
             UpdateProperties();
             UpdateStatus();
             UpdateTitle();
+            UpdateScreenPage();
         }
 
         private bool EditPageProps(PageProps pp, Page existing)

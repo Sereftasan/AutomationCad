@@ -15,7 +15,7 @@ namespace AutomationCad.Forms
     /// </summary>
     public partial class MainForm
     {
-        private readonly Panel header = new Panel { Height = 60 };
+        private readonly Panel header = new Panel { Height = 46 };
         private readonly ToolStrip rightBar = new ToolStrip();
         private readonly SplitContainer split = new SplitContainer();
         private readonly Panel navPanel = new Panel(), navLine = new Panel { Height = 17 };
@@ -35,7 +35,7 @@ namespace AutomationCad.Forms
         {
             status.SizingGrip = false;
             status.AutoSize = false;
-            status.Height = 32;
+            status.Height = 26;
             status.BackColor = Theme.Window;
             status.Font = StatusFont;
             status.Padding = new Padding(8, 0, 8, 0);
@@ -45,7 +45,7 @@ namespace AutomationCad.Forms
             menu.ShowItemToolTips = true;
             menu.BackColor = Theme.Window;
             menu.Font = Theme.MenuFont;
-            menu.Padding = new Padding(6, 8, 6, 6);
+            menu.Padding = new Padding(6, 4, 6, 4);
             menu.Renderer = new ModernRenderer();
             menu.MenuActivate += delegate { HideCommandList(); RichTip.HideTip(); };
             foreach (ToolStrip bar in new[] { toolbar, drawBar, rightBar })
@@ -57,8 +57,8 @@ namespace AutomationCad.Forms
                 bar.ShowItemToolTips = false;
             }
             toolbar.Padding = new Padding(2, 2, 2, 2);
-            drawBar.Padding = new Padding(8, 3, 8, 3);
-            drawBar.Height = 42;
+            drawBar.Padding = new Padding(8, 1, 8, 1);
+            drawBar.Height = 35;
             rightBar.CanOverflow = false;
             rightBar.ShowItemToolTips = true;
             rightBar.Padding = new Padding(0, 0, 10, 0);
@@ -167,14 +167,14 @@ namespace AutomationCad.Forms
                 int mw = widthOf(menu) + 4, tw = toolbar.Visible ? widthOf(toolbar) + 8 : 0;
                 int others = rightBar.Padding.Horizontal + rightBar.Items.Cast<ToolStripItem>().Where(i => i != commandHost).Sum(i => i.Width + i.Margin.Horizontal) + commandHost.Margin.Horizontal + 4;
                 int sw = Math.Max(150, Math.Min(230, w - mw - gap - tw - others - 16));
-                if (commandHost.Width != sw) commandHost.Size = new Size(sw, 40);
+                if (commandHost.Width != sw) commandHost.Size = new Size(sw, 36);
                 if (commandBox.Width != sw) commandBox.Width = sw;
                 int rw = others + sw;
                 menu.AutoSize = false;
-                menu.SetBounds(0, (h - 52) / 2, mw, 52);
-                rightBar.SetBounds(Math.Max(menu.Right, w - rw), (h - 50) / 2, rw, 50);
+                menu.SetBounds(0, (h - 44) / 2, mw, 44);
+                rightBar.SetBounds(Math.Max(menu.Right, w - rw), (h - 42) / 2, rw, 42);
                 rightBar.PerformLayout();
-                if (toolbar.Visible) toolbar.SetBounds(menu.Right + gap, (h - 44) / 2, Math.Max(44, rightBar.Left - 10 - menu.Right - gap), 44);
+                if (toolbar.Visible) toolbar.SetBounds(menu.Right + gap, (h - 40) / 2, Math.Max(44, rightBar.Left - 10 - menu.Right - gap), 40);
             }
             finally { layingOutHeader = false; }
         }
@@ -212,6 +212,15 @@ namespace AutomationCad.Forms
         /// <summary>The right end of the drawing tools: the machine variant and the language the sheet shows.</summary>
         private void BuildDrawBarEnd()
         {
+            // full screen, at the right end; in it the open page's number and name are here instead of on a tab
+            screenButton = new ToolStripButton(L.T("Full screen"), Icons.Get("float", ToolIcon), delegate { SetFocusMode(!focusMode); canvas.Focus(); }) { Tag = "float" };
+            StyleToolItem(screenButton);
+            screenButton.AutoToolTip = false;
+            screenButton.Alignment = ToolStripItemAlignment.Right;
+            screenButton.Margin = new Padding(6, 0, 0, 0);
+            RichTip.Attach(screenButton, () => new[] { L.T("Full screen"), "F11", L.T("The sheet and the drawing tools on the whole screen. Esc or F11 goes back; PageUp / PageDown shows the page before / after.") });
+            screenPage = new ToolStripLabel("") { Alignment = ToolStripItemAlignment.Right, Font = Theme.FontBold, ForeColor = Theme.Text, Margin = new Padding(6, 0, 10, 0) };
+            drawBar.Items.Add(screenButton);
             langPill = new PillButton("EN", Icons.Get("language", 16)) { Alignment = ToolStripItemAlignment.Right };
             RichTip.Attach(langPill, () => new[] { L.T("Drawing language:").TrimEnd(':'), "", L.T("The language of the texts on the sheets.") });
             optionsPill = new PillButton(L.T("All options"), Icons.Get("options", 16)) { Alignment = ToolStripItemAlignment.Right };
@@ -220,6 +229,8 @@ namespace AutomationCad.Forms
             optionsPill.DropDownItems.Add(new ToolStripMenuItem("..."));        // filled when it opens
             drawBar.Items.Add(langPill);
             drawBar.Items.Add(optionsPill);
+            drawBar.Items.Add(screenPage);
+            UpdateScreenPage();
             UpdateOptionsPill();
             BuildRightBar();
         }
@@ -306,17 +317,50 @@ namespace AutomationCad.Forms
             FitNav();
         }
 
-        /// <summary>F11: the page alone - the icon row, the side list and the panels are put away for now.</summary>
+        private ToolStripButton screenButton;
+        private ToolStripLabel screenPage;
+        private FormWindowState stateBefore;
+        private Rectangle boundsBefore;
+
+        private void UpdateScreenPage()
+        {
+            if (screenPage == null) return;
+            Page p = canvas.Page;
+            screenPage.Visible = focusMode && p != null;
+            if (p != null) screenPage.Text = p.Id + "   " + p.Title.Get(App.Lang);
+            SetChecked(screenButton, focusMode);
+        }
+
+        /// <summary>F11: the sheet and the drawing tools on the whole screen - without the title bar, the menus, the tabs, the side
+        /// list, the panels and the status line. Esc or F11 brings them back as they were.</summary>
         private void SetFocusMode(bool on)
         {
             if (on == focusMode) return;
             focusMode = on;
-            toolbar.Visible = !on;
+            SuspendLayout();
+            header.Visible = status.Visible = pageTabs.Visible = !on;
             split.Panel1Collapsed = on;
             dock.Alone = on || view != "drawing";
             if (focusItem != null) focusItem.Checked = on;
+            if (on)
+            {
+                stateBefore = WindowState;
+                boundsBefore = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+                Rectangle whole = Screen.FromControl(this).Bounds;
+                WindowState = FormWindowState.Normal;         // a maximized window would leave the task bar free
+                FormBorderStyle = FormBorderStyle.None;
+                Bounds = whole;
+            }
+            else
+            {
+                FormBorderStyle = FormBorderStyle.Sizable;
+                Bounds = boundsBefore;
+                WindowState = stateBefore;
+            }
+            ResumeLayout(true);
             LayoutHeader();
-            if (on) SetStatus(L.T("Only the page is shown - F11 (View > Focus on the Page) shows the rest again."));
+            UpdateScreenPage();
+            if (on) canvas.ShowToast(L.T("Esc or F11: back to the window. PageUp / PageDown: the page before / after."));
         }
 
         // ================================================================== the pages
@@ -325,6 +369,7 @@ namespace AutomationCad.Forms
         private void ShowView(string key)
         {
             if (key != "home" && key != "drawing" && project == null) key = "home";
+            if (focusMode && key != "drawing") SetFocusMode(false);
             Control show;
             if (key == "home") show = home;
             else if (key == "drawing") show = pageCard;
@@ -334,7 +379,7 @@ namespace AutomationCad.Forms
                 ToolPage p;
                 if (!toolPages.TryGetValue(key, out p))
                 {
-                    p = new ToolPage(key == "verify" ? "Problems" : w.Title, PageHint(key)) { Dock = DockStyle.Fill };
+                    p = new ToolPage(key == "verify" ? "Problems" : w.Title) { Dock = DockStyle.Fill };
                     p.Beside.Click += delegate { ShowView("drawing"); w.Show(); };
                     w.Closed += delegate { if (view == key) ShowView("drawing"); };
                     toolPages[key] = p;
@@ -426,30 +471,28 @@ namespace AutomationCad.Forms
         }
     }
 
-    /// <summary>A page that holds one of the program's tables whole: its title, a line about it, and the button that puts the
+    /// <summary>A page that holds one of the program's tables whole: its title (a line about it is in the footnote) and the button that puts the
     /// table beside the drawing instead.</summary>
     public class ToolPage : Panel
     {
         public readonly Panel Body = new Panel { Padding = new Padding(4, 0, 0, 0) };
         public readonly Button Beside;
-        private readonly Panel head = new Panel { Height = 64 };
-        private readonly string title, hint;
+        private readonly Panel head = new Panel { Height = 48 };
+        private readonly string title;
 
-        public ToolPage(string title, string hint)
+        public ToolPage(string title)
         {
             this.title = title;
-            this.hint = hint;
             BackColor = Theme.Window;
             head.BackColor = Theme.Window;
             Body.BackColor = Theme.Window;
             Beside = Ui.IconBtn("dock_bottom", L.T("Beside the drawing"), null, 170);
             head.Controls.Add(Beside);
-            head.Resize += delegate { Beside.Location = new Point(Math.Max(300, head.Width - Beside.Width - 12), 16); head.Invalidate(); };
+            head.Resize += delegate { Beside.Location = new Point(Math.Max(300, head.Width - Beside.Width - 12), 7); head.Invalidate(); };
             head.Paint += delegate(object s, PaintEventArgs e)
             {
                 using (SolidBrush b = new SolidBrush(Theme.Window)) e.Graphics.FillRectangle(b, head.ClientRectangle);
-                TextRenderer.DrawText(e.Graphics, L.T(this.title), Theme.PageTitle, new Point(10, 4), Theme.Text, TextFormatFlags.NoPrefix);
-                TextRenderer.DrawText(e.Graphics, L.T(this.hint), Theme.Font, new Rectangle(13, 38, Math.Max(10, Beside.Left - 24), 22), Theme.SubText, TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+                TextRenderer.DrawText(e.Graphics, L.T(this.title), Theme.PageTitle, new Point(10, 6), Theme.Text, TextFormatFlags.NoPrefix);
             };
             Ui.Add(this, head, DockStyle.Top);
             Ui.Add(this, Body, DockStyle.Fill);
