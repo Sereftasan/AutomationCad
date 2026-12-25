@@ -1115,5 +1115,22 @@
   "This device's own terminal numbers in the order of the connection points, with a blank between them, e.g. 23 24. Empty: those of the component.": "Bu cihazın kendi klemens numaraları, bağlantı noktalarının sırasıyla ve aralarında boşlukla, örneğin 23 24. Boş: malzemeninkiler.",
   "Save...": "Kaydet...",
   "Edit...": "Düzenle...",
-  "'{0}' is the id of a component that was taken off the list; older drawings may still use it. Choose another id.": "'{0}', listeden çıkarılmış bir malzemenin kimliği; eski çizimler onu kullanıyor olabilir. Başka bir kimlik seçin."
+  "'{0}' is the id of a component that was taken off the list; older drawings may still use it. Choose another id.": "'{0}', listeden çıkarılmış bir malzemenin kimliği; eski çizimler onu kullanıyor olabilir. Başka bir kimlik seçin.",
+  "Fold all groups": "Tüm grupları kapat",
+  "Open all groups": "Tüm grupları aç",
+  "Only in this drawing": "Yalnız bu çizimde",
+  "Components that came with this drawing and are not in the library": "Bu çizimle gelen, kütüphanede olmayan malzemeler",
+  "Connection": "Bağlantı",
+  "Contacts": "Kontaklar",
+  "Drives": "Sürücüler",
+  "Loads": "Yükler",
+  "Power": "Besleme",
+  "Protection": "Koruma",
+  "Reference": "Referans",
+  "Relays": "Röleler",
+  "Sensors": "Sensörler",
+  "Signalling": "Sinyalizasyon",
+  "Actuators": "Aktüatörler",
+  "Supply": "Hava hazırlama",
+  "Valves": "Valfler"
 }

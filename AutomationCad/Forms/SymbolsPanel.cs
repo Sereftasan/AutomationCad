@@ -98,6 +98,8 @@ namespace AutomationCad.Forms
                 if (n != null && n.Tag is string && e.Button == MouseButtons.Left)
                     Tree.DoDragDrop(new DataObject(CadCanvas.DragSymbol, (string)n.Tag), DragDropEffects.Copy);
             };
+            Tree.AfterCollapse += delegate { KeepFolded(); };
+            Tree.AfterExpand += delegate { KeepFolded(); };
             Tree.AfterSelect += delegate { ShowPreview(); };
             Resize += delegate { ShowPreview(); };
             preview.DoubleClick += delegate { PlaceNode(Tree.SelectedNode); };
@@ -179,10 +181,10 @@ namespace AutomationCad.Forms
         private void ShowPreview()
         {
             string id = SelectedId();
-            string now = id + "|" + (Height >= 360) + "|" + (GetProject != null && GetProject() != null ? GetProject().Folder : "");
+            string now = SelectedKey() + "|" + (Height >= 360) + "|" + (GetProject != null && GetProject() != null ? GetProject().Folder : "");
             if (now == previewOf) return;
             previewOf = now;
-            preview.ShowSymbol(id == "" || Height < 360 ? null : App.Lib.FindSymbol(id), GetProject != null ? GetProject() : null);
+            preview.ShowSymbol(id == "" || Height < 360 ? null : App.Lib.FindSymbol(id), GetProject != null ? GetProject() : null, SelectedKey());
             if (usesPanel.Visible) preview.Visible = false;
         }
 
@@ -211,7 +213,9 @@ namespace AutomationCad.Forms
             return null;
         }
 
-        private string SelectedId() { return Tree.SelectedNode != null && Tree.SelectedNode.Tag is string ? (string)Tree.SelectedNode.Tag : ""; }
+        /// <summary>The picked row: a component, with the direction it stands there in (Placing.Key).</summary>
+        private string SelectedKey() { return Tree.SelectedNode != null && Tree.SelectedNode.Tag is string ? (string)Tree.SelectedNode.Tag : ""; }
+        private string SelectedId() { return Placing.IdOf(SelectedKey()); }
 
         // ----------------------------------------------------------- favorites and recent symbols (kept in the settings)
         private static List<string> Favorites { get { return App.GetList("favoriteSymbols"); } }
@@ -239,8 +243,8 @@ namespace AutomationCad.Forms
             group.Nodes.Clear();
             foreach (string id in Recent)
             {
-                SymbolDef d = App.Lib.FindSymbol(id);
-                if (d != null) group.Nodes.Add(SymbolNode(d));
+                SymbolDef d = App.Lib.FindSymbol(Placing.IdOf(id));
+                if (d != null && !d.Retired) group.Nodes.Add(SymbolNode(d, id));
             }
             if (open || group.Nodes.Count == 1) group.Expand();
             if (keep != null && keep.TreeView == Tree) Tree.SelectedNode = keep;
@@ -259,13 +263,13 @@ namespace AutomationCad.Forms
         private ContextMenuStrip NodeMenu(TreeNode n)
         {
             ContextMenuStrip m = new ContextMenuStrip { Renderer = new ModernRenderer() };
-            string id = n.Tag as string;
-            if (id != null)
+            string key = n.Tag as string, id = Placing.IdOf(key);
+            if (key != null)
             {
                 m.Items.Add(new ToolStripMenuItem(L.T("Place on the page"), Icons.Get("symbols", 16), delegate { PlaceNode(n); }));
-                bool fav = Favorites.Contains(id);
+                bool fav = Favorites.Contains(key);
                 m.Items.Add(new ToolStripMenuItem(fav ? L.T("Remove from favorites") : L.T("Add to favorites"), Glyphs.Get(fav ? "star_outline" : "star", 16, Theme.Star),
-                    delegate { ToggleFavorite(id); }));
+                    delegate { ToggleFavorite(key); }));
                 m.Items.Add(new ToolStripSeparator());
                 m.Items.Add(new ToolStripMenuItem(L.T("Find uses"), Icons.Get("find", 16), delegate { FindUses(false); }));
                 m.Items.Add(new ToolStripMenuItem(L.T("Find uses in the other projects too"), Icons.Get("find_all", 16), delegate { FindUses(true); }));
@@ -278,6 +282,8 @@ namespace AutomationCad.Forms
             else
             {
                 m.Items.Add(new ToolStripMenuItem(n.IsExpanded ? L.T("Fold") : L.T("Open"), null, delegate { if (n.IsExpanded) n.Collapse(); else n.Expand(); }));
+                m.Items.Add(new ToolStripMenuItem(L.T("Fold all groups"), null, delegate { FoldAll(true); }));
+                m.Items.Add(new ToolStripMenuItem(L.T("Open all groups"), null, delegate { FoldAll(false); }));
                 m.Items.Add(new ToolStripMenuItem(L.T("Show those taken off the list too"), null, delegate { showRetired = !showRetired; Fill(); }) { Checked = showRetired });
                 SpecialGroup sg = n.Tag as SpecialGroup;
                 if (sg != null && sg.Kind == "recent" && Recent.Count > 0)
@@ -291,28 +297,35 @@ namespace AutomationCad.Forms
         /// <summary>Fills the tree with the library symbols that match the search text (name, id, category).</summary>
         public void Fill()
         {
-            string keep = SelectedId();
+            string keep = SelectedKey();
             object keepParent = Tree.SelectedNode != null && Tree.SelectedNode.Parent != null ? Tree.SelectedNode.Parent.Tag : null;
             HashSet<string> folded = new HashSet<string>();
-            CollectFolded(Tree.Nodes, "", folded);
             string q = search.Text.Trim();
+            // which groups are folded is kept for the next start (KeepFolded); at first all are. A search opens them for as long as it lasts
+            bool first = !App.Settings.Has("foldedGroups");
+            foreach (string k in App.GetList("foldedGroups")) folded.Add(k);
+            searched = q != "";
+            filling = true;
             Tree.BeginUpdate();
             Tree.Nodes.Clear();
             TreeNode select = null;
-            foreach (SymbolDef d in App.Lib.Listed.OrderBy(GroupOrder).ThenBy(s => s.Category).ThenBy(s => s.Name.Get(L.Lang)))
+            foreach (SymbolDef d in App.Lib.Listed.Where(s => s.ProjectFolder == "").OrderBy(GroupOrder).ThenBy(s => s.Category).ThenBy(s => s.Name.Get(L.Lang)))
             {
-                if (!Matches(d, q)) continue;
+                List<TreeNode> rows = Rows(d, q);
+                if (rows.Count == 0) continue;
                 TreeNodeCollection nodes = Tree.Nodes;
-                foreach (string part in (d.Category == "" ? L.T("Other") : d.Category).Split('/'))
+                foreach (string part in (d.Category == "" ? L.T("Other") : d.Category.StartsWith("Kaban/", StringComparison.OrdinalIgnoreCase) ? d.Category.Substring(6) : d.Category).Split('/'))
                 {
                     string name = part.Trim();
-                    TreeNode found = nodes.Cast<TreeNode>().FirstOrDefault(n => n.Tag == null && n.Text == name);
-                    if (found == null) { found = new TreeNode(name); nodes.Add(found); }
+                    TreeNode found = nodes.Cast<TreeNode>().FirstOrDefault(n => n.Tag == null && n.Name == name);
+                    if (found == null) { found = new TreeNode(L.T(name)) { Name = name }; nodes.Add(found); }
                     nodes = found.Nodes;
                 }
-                TreeNode node = SymbolNode(d);
-                nodes.Add(node);
-                if (d.Id == keep && select == null && keepParent == null) select = node;
+                foreach (TreeNode node in rows)
+                {
+                    nodes.Add(node);
+                    if ((string)node.Tag == keep && select == null && keepParent == null) select = node;
+                }
             }
             // Favorites and Recent at the bottom
             int old = GetProject == null || GetProject() == null ? 0 : SymbolUpdate.Find(GetProject()).Count;
@@ -320,14 +333,56 @@ namespace AutomationCad.Forms
             oldStrip.BackColor = Theme.WarningBack;
             oldStrip.ForeColor = Theme.WarningText;
             oldStrip.Text = string.Format(L.T("{0} old components - update..."), old);
-            if (showRetired) AddSpecial("retired", L.T("Taken off the list"), App.Lib.Symbols.Values.Where(d => d.Retired && d.Id != ComponentStore.PinId && d.Id.IndexOf('@') < 0).OrderBy(d => d.Name.Get(L.Lang)).Select(d => d.Id).ToList(), q, keep, keepParent, ref select);
+            List<string> own = OwnOnes();
+            if (own.Count > 0) AddSpecial("own", L.T("Only in this drawing"), own, q, keep, keepParent, ref select);
+            if (showRetired) AddSpecial("retired", L.T("Taken off the list"), App.Lib.Symbols.Values.Where(d => d.Retired && d.ProjectFolder == "" && d.Id != ComponentStore.PinId && d.Id.IndexOf('@') < 0).OrderBy(d => d.Name.Get(L.Lang)).Select(d => d.Id).ToList(), q, keep, keepParent, ref select);
             AddSpecial("favorites", L.T("Favorites"), Favorites, q, keep, keepParent, ref select);
             AddSpecial("recent", L.T("Recent"), Recent, q, keep, keepParent, ref select);
-            ExpandAll(Tree.Nodes, "", folded, q != "");
+            if (!first || q != "") ExpandAll(Tree.Nodes, "", folded, q != "");
             if (select == null && keep != "") select = Find(Tree.Nodes, keep);
             if (select != null) Tree.SelectedNode = select;
             else if (Tree.Nodes.Count > 0) Tree.Nodes[0].EnsureVisible();
             Tree.EndUpdate();
+            filling = false;
+        }
+
+        private bool searched, filling;
+
+        private void KeepFolded()
+        {
+            if (filling || searched) return;
+            HashSet<string> folded = new HashSet<string>();
+            CollectFolded(Tree.Nodes, "", folded);
+            App.SetList("foldedGroups", folded);
+        }
+
+        /// <summary>
+        /// What the open drawing uses and the library does not have (a converted drawing brought it along): each name once. Those of
+        /// other open drawings, those no page uses any more and those the library has a component for are not listed.
+        /// </summary>
+        private List<string> OwnOnes()
+        {
+            Project p = GetProject == null ? null : GetProject();
+            if (p == null) return new List<string>();
+            return p.Pages.SelectMany(x => x.Entities.OfType<SymbolEntity>()).Select(s => s.Def).Where(d => d != null && d.ProjectFolder != "" && !d.Retired)
+                .GroupBy(d => d.Name.Get(L.Lang)).OrderBy(g => g.Key).Select(g => g.GroupBy(d => d.Id).OrderByDescending(x => x.Count()).First().Key).ToList();
+        }
+
+        private void FoldAll(bool fold)
+        {
+            Tree.BeginUpdate();
+            if (fold) Tree.CollapseAll(); else Tree.ExpandAll();
+            Tree.EndUpdate();
+            KeepFolded();
+            if (Tree.Nodes.Count > 0) Tree.Nodes[0].EnsureVisible();
+        }
+
+        /// <summary>A component's rows: one, or one for each direction it can be placed in at once.</summary>
+        private List<TreeNode> Rows(SymbolDef d, string q)
+        {
+            if (d.Placings.Count == 0) return Matches(d, q) ? new List<TreeNode> { SymbolNode(d, d.Id) } : new List<TreeNode>();
+            bool all = Matches(d, q);
+            return d.Placings.Where(x => all || Contains(x.Name.Get(L.Lang), q)).Select(x => SymbolNode(d, Placing.Key(d.Id, x.Rot, x.Mirror))).ToList();
         }
 
         /// <summary>The company's real components first, then the general symbols, what a converted project brought along last.</summary>
@@ -340,25 +395,26 @@ namespace AutomationCad.Forms
             return Contains(title, q) || Contains(d.Id, q) || Contains(d.Category, q) || Contains(d.Name.Get("en"), q) || Contains(d.TagPrefix, q);
         }
 
-        private static TreeNode SymbolNode(SymbolDef d)
+        private static TreeNode SymbolNode(SymbolDef d, string key)
         {
-            string title = d.Name.Get(L.Lang);
-            return new TreeNode(title == "" ? d.Id : title) { Tag = d.Id, ToolTipText = d.Id + "  -  " + L.T("double-click to place, or drag it onto the page") };
+            Placing way = d.Placings.FirstOrDefault(x => Placing.Key(d.Id, x.Rot, x.Mirror) == key);
+            string title = (way != null ? way.Name : d.Name).Get(L.Lang);
+            return new TreeNode(title == "" ? d.Id : title) { Tag = key, ToolTipText = d.Id + "  -  " + L.T("double-click to place, or drag it onto the page") };
         }
 
         private void AddSpecial(string kind, string title, List<string> ids, string q, string keep, object keepParent, ref TreeNode select)
         {
             SpecialGroup g = new SpecialGroup(kind);
             TreeNode group = new TreeNode(title) { Tag = g };
-            group.ToolTipText = kind == "favorites" ? L.T("Right-click a symbol > Add to favorites") : L.T("The last symbols placed");
+            group.ToolTipText = kind == "own" ? L.T("Components that came with this drawing and are not in the library") : kind == "favorites" ? L.T("Right-click a symbol > Add to favorites") : L.T("The last symbols placed");
             foreach (string id in ids)
             {
-                SymbolDef d = App.Lib.FindSymbol(id);
+                SymbolDef d = App.Lib.FindSymbol(Placing.IdOf(id));
                 if (d == null || d.Retired && kind != "retired" || !Matches(d, q)) continue;
-                TreeNode n = SymbolNode(d);
+                TreeNode n = SymbolNode(d, id);
                 group.Nodes.Add(n);
                 SpecialGroup kp = keepParent as SpecialGroup;
-                if (d.Id == keep && kp != null && kp.Kind == kind) select = n;
+                if (id == keep && kp != null && kp.Kind == kind) select = n;
             }
             if (q != "" && group.Nodes.Count == 0) return;
             Tree.Nodes.Add(group);
@@ -367,7 +423,7 @@ namespace AutomationCad.Forms
         private static string KeyOf(TreeNode n, string path)
         {
             SpecialGroup sg = n.Tag as SpecialGroup;
-            return path + "/" + (sg != null ? "#" + sg.Kind : n.Text);
+            return path + "/" + (sg != null ? "#" + sg.Kind : n.Name);
         }
 
         private static void CollectFolded(TreeNodeCollection nodes, string path, HashSet<string> folded)
@@ -431,7 +487,7 @@ namespace AutomationCad.Forms
                 x += 16;
                 SpecialGroup sg = n.Tag as SpecialGroup;
                 Image icon = sg == null ? Icons.Get(n.Level == 0 ? "symbols" : "folder", n.Level == 0 ? 18 : 16)
-                    : Glyphs.Get(sg.Kind == "favorites" ? "star" : "clock", 18, sg.Kind == "favorites" ? Theme.Star : Theme.SubText);
+                    : sg.Kind == "own" ? Icons.Get("folder", 16) : Glyphs.Get(sg.Kind == "favorites" ? "star" : "clock", 18, sg.Kind == "favorites" ? Theme.Star : Theme.SubText);
                 int isz = icon != null ? icon.Width : 0;
                 if (icon != null) g.DrawImage(icon, x, row.Y + (row.Height - isz) / 2, isz, isz);
                 x += isz + 8;
@@ -442,8 +498,10 @@ namespace AutomationCad.Forms
                 return;
             }
             x += 4;
-            SymbolDef d = App.Lib.FindSymbol(id);
-            Image thumb = SymbolThumb.Icon(d, 18, selected ? Theme.AccentText : Theme.IconNeutral);
+            int rot;
+            bool mirror;
+            SymbolDef d = App.Lib.FindSymbol(Placing.Split(id, out rot, out mirror));
+            Image thumb = SymbolThumb.Icon(d, 18, selected ? Theme.AccentText : Theme.IconNeutral, rot, mirror);
             if (thumb != null) g.DrawImage(thumb, x, row.Y + (row.Height - 18) / 2, 18, 18);
             x += 18 + 8;
             TextRenderer.DrawText(g, n.Text, Theme.Font, new Rectangle(x, row.Y, Math.Max(0, row.Right - x - 6), row.Height), fg,

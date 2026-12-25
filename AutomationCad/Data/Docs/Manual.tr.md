@@ -11,7 +11,7 @@ Pencere Automation Suite ile aynı düzendedir: üstte tek satır, solda sayfa l
 - **Projeler** (listenin altında): açık projeler, her birinin **Opsiyonlar** satırı ve sayfaları. Çizmek için bir sayfaya tıklayın. Vurgulanan proje etkin projedir: menüler, opsiyonlar, çeviriler ve kontroller onun üzerinde çalışır.
 - **Ana Sayfa**: projenin özeti - sayıları (sayfa, cihaz, sorun, çevrilecek yazı, parça numarasız cihaz), sıradaki işler düğmeli kartlar olarak, son sürümler ve diğer projeleriniz.
 - **Çizim**: son gezdiğiniz sayfaların sekmeleri (× sekmeyi kaldırır, **+** bütün sayfaları listeler), altında **çizim araçları**, sağ uçta gösterilen **opsiyon kombinasyonu** ve **çizim dili**.
-- **Malzemeler** (sağda): arama kutulu kütüphane; en üstteki **Kaban** gerçek parçaları tutar (PLC kartları, sürücüler, invertörler, röleler, sensörler). Seçilen malzeme listenin altında büyük gösterilir; parça numaraları ve bağlantı olarak projede kaç kez kullanıldığı altındadır: tıklayınca yerleri listelenir, bir yere tıklayınca sayfası açılır (projede yoksa diğer projelerde aranır). Çift tıklayın ya da sayfaya sürükleyin. **Düzenle...** onu değiştirir (1.3). **Sık Kullanılanlar** (sağ tıklama > Sık kullanılanlara ekle) ve **Son Kullanılanlar** en alttadır.
+- **Malzemeler** (sağda): arama kutulu, gruplara ayrılmış kütüphane. Kapattığınız grup sonraki açılışta da kapalı kalır; tümünü kapatmak ya da açmak için bir gruba sağ tıklayın. Birkaç yönde gereken malzeme her yön için bir kez, sürüklemeye hazır durur: *Klemens, dikey*, *Klemens, yatay*, *Klemens, köprü sağ üst* ... Seçilen malzeme listenin altında büyük gösterilir; parça numaraları ve bağlantı olarak projede kaç kez kullanıldığı altındadır: tıklayınca yerleri listelenir, bir yere tıklayınca sayfası açılır (projede yoksa diğer projelerde aranır). Çift tıklayın ya da sayfaya sürükleyin. **Düzenle...** onu değiştirir (1.4). **Sık Kullanılanlar** (sağ tıklama > Sık kullanılanlara ekle) ve **Son Kullanılanlar** en alttadır.
 - **Özellikler** (sağda, altta): seçili parça küçük resmi, etiketi, yeri ve alanlarıyla. Hiçbir şey seçili değilse sayfayı gösterir. **Opsiyonlar** (Malzemeler'in yanındaki sekme): etkin projenin makine varyantları.
 - **Durum çubuğu** (altta): fare konumu, **Yapış** ve **Izgara** düğmeleri, seçili parça sayısı, araç için ipucu, çizim dili ve yakınlaştırma.
 
@@ -43,7 +43,7 @@ Program her etiketi sembolün yanında, çizgi ve yazı olmayan bir yere koyar. 
 
 **Parametreler** düğmesi (ya da **Araçlar > Parametre tablosu...**) invertör ve sürücü parametreleri için tablo yapar: ad, değer ve istenirse not. Yan yana kaç sütun duracağını seçin. `Ctrl+V` Excel'den bir listeyi ya da `P7 = 0.1` gibi satırları yapıştırır. Yerleştirmek için sayfaya tıklayın, değiştirmek için tabloya çift tıklayın. Önce cihazı seçerseniz etiketi başlığın önüne gelir.
 
-### 1.3 Kütüphanedeki bir malzemeyi değiştirmek
+### 1.4 Kütüphanedeki bir malzemeyi değiştirmek
 
 **Düzenle...** (Malzemeler paneli ya da yerleştirilmiş birine sağ tık > **Bu Malzemeyi Düzenle...**) malzemeyi çizim araçlarıyla birlikte kendi sayfasında açar. Kırmızı halkalar bağlantı noktalarıdır: diğer parçalar gibi taşıyın, **Bağlantı noktası** ile yenisini ekleyin, adlarını ve tam yerlerini sağdaki tabloya yazın. **Kaydet...** sonra onu içeren çizimler için neyin doğru olduğunu sorar:
 
@@ -51,7 +51,9 @@ Program her etiketi sembolün yanında, çizgi ve yazı olmayan bir yere koyar. 
 - Noktaların yeri değişti ya da silindi: **Kaydet, bu projeyi de güncelle** yerlerine yenisini koyar ve telleri yeni noktalara götürür; **Kaydet, çizimler olduğu gibi kalsın** yerleştirilmiş olanlarda öncekini korur. Diğer projeler siz güncelleyene kadar her zaman öncekini korur.
 - **Başka bir malzeme olarak kaydet** şimdikine dokunmaz.
 
-**Birçok yerine tek malzeme.** Kütüphane her parçayı bir kez tutar: tellerin yönüne göre döndürün (`R`), aynalayın (`M`). Numaraları farklı bir kontak (23-24, 11-14) aynı malzemedir; kendi **Klemens numaraları** Özellikler'dedir. Motorun yıldız ya da üçgen bağlantısı *Component values* altındadır. O zamandan beri yenisiyle değiştirilmiş malzemelerle yapılmış bir çizim bunu Malzemeler panelinde turuncu bir satırla söyler: tıklayın (ya da **Kütüphane > Bu Çizimin Malzemelerini Güncelle...**), eskiyle yeniyi yan yana görün ve yenileri koyun. Teller gelir; bir yer ancak her şey önceki gibi bağlı kalıyorsa değiştirilir; `Ctrl+Z` geri alır.
+**Birçok yerine tek malzeme.** Kütüphane her parçayı bir kez tutar. Birkaç yönde gerekenlerin listede her yön için bir satırı vardır; diğerleri `R` ile döndürülür, `M` ile aynalanır. Numaraları farklı bir kontak (23-24, 11-14) aynı malzemedir; kendi **Klemens numaraları** Özellikler'dedir. Motorun yıldız ya da üçgen bağlantısı *Component values* altındadır. O zamandan beri yenisiyle değiştirilmiş malzemelerle yapılmış bir çizim bunu Malzemeler panelinde turuncu bir satırla söyler: tıklayın (ya da **Kütüphane > Bu Çizimin Malzemelerini Güncelle...**), eskiyle yeniyi yan yana görün ve yenileri koyun. Teller gelir; bir yer ancak her şey önceki gibi bağlı kalıyorsa değiştirilir; `Ctrl+Z` geri alır.
+
+Caddy++'tan dönüştürülen bir çizim kendi malzemelerini de getirir. Kütüphanede karşılığı olanlar listelenmez; turuncu satır onları kütüphaneninkiyle değiştirir. Kalanlar, çizimde kullanılıyorsa, en altta **Yalnız bu çizimde** grubundadır.
 
 **Listeden çıkar** (sağ tık) kimsenin kullanmadığı bir malzemeyi gizler; onu içeren çizimlerde kalır. Geri koymak için bir gruba sağ tık > **Listeden çıkarılanları da göster**.
 
@@ -89,7 +91,7 @@ Program her etiketi sembolün yanında, çizgi ve yazı olmayan bir yere koyar. 
 
 - Bir telin üzerine bırakılan sembol teli pinlerinde keser. Telin numarası varsa program parçaların numaralarını sorar.
 - Uç uca çizilen teller tek tel olur. Yalnızca kesişen teller bağlı değildir; bağlantıyı bir nokta gösterir.
-- **Kendi sembolleriniz**: sembolü çizgilerle çizin, hepsini seçin ve **Düzen > Seçimden Sembol Oluştur...** komutunu kullanın. Bağlantı noktalarını belirlemek için önizlemeye tıklayın. Listede olan birini değiştirmek için: **Düzenle...** (1.3).
+- **Kendi sembolleriniz**: sembolü çizgilerle çizin, hepsini seçin ve **Düzen > Seçimden Sembol Oluştur...** komutunu kullanın. Bağlantı noktalarını belirlemek için önizlemeye tıklayın. Listede olan birini değiştirmek için: **Düzenle...** (1.4).
 
 ## 4. Sayfalar
 

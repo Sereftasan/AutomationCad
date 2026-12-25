@@ -5,7 +5,13 @@
  "tagPrefix": "",
  "tagPos": [2.7, 4.8],
  "showPinNames": false,
- "pins": [
+ "placings": [
+    {"name": {"en": "Terminal, bridge top right", "tr": "Klemens, köprü sağ üst"}, "rot": 180, "mirror": true},
+    {"name": {"en": "Terminal, bridge bottom right", "tr": "Klemens, köprü sağ alt"}},
+    {"name": {"en": "Terminal, bridge top left", "tr": "Klemens, köprü sol üst"}, "rot": 180},
+    {"name": {"en": "Terminal, bridge bottom left", "tr": "Klemens, köprü sol alt"}, "mirror": true}
+  ],
+  "pins": [
   {"name": "", "x": 0, "y": 0},
   {"name": "", "x": 0, "y": 5},
   {"name": "", "x": 5, "y": 5}

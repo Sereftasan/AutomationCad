@@ -19,6 +19,31 @@ namespace AutomationCad.Core
         public float LabelX, LabelY;
     }
 
+    /// <summary>One direction in which a component stands in the list, ready to be placed: "Terminal, horizontal". The drawing is the same one.</summary>
+    public class Placing
+    {
+        public LocText Name = new LocText();
+        public int Rot;
+        public bool Mirror;
+
+        /// <summary>How a list or a drag names it: terminal_v, terminal_v|90, terminal_link_down|180m.</summary>
+        public static string Key(string id, int rot, bool mirror) { return rot == 0 && !mirror ? id : id + "|" + rot + (mirror ? "m" : ""); }
+
+        public static string Split(string key, out int rot, out bool mirror)
+        {
+            rot = 0;
+            mirror = false;
+            int i = (key ?? "").IndexOf('|');
+            if (i < 0) return key ?? "";
+            string s = key.Substring(i + 1);
+            mirror = s.EndsWith("m", StringComparison.Ordinal);
+            int.TryParse(s.TrimEnd('m'), out rot);
+            return key.Substring(0, i);
+        }
+
+        public static string IdOf(string key) { int r; bool m; return Split(key, out r, out m); }
+    }
+
     public class SymbolDef
     {
         public string Id = "";
@@ -37,6 +62,8 @@ namespace AutomationCad.Core
         public string FilePath = "";
         /// <summary>From library\symbols_old: not offered any more, still drawn where a drawing has it.</summary>
         public bool Retired;
+        public bool Converted;                 // a converted drawing brought it along; library\converted.json knows the library's own one
+        public List<Placing> Placings = new List<Placing>();       // the directions it stands in the list with; none: once, as drawn
         public Replacement ReplacedBy;         // the present component that takes its place, if there is one
         public int Rev = 1;                    // counts the times its pins were moved; the earlier drawings are id@1, id@2 ...
         public string ProjectFolder = "";      // not empty: a symbol of a project (project folder\symbols), not of the library
@@ -81,6 +108,8 @@ namespace AutomationCad.Core
             d.ShowPinNames = o.Bool("showPinNames", true);
             d.Rev = Math.Max(1, (int)o.Num("rev", 1));
             d.ReplacedBy = Replacement.FromJson(o.Obj("replacedBy"));
+            foreach (JsonObject x in (o.Arr("placings") ?? new List<object>()).OfType<JsonObject>())
+                d.Placings.Add(new Placing { Name = LocText.FromJson(x["name"]), Rot = (int)x.Num("rot"), Mirror = x.Bool("mirror") });
             d.TagSize = o.F("tagSize", 3f);
             d.TagAlign = Geo.ParseEnum(o.Str("tagAlign"), HAlign.Left);
             d.TagBold = o.Bool("tagBold", true);
@@ -161,6 +190,38 @@ namespace AutomationCad.Core
         public string SymbolsFolder { get { return Path.Combine(Folder, "symbols"); } }
         /// <summary>Components that were replaced: kept for the drawings that have them.</summary>
         public string OldSymbolsFolder { get { return Path.Combine(Folder, "symbols_old"); } }
+        /// <summary>converted.json: for a component of a converted drawing (Caddy++) the library's own one, so that not every drawing brings its own.</summary>
+        private readonly Dictionary<string, JsonObject> converted = new Dictionary<string, JsonObject>(StringComparer.OrdinalIgnoreCase);
+        public string ConvertedFile { get { return Path.Combine(Folder, "converted.json"); } }
+
+        private void LoadConverted()
+        {
+            string file = File.Exists(ConvertedFile) ? ConvertedFile : Path.Combine(App.ExeDataDir, "Library", "converted.json");
+            if (!File.Exists(file)) return;
+            JsonObject o = Json.ParseObject(File.ReadAllText(file, Encoding.UTF8)).Obj("converted");
+            if (o != null) foreach (string k in o.Keys) if (o.Obj(k) != null) converted[k] = o.Obj(k);
+        }
+
+        /// <summary>The pins of a component have other numbers now.</summary>
+        public void RemapConverted(string id, IList<int> map)
+        {
+            bool any = false;
+            foreach (string k in converted.Keys.ToList())
+            {
+                Replacement r = Replacement.FromJson(converted[k]);
+                if (r == null || !string.Equals(r.Symbol, id, StringComparison.OrdinalIgnoreCase)) continue;
+                r.Pins = r.Pins.Select(i => i >= 0 && i < map.Count ? map[i] : -1).ToList();
+                converted[k] = r.ToJson();
+                any = true;
+            }
+            if (!any) return;
+            JsonObject all = new JsonObject();
+            foreach (string k in converted.Keys.OrderBy(x => x, StringComparer.Ordinal)) all[k] = converted[k];
+            JsonObject o = new JsonObject();
+            o["converted"] = all;
+            App.WriteText(ConvertedFile, Json.Write(o));
+        }
+
         /// <summary>The components one can place (without the retired ones).</summary>
         public IEnumerable<SymbolDef> Listed { get { return Symbols.Values.Where(d => !d.Retired); } }
         public string MacrosFolder { get { return Path.Combine(Folder, "macros"); } }
@@ -205,6 +266,13 @@ namespace AutomationCad.Core
                     d.Retired = retired || d.Id.IndexOf('@') > 0;
                     d.FilePath = file;
                     d.ProjectFolder = library ? "" : folder;
+                    JsonObject own;
+                    if (!library && d.ReplacedBy == null && converted.TryGetValue(d.Id, out own))
+                    {
+                        d.ReplacedBy = Replacement.FromJson(own);
+                        d.Retired = d.Converted = true;
+                        foreach (PointF q in d.ReplacedBy.AddPins) d.Pins.Add(new PinDef { X = q.X, Y = q.Y });
+                    }
                     Symbols[d.Id] = d;
                 }
                 catch (Exception ex)
@@ -217,6 +285,8 @@ namespace AutomationCad.Core
         public static Library Load(string folder)
         {
             Library lib = new Library { Folder = folder };
+            try { lib.LoadConverted(); }
+            catch (Exception ex) { lib.Warnings.Add("converted.json: " + ex.Message); }
             if (Directory.Exists(lib.SymbolsFolder)) lib.LoadSymbolFolder(lib.SymbolsFolder, true, lib.Warnings);
             if (Directory.Exists(lib.OldSymbolsFolder))
                 lib.LoadSymbolFolder(lib.OldSymbolsFolder, true, lib.Warnings, true);

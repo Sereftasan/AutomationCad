@@ -457,17 +457,20 @@ namespace AutomationCad.Drawing
 
         private void PlaceSymbolAt(string symbolId, PointF p)
         {
-            SymbolDef def = App.Lib.FindSymbol(symbolId);
+            int rot;
+            bool mirror;
+            SymbolDef def = App.Lib.FindSymbol(Placing.Split(symbolId, out rot, out mirror));
+            if (Tool == CadTool.Symbol) { rot = placeRot; mirror = placeMirror; }
             if (def == null) return;
             SymbolEntity placed = new SymbolEntity
             {
-                Symbol = def.Id, X = p.X, Y = p.Y, Rot = Tool == CadTool.Symbol ? placeRot : 0, Mirror = Tool == CadTool.Symbol && placeMirror,
+                Symbol = def.Id, X = p.X, Y = p.Y, Rot = rot, Mirror = mirror,
                 Tag = project.NextTag(def.TagPrefix)
             };
             AddEntityNoCommit(placed);
             AfterSplits(BreakUnder(new[] { placed }));      // a symbol put on a wire cuts it at its pins
             CommitChange();
-            if (SymbolPlaced != null) SymbolPlaced(def.Id);
+            if (SymbolPlaced != null) SymbolPlaced(def.Placings.Any(x => x.Rot == rot && x.Mirror == mirror) ? Placing.Key(def.Id, rot, mirror) : def.Id);
         }
 
         private static void DrawGhostText(Graphics g, string key, string fallback, PointF at)
@@ -480,9 +483,7 @@ namespace AutomationCad.Drawing
         public void StartPlaceSymbol(string symbolId)
         {
             SetTool(CadTool.Symbol);
-            placeSymbol = symbolId;
-            placeRot = 0;
-            placeMirror = false;
+            placeSymbol = Placing.Split(symbolId, out placeRot, out placeMirror);
             Focus();
             Invalidate();
         }
@@ -1805,8 +1806,11 @@ namespace AutomationCad.Drawing
             // something dragged from a side panel: show where it lands
             if (dropAt != null)
             {
-                if (dropKind == DragSymbol && App.Lib.FindSymbol(dropData) != null)
-                    Renderer.DrawSymbol(g, new SymbolEntity { Symbol = dropData, X = dropAt.Value.X, Y = dropAt.Value.Y }, Renderer.SelectColor);
+                int rot;
+                bool mirror;
+                string id = Placing.Split(dropData, out rot, out mirror);
+                if (dropKind == DragSymbol && App.Lib.FindSymbol(id) != null)
+                    Renderer.DrawSymbol(g, new SymbolEntity { Symbol = id, X = dropAt.Value.X, Y = dropAt.Value.Y, Rot = rot, Mirror = mirror }, Renderer.SelectColor);
                 else if (dropKind == DragKey)
                 {
                     string[] parts = (dropData ?? "").Split(new[] { '\n' }, 2);

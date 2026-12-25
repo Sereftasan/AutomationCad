@@ -5,7 +5,11 @@
  "tagPrefix": "",
  "tagPos": [0.2, 1.55],
  "showPinNames": false,
- "pins": [
+ "placings": [
+    {"name": {"en": "Terminal, vertical", "tr": "Klemens, dikey"}},
+    {"name": {"en": "Terminal, horizontal", "tr": "Klemens, yatay"}, "rot": 90}
+  ],
+  "pins": [
   {"name": "", "x": 0, "y": 0},
   {"name": "", "x": 0, "y": 5}
  ],

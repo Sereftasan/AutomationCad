@@ -14,6 +14,9 @@ namespace AutomationCad.Forms
     public class ComponentPreview : Control
     {
         private SymbolDef def;
+        private string key = "", title = "";
+        private int rot;
+        private bool mirror;
         private string detail = "", link = "";
         private Rectangle linkAt;
         /// <summary>The count was clicked: show the places.</summary>
@@ -27,9 +30,14 @@ namespace AutomationCad.Forms
             Height = 186;
         }
 
-        public void ShowSymbol(SymbolDef d, Project p)
+        /// <summary>placed: the component with the direction it was picked in (Placing.Key).</summary>
+        public void ShowSymbol(SymbolDef d, Project p, string placed = null)
         {
             def = d;
+            key = placed ?? (d == null ? "" : d.Id);
+            Placing.Split(key, out rot, out mirror);
+            Placing way = d == null ? null : d.Placings.FirstOrDefault(x => x.Rot == rot && x.Mirror == mirror);
+            title = d == null ? "" : (way != null ? way.Name : d.Name).Get(L.Lang);
             Visible = d != null;
             if (d == null) return;
             List<string> parts = new List<string>();
@@ -53,7 +61,7 @@ namespace AutomationCad.Forms
             if (def == null) return;
             RectangleF box = new RectangleF(8, 4, Width - 17, Height - 66);
             Theme.FillRound(g, Theme.Surface2, box, 10);
-            TextRenderer.DrawText(g, def.Name.Get(L.Lang), Theme.FontBold, new Rectangle(8, Height - 60, Width - 16, 20), Theme.Text, TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+            TextRenderer.DrawText(g, title, Theme.FontBold, new Rectangle(8, Height - 60, Width - 16, 20), Theme.Text, TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
             TextRenderer.DrawText(g, detail, Theme.FontSmall, new Rectangle(8, Height - 41, Width - 16, 18), Theme.SubText, TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
             linkAt = link == "" ? Rectangle.Empty : new Rectangle(8, Height - 23, Math.Min(Width - 16, TextRenderer.MeasureText(link, Theme.FontSmall).Width + 4), 18);
             if (link != "") TextRenderer.DrawText(g, link, Theme.FontSmall, linkAt, Theme.AccentText, TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
@@ -61,14 +69,15 @@ namespace AutomationCad.Forms
             RectangleF r = def.LocalBounds;
             foreach (PinDef p in def.Pins) r = RectangleF.Union(r, new RectangleF(p.X - 0.5f, p.Y - 0.5f, 1, 1));
             r.Inflate(2, 2);
-            float zoom = Math.Min(9f, Math.Min((box.Width - 12) / r.Width, (box.Height - 12) / r.Height));
+            float zoom = Math.Min(9f, Math.Min((box.Width - 12) / (rot % 180 != 0 ? r.Height : r.Width), (box.Height - 12) / (rot % 180 != 0 ? r.Width : r.Height)));
             GraphicsState st = g.Save();
             try
             {
                 g.SetClip(box);
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TranslateTransform(box.X + box.Width / 2, box.Y + box.Height / 2);
-                g.ScaleTransform(zoom, zoom);
+                g.RotateTransform(rot);
+                g.ScaleTransform(mirror ? -zoom : zoom, zoom);
                 g.TranslateTransform(-(r.X + r.Width / 2), -(r.Y + r.Height / 2));
                 float line = Math.Max(Renderer.SymbolWidth, 1f / zoom);
                 foreach (Entity ent in def.Graphics) Renderer.DrawEntity(g, ent, false, line, Theme.Text);
@@ -93,7 +102,7 @@ namespace AutomationCad.Forms
             Cursor = linkAt.Contains(e.Location) ? Cursors.Hand : Cursors.SizeAll;
             if (def == null || down.IsEmpty || e.Button != MouseButtons.Left || Math.Abs(e.X - down.X) + Math.Abs(e.Y - down.Y) < 8) return;
             down = Point.Empty;
-            DoDragDrop(new DataObject(CadCanvas.DragSymbol, def.Id), DragDropEffects.Copy);
+            DoDragDrop(new DataObject(CadCanvas.DragSymbol, key), DragDropEffects.Copy);
         }
     }
 }

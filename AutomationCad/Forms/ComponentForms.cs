@@ -292,7 +292,7 @@ namespace AutomationCad.Forms
             SymbolDraft d = new SymbolDraft
             {
                 Id = def.Id, Name = nameBox.Text.Trim(), ExistingName = def.Name.Clone(), Category = groupBox.Text.Trim(), TagPrefix = prefixBox.Text.Trim(), ShowPinNames = namesBox.Checked,
-                Unique = def.Unique, FieldNames = def.FieldNames, HasTagPos = true, TagX = def.TagX, TagY = def.TagY, TagAlign = def.TagAlign, TagSize = def.TagSize, TagBold = def.TagBold, Rev = def.Rev
+                Unique = def.Unique, FieldNames = def.FieldNames, HasTagPos = true, TagX = def.TagX, TagY = def.TagY, TagAlign = def.TagAlign, TagSize = def.TagSize, TagBold = def.TagBold, Rev = def.Rev, Placings = def.Placings
             };
             foreach (Entity e in page.Entities)
             {
@@ -356,6 +356,7 @@ namespace AutomationCad.Forms
                 LocText name = new LocText();
                 name.Set(L.Lang, newName);
                 d.ExistingName = name;
+                d.Placings = new List<Placing>();        // their names are those of the other one
                 d.Id = ComponentStore.IdFor(App.Lib, newName);
                 ComponentStore.SaveNew(App.Lib, d, L.Lang);
                 SavedId = d.Id;

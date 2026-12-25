@@ -894,17 +894,19 @@ namespace AutomationCad.Forms
         }
 
         /// <summary>Draws the lines of a symbol (no texts) fitted into a box, in one colour.</summary>
-        public static void Draw(Graphics g, SymbolDef def, RectangleF box, Color color)
+        public static void Draw(Graphics g, SymbolDef def, RectangleF box, Color color, int rot = 0, bool mirror = false)
         {
             if (def == null) return;
             RectangleF b = BoundsOf(def);
             if (b.IsEmpty) return;
-            float scale = Math.Min(box.Width / Math.Max(b.Width, 0.5f), box.Height / Math.Max(b.Height, 0.5f));
+            bool across = rot % 180 != 0;
+            float scale = Math.Min(box.Width / Math.Max(across ? b.Height : b.Width, 0.5f), box.Height / Math.Max(across ? b.Width : b.Height, 0.5f));
             scale = Math.Min(scale, 6f);
             GraphicsState st = g.Save();
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TranslateTransform(box.X + box.Width / 2, box.Y + box.Height / 2);
-            g.ScaleTransform(scale, scale);
+            g.RotateTransform(rot);
+            g.ScaleTransform(mirror ? -scale : scale, scale);
             g.TranslateTransform(-(b.X + b.Width / 2), -(b.Y + b.Height / 2));
             float width = 1.3f / scale;
             foreach (Entity gr in def.Graphics)
@@ -920,15 +922,15 @@ namespace AutomationCad.Forms
         }
 
         /// <summary>A small picture of a symbol (kept until the library is loaded again).</summary>
-        public static Image Icon(SymbolDef def, int size, Color color)
+        public static Image Icon(SymbolDef def, int size, Color color, int rot = 0, bool mirror = false)
         {
             if (def == null) return null;
             if (cachedFor != App.Lib) { cache.Clear(); cachedFor = App.Lib; }
-            string key = def.Id + "@" + size + "@" + color.ToArgb();
+            string key = Placing.Key(def.Id, rot, mirror) + "@" + size + "@" + color.ToArgb();
             Image img;
             if (cache.TryGetValue(key, out img)) return img;
             Bitmap bmp = new Bitmap(size, size);
-            using (Graphics g = Graphics.FromImage(bmp)) Draw(g, def, new RectangleF(1, 1, size - 2, size - 2), color);
+            using (Graphics g = Graphics.FromImage(bmp)) Draw(g, def, new RectangleF(1, 1, size - 2, size - 2), color, rot, mirror);
             cache[key] = bmp;
             return bmp;
         }

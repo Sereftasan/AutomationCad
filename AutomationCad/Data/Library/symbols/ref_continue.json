@@ -5,7 +5,13 @@
  "tagPrefix": "",
  "tagPos": [-4.05, -0.2],
  "showPinNames": false,
- "pins": [
+ "placings": [
+    {"name": {"en": "Page reference, right", "tr": "Sayfa referansı, sağa"}},
+    {"name": {"en": "Page reference, left", "tr": "Sayfa referansı, sola"}, "rot": 180},
+    {"name": {"en": "Page reference, up", "tr": "Sayfa referansı, yukarı"}, "rot": 270},
+    {"name": {"en": "Page reference, down", "tr": "Sayfa referansı, aşağı"}, "rot": 90}
+  ],
+  "pins": [
   {"name": "", "x": 0, "y": 0}
  ],
  "graphics": [

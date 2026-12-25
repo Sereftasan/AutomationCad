@@ -20,11 +20,20 @@ namespace AutomationCad.Core
         public Dictionary<string, string> Fields = new Dictionary<string, string>();   // texts that got another name
         public Dictionary<string, string> Set = new Dictionary<string, string>();      // texts of the new one that the old one did not have
 
+        /// <summary>Connection points that the old drawing shows but did not have as such (converted components).</summary>
+        public List<PointF> AddPins = new List<PointF>();
+        /// <summary>Lines of the old drawing that run on beyond a connection point and stood for a wire: they become wires (from, to).</summary>
+        public List<PointF[]> Leads = new List<PointF[]>();
+
+        private static float N(List<object> a, int i) { return a != null && i < a.Count && a[i] is double ? (float)(double)a[i] : 0; }
+
         public static Replacement FromJson(JsonObject o)
         {
             if (o == null || o.Str("symbol") == "") return null;
             Replacement r = new Replacement { Symbol = o.Str("symbol"), Rot = (int)o.Num("rot"), Mirror = o.Bool("mirror"), Exact = o.Bool("exact"), Terminals = o.Str("terminals"), Dx = o.F("dx"), Dy = o.F("dy") };
             foreach (object x in o.Arr("pins") ?? new List<object>()) r.Pins.Add(x is double ? (int)(double)x : -1);
+            foreach (List<object> x in (o.Arr("addPins") ?? new List<object>()).OfType<List<object>>()) r.AddPins.Add(new PointF(N(x, 0), N(x, 1)));
+            foreach (List<object> x in (o.Arr("leads") ?? new List<object>()).OfType<List<object>>()) r.Leads.Add(new[] { new PointF(N(x, 0), N(x, 1)), new PointF(N(x, 2), N(x, 3)) });
             JsonObject f = o.Obj("fields");
             if (f != null) foreach (string k in f.Keys) r.Fields[k] = f.Str(k);
             f = o.Obj("set");
@@ -43,6 +52,8 @@ namespace AutomationCad.Core
             o.SetIf("dx", Dx, 0);
             o.SetIf("dy", Dy, 0);
             o["pins"] = Pins.Select(i => (object)(double)i).ToList();
+            if (AddPins.Count > 0) o["addPins"] = AddPins.Select(p => (object)new List<object> { (double)p.X, (double)p.Y }).ToList();
+            if (Leads.Count > 0) o["leads"] = Leads.Select(l => (object)new List<object> { (double)l[0].X, (double)l[0].Y, (double)l[1].X, (double)l[1].Y }).ToList();
             if (Fields.Count > 0) { JsonObject f = new JsonObject(); foreach (var kv in Fields) f[kv.Key] = kv.Value; o["fields"] = f; }
             if (Set.Count > 0) { JsonObject f = new JsonObject(); foreach (var kv in Set) f[kv.Key] = kv.Value; o["set"] = f; }
             return o;
@@ -140,14 +151,15 @@ namespace AutomationCad.Core
             Replacement r = old == null ? null : old.ReplacedBy;
             if (r == null || r.Pins.Count != old.Pins.Count) return false;
 
+            State before = new State(page);
+            AddLeads(page, s, r);
             List<PointF> was = s.PinPositions();
             List<WireEntity> wires = page.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2).ToList();
             List<SymbolEntity> others = page.Entities.OfType<SymbolEntity>().Where(x => x != s && x.Def != null).ToList();
             List<PointF> otherPins = others.SelectMany(x => x.PinPositions()).ToList();
             List<int> used = Enumerable.Range(0, was.Count).Where(i => wires.Any(w => Near(First(w), was[i]) || Near(Last(w), was[i])) || otherPins.Any(q => Near(q, was[i]))).ToList();
-            if (used.Any(i => r.Pins[i] < 0 || r.Pins[i] >= now.Pins.Count)) return false;       // a pin in use that the new one does not have
+            if (used.Any(i => r.Pins[i] < 0 || r.Pins[i] >= now.Pins.Count)) { before.Restore(page); return false; }       // a pin in use that the new one does not have
 
-            State before = new State(page);
             string links = Links(page, s, i => r.Pins[i]);
             int open = OpenEnds(page);
 
@@ -184,6 +196,42 @@ namespace AutomationCad.Core
             before.Restore(page);
             wiresMoved = false;
             return false;
+        }
+
+        /// <summary>The drawn lines beyond the old part's pins become wires, as far as no wire lies there yet.</summary>
+        private static void AddLeads(Page page, SymbolEntity s, Replacement r)
+        {
+            foreach (PointF[] l in r.Leads)
+            {
+                PointF a = s.ToPage(l[0].X, l[0].Y), b = s.ToPage(l[1].X, l[1].Y);
+                for (int turn = 0; turn < 10; turn++)
+                {
+                    // what a wire covers already from this end
+                    PointF? next = null;
+                    foreach (WireEntity w in page.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2))
+                        for (int i = 0; i + 1 < w.Points.Count; i++)
+                        {
+                            PointF c = w.Points[i], d = w.Points[i + 1];
+                            if (Near(d, a)) { PointF x = c; c = d; d = x; }
+                            if (!Near(c, a)) continue;
+                            float cross = (d.X - a.X) * (b.Y - a.Y) - (d.Y - a.Y) * (b.X - a.X), dot = (d.X - a.X) * (b.X - a.X) + (d.Y - a.Y) * (b.Y - a.Y);
+                            if (Math.Abs(cross) < 0.5f && dot > 0) next = d;
+                        }
+                    if (next == null) break;
+                    if (Geo.Dist(a, next.Value) >= Geo.Dist(a, b) - 0.1f) { a = b; break; }
+                    a = next.Value;
+                }
+                if (Geo.Dist(a, b) < 0.4f) continue;
+                // it ends at each part on its way
+                List<PointF> stops = page.Entities.OfType<SymbolEntity>().Where(x => x != s).SelectMany(x => x.PinPositions())
+                    .Concat(page.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2).SelectMany(w => new[] { First(w), Last(w) }))
+                    .Where(q => !Near(q, a) && !Near(q, b) && Geo.DistToSegment(q, a, b) < Tol).OrderBy(q => Geo.Dist(a, q)).ToList();
+                if (stops.Count > 0) b = stops[0];          // beyond it stands what belongs to the next part
+                WireEntity n = new WireEntity { Opt = s.Opt, NoNumber = true, Id = page.NewId() };
+                n.Points.Add(a);
+                n.Points.Add(b);
+                page.Entities.Add(n);
+            }
         }
 
         private static PointF Turn(PointF p, bool mirror, int rot) { return Geo.Rotate(mirror ? -p.X : p.X, p.Y, rot); }
@@ -333,6 +381,8 @@ namespace AutomationCad.Core
                 }
                 foreach (SymbolEntity x in parts)
                     if (x.PinPositions().Any(q => !Near(q, a) && !(Near(q, b) && whole) && Geo.DistToSegment(q, a, b) < Tol)) return false;
+                // a plain drawn line goes on from its open end: it stays there and bends instead
+                if (whole && page.Entities.OfType<LineEntity>().Any(l => l.Hit(b, Tol))) return false;
                 return !whole || Beyond(w, b, depth);
             }
 
@@ -516,7 +566,8 @@ namespace AutomationCad.Core
             if (kept != "" || map.Where((m, i) => m != i).Any())
             {
                 // what was replaced by this one before leads to the new numbers of its pins
-                foreach (SymbolDef d in lib.Symbols.Values.Where(d => d.ReplacedBy != null && string.Equals(d.ReplacedBy.Symbol, old.Id, StringComparison.OrdinalIgnoreCase) && File.Exists(d.FilePath)).ToList())
+                lib.RemapConverted(old.Id, map);
+                foreach (SymbolDef d in lib.Symbols.Values.Where(d => !d.Converted && d.ReplacedBy != null && string.Equals(d.ReplacedBy.Symbol, old.Id, StringComparison.OrdinalIgnoreCase) && File.Exists(d.FilePath)).ToList())
                 {
                     JsonObject o = Json.ParseObject(File.ReadAllText(d.FilePath, Encoding.UTF8));
                     d.ReplacedBy.Pins = d.ReplacedBy.Pins.Select(i => i >= 0 && i < map.Count ? map[i] : -1).ToList();

@@ -4,7 +4,11 @@
  "category": "Kaban/Contacts",
  "tagPrefix": "-K",
  "tagPos": [-5.3, 6.9],
- "pins": [
+ "placings": [
+    {"name": {"en": "Contact NO, vertical", "tr": "Kontak NA, dikey"}},
+    {"name": {"en": "Contact NO, horizontal", "tr": "Kontak NA, yatay"}, "rot": 90}
+  ],
+  "pins": [
   {"name": "13", "x": 0, "y": 0, "lx": 0.2, "ly": 2.3},
   {"name": "14", "x": 0, "y": 10, "lx": 0.2, "ly": 11.6}
  ],
