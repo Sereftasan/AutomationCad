@@ -236,6 +236,20 @@ namespace AutomationCad.Forms
             part.TextChanged += delegate { ShowPart(); };
             ShowPart();
             top.Controls.Add(part);
+            Button stock = Ui.Btn(L.T("Stock list..."), delegate
+            {
+                string find = part.Text.Trim();
+                if (find != "" && Stock.Find(find) == null) find = "";
+                using (StockForm f = new StockForm(true, find))
+                {
+                    if (f.ShowDialog(this) != DialogResult.OK || f.Picked == null) return;
+                    // without a maker's number the stock code stands for it
+                    part.Text = f.Picked.Vendor != "" ? f.Picked.Vendor : f.Picked.Code;
+                    if (description.Text.Trim() == "") description.Text = f.Picked.Text;
+                }
+            }, 130);
+            stock.Location = new Point(left + 270, y - 2);
+            top.Controls.Add(stock);
             top.Controls.Add(partInfo);
             y += 58;
 
@@ -287,6 +301,7 @@ namespace AutomationCad.Forms
             Core.Component c = no == "" ? null : App.Lib.FindComponent(no);
             Xref.Place at = no != "" || device == null ? null : device.Parts.FirstOrDefault(x => x.Symbol != symbol && !string.IsNullOrEmpty(x.Symbol.Component));
             partInfo.Text = c != null ? string.Join("  \u00b7  ", new[] { c.Manufacturer, c.Description.Get(L.Lang) }.Where(x => !string.IsNullOrEmpty(x)))
+                : no != "" && Stock.Find(no) != null ? string.Format(L.T("Stock {0}"), Stock.Find(no).Code) + "  \u00b7  " + Stock.Find(no).Text
                 : no != "" ? L.T("Not in the component database.")
                 : at != null ? string.Format(L.T("{0}'s number is {1}, at {2}."), device.Tag, at.Symbol.Component, at.Label) : "";
         }

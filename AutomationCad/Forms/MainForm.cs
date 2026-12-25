@@ -445,6 +445,7 @@ namespace AutomationCad.Forms
                 Item("Create Symbol from Selection...", delegate { CreateSymbol(); }, "make_symbol"),
                 Item("Insert Macro...", delegate { InsertMacro(); }, "macro"),
                 Item("Save Selection as Macro...", delegate { SaveMacro(); }, "macro_save"),
+                Item("Stock List...", delegate { using (StockForm f = new StockForm(false, "")) f.ShowDialog(this); }, "lists"),
                 Item("Open Library Folder", delegate { OpenFolder(App.LibraryPath); }, "folder"),
                 Item("Update Components of this Drawing...", delegate { UpdateComponents(); }, "reload"),
                 Item("Reload Library", delegate { ReloadLibrary(); }, "reload")));

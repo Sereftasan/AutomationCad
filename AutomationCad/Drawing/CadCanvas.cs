@@ -421,6 +421,7 @@ namespace AutomationCad.Drawing
             List<Entity> made = selection.Where(e => !(e is RawEntity)).Select(e => e.Clone()).ToList();
             if (made.Count == 0) return;
             selection.Clear();
+            heldCard = made.Count == 1 && PlcLine.IsCard(made[0] as SymbolEntity) ? (SymbolEntity)made[0] : null;
             foreach (Entity e in made)
             {
                 e.Id = page.NewId();
@@ -605,16 +606,55 @@ namespace AutomationCad.Drawing
             SymbolEntity placed = new SymbolEntity
             {
                 Symbol = def.Id, X = p.X, Y = p.Y, Rot = rot, Mirror = mirror,
-                Tag = project.NextTag(def.TagPrefix)
+                Tag = def.Card != "" ? PlcLine.TagFor(project, def) : project.NextTag(def.TagPrefix)
             };
+            if (def.Card != "") placed.Component = def.Card;
+            PlcLine.Slot slot = PlcLine.Find(page, def, p);
             for (int i = 0; i < def.Pins.Count; i++) if (def.Pins[i].Color != "") placed.SetColor(i, def.Pins[i].Color);
             AddEntityNoCommit(placed);
+            if (slot != null) PlcLine.Insert(page, placed, slot, LineEnds.X, LineEnds.Y);
             AfterSplits(BreakUnder(new[] { placed }));      // a symbol put on a wire cuts it at its pins
             if (placed.Tag == "" && Numbers.IsTerminal(placed))
                 placed.Tag = Numbers.Propose(project, new List<KeyValuePair<Page, SymbolEntity>> { new KeyValuePair<Page, SymbolEntity>(page, placed) }, Numbers.MainStrip(project), (lastTerminal > 0 ? lastTerminal : Numbers.Of(project)[0].Highest) + 1)[0].Tag;
             NoteTerminal(placed);
             CommitChange();
             if (SymbolPlaced != null) SymbolPlaced(def.Placings.Any(x => x.Rot == rot && x.Mirror == mirror) ? Placing.Key(def.Id, rot, mirror) : def.Id);
+        }
+
+        private PointF LineEnds { get { RectangleF a = Renderer.DrawingArea(project); return new PointF(a.Left + 2.5f, a.Right - 2.5f); } }
+
+        /// <summary>Where a held card would snap in: its frame, and a bar where the others open.</summary>
+        private void DrawSlot(Graphics g, SymbolDef def, PointF at, SymbolEntity self)
+        {
+            PlcLine.Slot slot = PlcLine.Find(page, def, at, self);
+            if (slot == null) return;
+            RectangleF b = slot.Box;
+            if (slot.Left != null && slot.Right != null)
+            {
+                g.DrawLine(Renderer.GetPen(Renderer.SelectColor, 1.2f, LineStyle.Solid), slot.Edge, b.Top - 3, slot.Edge, b.Bottom + 3);
+                using (SolidBrush fill = new SolidBrush(Renderer.SelectColor))
+                    foreach (int d in new[] { -1, 1 }) foreach (float y in new[] { b.Top - 3, b.Bottom + 3 })
+                        g.FillPolygon(fill, new[] { new PointF(slot.Edge + d * 1.5f, y - 1.6f), new PointF(slot.Edge + d * 4.3f, y), new PointF(slot.Edge + d * 1.5f, y + 1.6f) });
+            }
+            else g.DrawRectangle(Renderer.GetPen(Renderer.SelectColor, 0.5f, LineStyle.Dashed), b.X, b.Y, b.Width, b.Height);
+        }
+
+        private SymbolEntity heldCard;           // the only selected part is a PLC card
+        private PointF heldFrom;
+
+        /// <summary>A card was pulled somewhere else: its old line closes, the new one opens.</summary>
+        private void DropCard(bool wasCopied)
+        {
+            SymbolEntity c = heldCard;
+            if (c == null || !page.Entities.Contains(c)) return;
+            PlcLine.Slot slot = PlcLine.Find(page, c.Def, new PointF(c.X, c.Y), c);
+            if (!wasCopied)
+            {
+                RectangleF gap = PlcLine.BoxOf(c.Def, heldFrom);
+                PlcLine.Close(page, gap, heldFrom.Y, c);
+                slot = PlcLine.Again(page, c, slot);
+            }
+            if (slot != null) PlcLine.Insert(page, c, slot, LineEnds.X, LineEnds.Y);
         }
 
         /// <summary>A supply line was dropped at this height: the window asks its name.</summary>
@@ -734,6 +774,7 @@ namespace AutomationCad.Drawing
                 if (ownPart) page.Entities.Remove(e);
                 else e.Opt = OptionExpr.With(e.Opt, project.EditOption, false);
             }
+            foreach (SymbolEntity c in selection.OfType<SymbolEntity>().Where(x => PlcLine.IsCard(x) && !page.Entities.Contains(x)).OrderByDescending(x => x.X)) PlcLine.Close(page, PlcLine.BoxOf(c.Def, new PointF(c.X, c.Y)), c.Y);
             selection.Clear();
             OnSelectionChanged();
             CommitChange();
@@ -1322,6 +1363,8 @@ namespace AutomationCad.Drawing
                 if (ReadOnly) { Invalidate(); return; }
                 dragLast = dragStart = snapped;
                 dragMoved = false;
+                heldCard = selection.Count == 1 && PlcLine.IsCard(selection[0] as SymbolEntity) ? (SymbolEntity)selection[0] : null;
+                if (heldCard != null) heldFrom = new PointF(heldCard.X, heldCard.Y);
                 WireEntity hw = hit as WireEntity;
                 railDrag = hw != null && hw.Rail != "" && !shift && selection.Count == 1 && selection[0] == hw;
                 if (!railDrag && hw != null && !shift && selection.Count == 1 && selection[0] == hw && (segIndex = WireEdit.SegmentAt(hw.Points, raw, Tolerance)) >= 0)
@@ -1557,7 +1600,9 @@ namespace AutomationCad.Drawing
                     if (dragMoved)
                     {
                         if (copying) Retagger.Apply(project, selection.ToList());
+                        bool wasCopied = copying;
                         copying = false;
+                        if (ended == Drag.Move) DropCard(wasCopied);
                         if (ended == Drag.Move) AfterSplits(BreakUnder(selection.OfType<SymbolEntity>()));    // dropped on a wire
                         TidyWires(selection.OfType<WireEntity>().Concat(rubber.Select(r => r.Wire)));
                         OnSelectionChanged();
@@ -2114,6 +2159,7 @@ namespace AutomationCad.Drawing
                     {
                         SymbolEntity ghost = new SymbolEntity { Symbol = placeSymbol, X = cursor.X, Y = cursor.Y, Rot = placeRot, Mirror = placeMirror };
                         Renderer.DrawSymbol(g, ghost, Renderer.SelectColor);
+                        DrawSlot(g, ghost.Def, cursor, null);
                     }
                     break;
                 case CadTool.Table:
@@ -2123,6 +2169,7 @@ namespace AutomationCad.Drawing
                     if (placeKey != "") DrawGhostText(g, placeKey, placeKeyText, cursor);
                     break;
             }
+            if (drag == Drag.Move && dragMoved && heldCard != null) DrawSlot(g, heldCard.Def, new PointF(heldCard.X, heldCard.Y), heldCard);
             // something dragged from a side panel: show where it lands
             if (dropAt != null)
             {
@@ -2131,7 +2178,10 @@ namespace AutomationCad.Drawing
                 string id = Placing.Split(dropData, out rot, out mirror);
                 if (dropKind == DragSymbol && id == Rails.SymbolId) GhostRail(g, dropAt.Value.Y);
                 else if (dropKind == DragSymbol && App.Lib.FindSymbol(id) != null)
+                {
                     Renderer.DrawSymbol(g, new SymbolEntity { Symbol = id, X = dropAt.Value.X, Y = dropAt.Value.Y, Rot = rot, Mirror = mirror }, Renderer.SelectColor);
+                    DrawSlot(g, App.Lib.FindSymbol(id), dropAt.Value, null);
+                }
                 else if (dropKind == DragKey)
                 {
                     string[] parts = (dropData ?? "").Split(new[] { '\n' }, 2);

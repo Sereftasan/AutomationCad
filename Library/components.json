@@ -308,10 +308,18 @@
       "symbol": "relay_coil_24vdc"
     },
     {
+      "partNo": "DILM40(230V50HZ)",
+      "manufacturer": "Eaton Moeller",
+      "category": "Contactors",
+      "description": {"en": "Contactor 40 A, 230 V AC coil", "tr": "Kontaktör 40A 230VAC"},
+      "specs": "",
+      "symbol": "relay_coil_ac"
+    },
+    {
       "partNo": "115A",
       "manufacturer": "",
       "category": "Contactors",
-      "description": {"en": "Contactor 63 A, 220 V AC coil", "tr": "63A 220VAC Kontaktor"},
+      "description": {"en": "Contactor 115 A, 220 V AC coil (part number missing)", "tr": "115A 220VAC Kontaktör (parça numarası eksik)"},
       "specs": "",
       "symbol": "relay_coil_ac"
     },

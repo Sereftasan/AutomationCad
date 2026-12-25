@@ -1261,5 +1261,22 @@
   "No coil has this tag yet.": "Bu etiketi taşıyan bir bobin henüz yok.",
   "Coil at": "Bobini:",
   "{0} contactor(s) have their coil or part number drawn at the contacts too: it belongs to the coil only.": "{0} kontaktörün bobini ya da parça numarası kontakların yanında da çizili: yalnızca bobine aittir.",
-  "{0} contactor coils drawn beside their contacts or part numbers at contacts are gone: they stand at the coil": "Kontakların yanına çizilmiş {0} kontaktör bobini ya da parça numarası kaldırıldı: bobinde duruyor"
+  "{0} contactor coils drawn beside their contacts or part numbers at contacts are gone: they stand at the coil": "Kontakların yanına çizilmiş {0} kontaktör bobini ya da parça numarası kaldırıldı: bobinde duruyor",
+  "PLC line": "PLC hattı",
+  "Stock list": "Stok listesi",
+  "Stock List...": "Stok Listesi...",
+  "Stock list...": "Stok listesi...",
+  "Stock code": "Stok kodu",
+  "Vendor code": "Üretici kodu",
+  "Use this one": "Bunu kullan",
+  "Paste the list": "Listeyi yapıştır",
+  "From a file...": "Dosyadan...",
+  "Open in Excel": "Excel'de aç",
+  "No list yet: copy it in the ERP or Excel (code and name) and press \"Paste the list\".": "Henüz liste yok: ERP'de ya da Excel'de kopyalayın (kod ve ad), sonra \"Listeyi yapıştır\"a basın.",
+  "{0} parts; the first {1} are shown - type more words": "{0} parça; ilk {1} tanesi gösteriliyor - daha çok kelime yazın",
+  "{0} of {1} parts": "{1} parçadan {0}",
+  "The list could not be saved. Is it open in Excel?": "Liste kaydedilemedi. Excel'de açık mı?",
+  "Copy the list first: a column with the stock code and one with the name.": "Önce listeyi kopyalayın: bir sütunda stok kodu, birinde ad.",
+  "{0} new parts, {1} changed; {2} in the list": "{0} yeni parça, {1} değişti; listede {2}",
+  "Stock {0}": "Stok {0}"
 }

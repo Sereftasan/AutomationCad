@@ -43,6 +43,10 @@ A PLC card, a drive or an inverter is **one component**: its frame, its terminal
 
 **Supply lines.** Drag **Supply line across the page** (Components > Connection) to its height: choose the name from those of the project (20, 21, L+; several make several lines) and it reaches from the left to the right end. Its arrows come and go by themselves: at the left when a page before has the same line, at the right when a page after has it. Drag the line up or down with everything on it, drag its end to make it shorter. A wire that is there already: right-click > **Make it a supply line...**.
 
+**The PLC on its rail.** Components > PLC line has the cards as pictures. Drop one at the side of another: it snaps to it. Drop it between two (a blue bar shows where): the ones to the right make room. A card that is pulled away or deleted leaves no gap. The wires follow. A new card takes the tag of the card of the same model on the input / output pages, and the number beside its tag leads there.
+
+**Stock list.** Library > Stock List... (or the button beside the part number in a component's window) finds parts by words: `40A 230VAC`, `FX5-16EX`, `55774`. To fill or renew it, copy code and name in the ERP or in Excel and press **Paste the list**; the maker's number is read out of the name and can be corrected in the table. The parts list shows the stock code. The file is `_data\Stock.csv` on this PC; it is not on GitHub.
+
 Lines of older drawings (an ordinary wire with arrows put at its ends by hand) become supply lines with **Tools > Tidy up the Drawing**, for all pages at once.
 
 **Keys.** *Help > Keyboard Shortcuts* (`Ctrl+F1`) shows them all on one card. The most useful:

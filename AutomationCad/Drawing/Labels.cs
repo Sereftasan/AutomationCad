@@ -495,7 +495,7 @@ namespace AutomationCad.Drawing
             RectangleF all = l.Texts.Skip(1).Aggregate(l.Texts[0].Box, (x, y) => Geo.Union(x, y.Box, true)), body = BodyOf(s);
             HAlign side = l.Texts[0].Align;
             float edge = side == HAlign.Right ? all.Right - w : all.Left;
-            List<PointF> at = new List<PointF>
+            List<PointF> at = s.Def.Card != "" ? new List<PointF> { new PointF(all.Left + all.Width / 2 - w / 2, all.Top - h - 1.4f) } : new List<PointF>
             {
                 new PointF(edge, all.Bottom + 0.4f),                             // under the tag
                 new PointF(edge, all.Top - h - 0.2f),                            // over it

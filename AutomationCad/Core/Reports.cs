@@ -264,15 +264,18 @@ namespace AutomationCad.Core
                 if (!tags.TryGetValue(s.Component, out list)) tags[s.Component] = list = new List<string>();
                 if (string.IsNullOrEmpty(s.Tag) || !list.Contains(s.Tag)) list.Add(s.Tag ?? "");       // a device drawn as several symbols counts once
             }
+            // further halves of a device that carry no tag of their own (the CPU's input pages) are not counted once more
+            foreach (List<string> l in tags.Values) if (l.Any(x => x != "")) l.RemoveAll(x => x == "");
             int pos = 1;
             foreach (KeyValuePair<string, List<string>> kv in tags.OrderBy(k => Natural(k.Value.OrderBy(Natural).FirstOrDefault() ?? "")).ThenBy(k => k.Key))
             {
                 Component c = lib.FindComponent(kv.Key);
+                StockItem stock = Stock.Find(kv.Key);
                 t.Rows.Add(new[]
                 {
                     (pos++).ToString(), kv.Value.Count.ToString(), string.Join(", ", kv.Value.Where(x => x != "").OrderBy(Natural)),
-                    c != null ? c.Description.Get(lang) : H(lang, "(not in the component database)", "(malzeme veritabanında yok)"),
-                    kv.Key, c != null ? c.Manufacturer : "", c != null ? c.Specs : ""
+                    c != null ? c.Description.Get(lang) : stock != null ? stock.Text : H(lang, "(not in the component database)", "(malzeme veritabanında yok)"),
+                    kv.Key, c != null && c.Manufacturer != "" ? c.Manufacturer : stock != null ? stock.Maker : "", (stock != null ? H(lang, "Stock ", "Stok ") + stock.Code : "") + (stock == null && c != null ? c.Specs : "")
                 });
             }
             return t;

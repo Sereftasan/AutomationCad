@@ -295,6 +295,7 @@ namespace AutomationCad.Core
         public float TagSize = 3f;
         public bool TagBold = true;
         public int Rev = 1;
+        public string Card = "";
         public Replacement ReplacedBy;
         public List<Placing> Placings = new List<Placing>();
         public LocText ExistingName;                  // other languages of a symbol that is saved again
@@ -452,7 +453,7 @@ namespace AutomationCad.Core
                     d.Id = def.Id; d.Name = def.Name.Get(App.Lang); d.ExistingName = def.Name.Clone();
                     d.Category = def.Category; d.TagPrefix = def.TagPrefix; d.ShowPinNames = def.ShowPinNames; d.Unique = def.Unique;
                     d.FieldNames = def.FieldNames;
-                    d.HasTagPos = true; d.TagX = def.TagX; d.TagY = def.TagY; d.TagAlign = def.TagAlign; d.TagSize = def.TagSize; d.TagBold = def.TagBold; d.Rev = def.Rev; d.Placings = def.Placings;
+                    d.HasTagPos = true; d.TagX = def.TagX; d.TagY = def.TagY; d.TagAlign = def.TagAlign; d.TagSize = def.TagSize; d.TagBold = def.TagBold; d.Rev = def.Rev; d.Card = def.Card; d.Placings = def.Placings;
                     foreach (PinDef p in def.Pins) d.Pins.Add(new PinDef { Name = p.Name, X = p.X, Y = p.Y, HasLabelPos = p.HasLabelPos, LabelX = p.LabelX, LabelY = p.LabelY, Color = p.Color });
                 }
             }
@@ -504,6 +505,7 @@ namespace AutomationCad.Core
             if (!d.TagBold) o["tagBold"] = false;
             o.SetIf("unique", d.Unique);
             o.SetIf("rev", d.Rev, 1);
+            o.SetIf("card", d.Card);
             if (d.Placings.Count > 0)
                 o["placings"] = d.Placings.Select(p =>
                 {

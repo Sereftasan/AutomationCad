@@ -61,16 +61,21 @@
     <Compile Include="Core\LooseTexts.cs" />
     <Compile Include="Core\SymbolValues.cs" />
     <Compile Include="Core\PageClip.cs" />
+    <Compile Include="Core\PlcLine.cs" />
     <Compile Include="Core\Reports.cs" />
     <Compile Include="Core\ComponentImport.cs" />
     <Compile Include="Core\Markdown.cs" />
     <Compile Include="Core\History.cs" />
+    <Compile Include="Core\Stock.cs" />
     <Compile Include="Core\Tools.cs" />
     <Compile Include="Core\Usage.cs" />
     <Compile Include="Core\SymbolUpdate.cs" />
     <Compile Include="Core\OpenRequest.cs" />
     <Compile Include="Core\ProjectLink.cs" />
     <Compile Include="Core\SignalChange.cs" />
+    <Compile Include="Forms\StockForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Forms\SaveAsForm.cs">
       <SubType>Form</SubType>
     </Compile>

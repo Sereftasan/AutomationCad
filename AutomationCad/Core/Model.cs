@@ -67,6 +67,9 @@ namespace AutomationCad.Core
         public List<Placing> Placings = new List<Placing>();       // the directions it stands in the list with; none: once, as drawn
         public Replacement ReplacedBy;         // the present component that takes its place, if there is one
         public int Rev = 1;                    // counts the times its pins were moved; the earlier drawings are id@1, id@2 ...
+        public string Card = "";               // the model of a PLC card that stands side by side with others (PlcLine)
+        /// <summary>The body of such a card: its first drawn part.</summary>
+        public RectangleF CardBox { get { return Graphics.Count > 0 ? Graphics[0].Bounds() : LocalBounds; } }
         public string ProjectFolder = "";      // not empty: a symbol of a project (project folder\symbols), not of the library
 
         private RectangleF? bounds;
@@ -118,6 +121,7 @@ namespace AutomationCad.Core
             d.Category = o.Str("category");
             d.TagPrefix = o.Str("tagPrefix");
             d.ShowPinNames = o.Bool("showPinNames", true);
+            d.Card = o.Str("card");
             d.Rev = Math.Max(1, (int)o.Num("rev", 1));
             d.ReplacedBy = Replacement.FromJson(o.Obj("replacedBy"));
             foreach (JsonObject x in (o.Arr("placings") ?? new List<object>()).OfType<JsonObject>())

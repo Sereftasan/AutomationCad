@@ -346,7 +346,7 @@ namespace AutomationCad.Forms
             SymbolDraft d = new SymbolDraft
             {
                 Id = def.Id, Name = nameBox.Text.Trim(), ExistingName = def.Name.Clone(), Category = groupBox.Text.Trim(), TagPrefix = prefixBox.Text.Trim(), ShowPinNames = namesBox.Checked,
-                Unique = def.Unique, FieldNames = fieldNames, HasTagPos = true, TagX = def.TagX, TagY = def.TagY, TagAlign = def.TagAlign, TagSize = def.TagSize, TagBold = def.TagBold, Rev = def.Rev, Placings = def.Placings
+                Unique = def.Unique, FieldNames = fieldNames, HasTagPos = true, TagX = def.TagX, TagY = def.TagY, TagAlign = def.TagAlign, TagSize = def.TagSize, TagBold = def.TagBold, Rev = def.Rev, Card = def.Card, Placings = def.Placings
             };
             foreach (Entity e in page.Entities)
             {

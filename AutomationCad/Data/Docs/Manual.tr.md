@@ -43,6 +43,10 @@ Bir PLC kartı, sürücü ya da invertör **tek malzemedir**: çerçevesi, adlar
 
 **Besleme hatları.** **Sayfa boyunca besleme hattı**nı (Malzemeler > Bağlantı) istediğiniz yüksekliğe sürükleyin: adını projedekilerden seçin (20, 21, L+; birkaçı birkaç hat yapar), hat soldan sağ uca uzanır. Okları kendiliğinden gelir ve gider: önceki bir sayfada aynı hat varsa solda, sonraki bir sayfada varsa sağda. Hattı üzerindekilerle birlikte yukarı aşağı sürükleyin, kısaltmak için ucunu sürükleyin. Var olan bir tel için: sağ tık > **Besleme hattı yap...**.
 
+**PLC rayda.** Malzemeler > PLC hattı kartları resim olarak gösterir. Birini diğerinin yanına bırakın: ona yapışır. İkisinin arasına bırakın (mavi çubuk yerini gösterir): sağdakiler yer açar. Çekilen ya da silinen kart boşluk bırakmaz. Teller birlikte gelir. Yeni kart, giriş / çıkış sayfalarındaki aynı modelin etiketini alır; etiketin yanındaki numara oraya götürür.
+
+**Stok listesi.** Kütüphane > Stok Listesi... (ya da malzemenin penceresinde parça numarasının yanındaki düğme) parçaları kelimelerle bulur: `40A 230VAC`, `FX5-16EX`, `55774`. Doldurmak ya da yenilemek için ERP'de veya Excel'de kod ve adı kopyalayıp **Listeyi yapıştır**a basın; üretici kodu addan okunur, tabloda düzeltilebilir. Malzeme listesi stok kodunu gösterir. Dosya bu bilgisayarda `_data\Stock.csv`; GitHub'da değildir.
+
 Eski çizimlerin hatları (uçlarına elle ok konmuş sıradan tel) **Araçlar > Çizimi Düzenle** ile tüm sayfalarda bir kerede besleme hattı olur.
 
 **Tuşlar.** *Yardım > Klavye Kısayolları* (`Ctrl+F1`) hepsini tek kartta gösterir. En yararlıları:
