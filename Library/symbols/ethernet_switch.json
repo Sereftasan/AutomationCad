@@ -5,10 +5,7 @@
  "tagPrefix": "-U",
  "tagPos": [-1.5, 8],
  "tagAlign": "right",
- "fieldNames": {"rating": {"en": "Supply", "tr": "Besleme"}},
  "pins": [
-  {"name": "+", "x": 5, "y": 0, "lx": 5.4, "ly": 2.2},
-  {"name": "-", "x": 12.5, "y": 0, "lx": 12.9, "ly": 2.2},
   {"name": "P1", "x": 5.0, "y": 22.5, "lx": 5.6, "ly": 22.3},
   {"name": "P2", "x": 12.5, "y": 22.5, "lx": 13.1, "ly": 22.3},
   {"name": "P3", "x": 20.0, "y": 22.5, "lx": 20.6, "ly": 22.3},
@@ -57,8 +54,6 @@
   {"type": "line", "points": [[35.5, 16], [35.5, 14.6]], "width": 0.13, "color": "#5b6b80"},
   {"type": "line", "points": [[36.5, 16], [36.5, 14.6]], "width": 0.13, "color": "#5b6b80"},
   {"type": "circle", "x": 33.4, "y": 10.3, "r": 0.35, "width": 0.13, "color": "#1f5fbf", "fill": true},
-  {"type": "line", "points": [[5, 0], [5, 2.5]]},
-  {"type": "line", "points": [[12.5, 0], [12.5, 2.5]]},
   {"type": "text", "x": 43, "y": 8, "text": "ETHERNET", "size": 3, "align": "right", "color": "#1f5fbf"}
  ]
 }
