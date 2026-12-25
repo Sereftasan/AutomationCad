@@ -1,0 +1,40 @@
+{
+ "id": "surge_protector_4p",
+ "name": {"en": "Surge protection, 3 phase + N", "tr": "Aşırı gerilim koruması (parafudr), 3 faz + N"},
+ "category": "Kaban/Protection",
+ "tagPrefix": "-F",
+ "tagPos": [-3.2, 6.9],
+ "tagAlign": "right",
+ "fieldNames": {"rating": {"en": "Type, voltage", "tr": "Tip, gerilim"}},
+ "pins": [
+  {"name": "L1", "x": 0.0, "y": 0, "lx": 0.4, "ly": 2},
+  {"name": "L2", "x": 7.5, "y": 0, "lx": 7.9, "ly": 2},
+  {"name": "L3", "x": 15.0, "y": 0, "lx": 15.4, "ly": 2},
+  {"name": "N", "x": 22.5, "y": 0, "lx": 22.9, "ly": 2},
+  {"name": "PE", "x": 12.5, "y": 15, "lx": 12.9, "ly": 14.8}
+ ],
+ "graphics": [
+  {"type": "line", "points": [[0.0, 0], [0.0, 2.5]]},
+  {"type": "rect", "x": -1.8, "y": 2.5, "w": 3.6, "h": 7},
+  {"type": "line", "points": [[0.0, 7.8], [0.0, 4]], "width": 0.25},
+  {"type": "line", "points": [[-0.8, 5.4], [0.0, 4], [0.8, 5.4]]},
+  {"type": "line", "points": [[0.0, 9.5], [0.0, 12]]},
+  {"type": "line", "points": [[7.5, 0], [7.5, 2.5]]},
+  {"type": "rect", "x": 5.7, "y": 2.5, "w": 3.6, "h": 7},
+  {"type": "line", "points": [[7.5, 7.8], [7.5, 4]], "width": 0.25},
+  {"type": "line", "points": [[6.7, 5.4], [7.5, 4], [8.3, 5.4]]},
+  {"type": "line", "points": [[7.5, 9.5], [7.5, 12]]},
+  {"type": "line", "points": [[15.0, 0], [15.0, 2.5]]},
+  {"type": "rect", "x": 13.2, "y": 2.5, "w": 3.6, "h": 7},
+  {"type": "line", "points": [[15.0, 7.8], [15.0, 4]], "width": 0.25},
+  {"type": "line", "points": [[14.2, 5.4], [15.0, 4], [15.8, 5.4]]},
+  {"type": "line", "points": [[15.0, 9.5], [15.0, 12]]},
+  {"type": "line", "points": [[22.5, 0], [22.5, 2.5]]},
+  {"type": "rect", "x": 20.7, "y": 2.5, "w": 3.6, "h": 7},
+  {"type": "line", "points": [[22.5, 7.8], [22.5, 4]], "width": 0.25},
+  {"type": "line", "points": [[21.7, 5.4], [22.5, 4], [23.3, 5.4]]},
+  {"type": "line", "points": [[22.5, 9.5], [22.5, 12]]},
+  {"type": "line", "points": [[0, 12], [22.5, 12]]},
+  {"type": "line", "points": [[12.5, 12], [12.5, 15]]}
+ ]
+}

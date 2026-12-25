@@ -1,0 +1,21 @@
+{
+ "id": "pressure_switch",
+ "name": {"en": "Pressure switch NO", "tr": "Basınç şalteri NA"},
+ "category": "Kaban/Sensors",
+ "tagPrefix": "-S",
+ "tagPos": [-13, 6.9],
+ "tagAlign": "right",
+ "fieldNames": {"rating": {"en": "Setting", "tr": "Ayar"}},
+ "pins": [
+  {"name": "13", "x": 0, "y": 0, "lx": 0.3, "ly": 1.3},
+  {"name": "14", "x": 0, "y": 10, "lx": 0.3, "ly": 11.6}
+ ],
+ "graphics": [
+  {"type": "line", "points": [[0, 0], [0, 2.5]]},
+  {"type": "line", "points": [[0, 7.5], [0, 10]]},
+  {"type": "line", "points": [[0, 7.5], [-3.42, 1.58]]},
+  {"type": "line", "points": [[-2, 4.5], [-7, 4.5]], "style": "dashed", "width": 0.18},
+  {"type": "rect", "x": -11.5, "y": 2.2, "w": 4.5, "h": 4.6},
+  {"type": "text", "x": -10.3, "y": 6, "text": "P", "size": 3.4}
+ ]
+}

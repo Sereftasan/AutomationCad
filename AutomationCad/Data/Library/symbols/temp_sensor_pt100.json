@@ -1,0 +1,25 @@
+{
+ "id": "temp_sensor_pt100",
+ "name": {"en": "Temperature sensor PT100, 3 wire", "tr": "Sıcaklık sensörü PT100, 3 telli"},
+ "category": "Kaban/Sensors",
+ "tagPrefix": "-B",
+ "tagPos": [-2, 5.5],
+ "tagAlign": "right",
+ "fieldNames": {"rating": {"en": "Range", "tr": "Aralık"}},
+ "pins": [
+  {"name": "1", "x": 0, "y": 0, "lx": 0.3, "ly": 1.8},
+  {"name": "2", "x": 5, "y": 0, "lx": 5.3, "ly": 1.8},
+  {"name": "3", "x": 10, "y": 0, "lx": 10.3, "ly": 1.8}
+ ],
+ "graphics": [
+  {"type": "line", "points": [[0, 0], [0, 2.5]]},
+  {"type": "line", "points": [[5, 0], [5, 2.5]]},
+  {"type": "line", "points": [[10, 0], [10, 2.5]]},
+  {"type": "line", "points": [[0, 2.5], [0, 5], [3, 5]]},
+  {"type": "line", "points": [[5, 2.5], [5, 3.5], [1.5, 3.5], [1.5, 5]]},
+  {"type": "line", "points": [[10, 2.5], [10, 5], [8, 5]]},
+  {"type": "rect", "x": 3, "y": 3.8, "w": 5, "h": 2.4},
+  {"type": "line", "points": [[2.6, 8], [4, 8], [8.4, 2.4]], "width": 0.25},
+  {"type": "text", "x": 0, "y": 11.5, "text": "PT100", "size": 3}
+ ]
+}

@@ -43,6 +43,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Ai\Ai.cs" />
+    <Compile Include="Core\Contacts.cs" />
     <Compile Include="Core\Editing.cs" />
     <Compile Include="Core\Entities.cs" />
     <Compile Include="Core\Json.cs" />

@@ -1,0 +1,21 @@
+{
+ "id": "potentiometer",
+ "name": {"en": "Potentiometer", "tr": "Potansiyometre"},
+ "category": "Kaban/Loads",
+ "tagPrefix": "-R",
+ "tagPos": [-2.8, 7.2],
+ "tagAlign": "right",
+ "fieldNames": {"rating": {"en": "Resistance", "tr": "Direnç"}},
+ "pins": [
+  {"name": "1", "x": 0, "y": 0, "lx": 0.4, "ly": 2},
+  {"name": "2", "x": 10, "y": 7.5, "lx": 8, "ly": 6.9},
+  {"name": "3", "x": 0, "y": 12.5, "lx": 0.4, "ly": 12.3}
+ ],
+ "graphics": [
+  {"type": "line", "points": [[0, 0], [0, 2.5]]},
+  {"type": "rect", "x": -1.25, "y": 2.5, "w": 2.5, "h": 7.5},
+  {"type": "line", "points": [[0, 10], [0, 12.5]]},
+  {"type": "line", "points": [[1.4, 7.5], [10, 7.5]]},
+  {"type": "line", "points": [[2.8, 6.75], [1.4, 7.5], [2.8, 8.25]]}
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "id": "adapter_box@1",
+ "name": {"en": "Power adapter (box)", "tr": "Adaptör (kutu)"},
+ "category": "Kaban/Power",
+ "tagPrefix": "-U",
+ "tagPos": [-12, -6],
+ "fieldNames": {"rating": {"en": "Output", "tr": "Çıkış"}},
+ "pins": [
+  {"name": "L", "x": 17.5, "y": -2.5},
+  {"name": "N", "x": 17.5, "y": 2.5}
+ ],
+ "graphics": [
+  {"type": "rect", "x": -12.5, "y": -5, "w": 25, "h": 10},
+  {"type": "line", "points": [[17.5, -2.5], [12.5, -2.5]]},
+  {"type": "line", "points": [[17.5, 2.5], [12.5, 2.5]]}
+ ],
+ "replacedBy": {"symbol": "adapter_box", "pins": [0, 1]}
+}

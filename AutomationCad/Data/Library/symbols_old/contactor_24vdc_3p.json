@@ -32,5 +32,6 @@
   {"type": "line", "points": [[-15.6, 7.4], [-15.6, 9.9]]},
   {"type": "line", "points": [[0, 4.3], [8.2, 4.3]]},
   {"type": "line", "points": [[0, 2.5], [0, 0]]}
- ]
+ ],
+ "replacedBy": {"symbol": "contacts_main_3p", "exact": true, "pins": [0, 1, 2, 3, 4, 5, -1, -1]}
 }

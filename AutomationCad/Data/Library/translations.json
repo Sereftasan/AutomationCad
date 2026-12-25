@@ -1,5 +1,7 @@
 {
+  "ADAPTER": {"en": "ADAPTER", "tr": "ADAPTÖR"},
   "AIR_SUPPLY": {"en": "Air supply 6 bar", "tr": "Hava beslemesi 6 bar"},
+  "CHILLER": {"en": "CHILLER", "tr": "CHILLER"},
   "CLAMP_CYLINDER": {"en": "Clamp cylinder", "tr": "Sıkıştırma silindiri"},
   "CLAMP_VALVE": {"en": "Clamp cylinder valve", "tr": "Sıkıştırma silindiri valfi"},
   "CONTROL_VOLTAGE": {"en": "Control voltage 24VDC", "tr": "Kumanda gerilimi 24VDC"},
@@ -13,5 +15,6 @@
   "PART_PRESENT": {"en": "Part present", "tr": "Parça var"},
   "START": {"en": "Start", "tr": "Başlat"},
   "STOP": {"en": "Stop", "tr": "Dur"},
-  "TO_PAGE": {"en": "to page", "tr": "sayfaya"}
+  "TO_PAGE": {"en": "to page", "tr": "sayfaya"},
+  "PRINTER": {"en": "PRINTER", "tr": "YAZICI"}
 }

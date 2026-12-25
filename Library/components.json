@@ -22,7 +22,7 @@
       "category": "Contactors",
       "description": {"en": "Contactor 3kW, 24VDC coil, 1NO", "tr": "Kontaktör 3kW, 24VDC bobin, 1NA"},
       "specs": "AC-3 7A, S00",
-      "symbol": "contacts_main_3p"
+      "symbol": "relay_coil_24vdc"
     },
     {
       "partNo": "3RU2116-1CB0",
@@ -313,7 +313,7 @@
       "category": "Contactors",
       "description": {"en": "Contactor 63 A, 220 V AC coil", "tr": "63A 220VAC Kontaktor"},
       "specs": "",
-      "symbol": "contactor_24vdc_3p"
+      "symbol": "relay_coil_ac"
     },
     {
       "partNo": "DIL EEM 10-G",
@@ -321,7 +321,7 @@
       "category": "Contactors",
       "description": {"en": "Contactor 7 A, 24 V DC coil, 1 NO", "tr": "7A 24V DC 1 NO Kontaktor"},
       "specs": "",
-      "symbol": "contactor_24vdc_3p"
+      "symbol": "relay_coil_24vdc"
     },
     {
       "partNo": "PKZMO-4",

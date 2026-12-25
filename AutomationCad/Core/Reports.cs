@@ -170,6 +170,12 @@ namespace AutomationCad.Core
                 Place to = Continuation(index, s, own) ?? DevicePlace(index, s);
                 return to == null ? new List<Place>() : new List<Place> { to };
             }
+            // a contact shows one place: its coil (the switch it belongs to)
+            if (Contacts.IsContact(s))
+            {
+                Place body = others.Where(o => !Contacts.IsContact(o.Symbol) && !IsReference(o.Symbol)).OrderBy(o => o.Page.Id, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
+                if (body != null) return new List<Place> { body };
+            }
             // the parts of one device are different symbols (coil and contacts); the same symbol with the same tag is
             // normally a copied tag (or a second identical contact), which would only fill the drawing with numbers
             // (a terminal is the same terminal however it is drawn: every other place counts)

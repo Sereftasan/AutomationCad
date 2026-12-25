@@ -11,7 +11,7 @@
     {"type": "text", "id": "e6", "x": 393, "y": 51.2, "text": "L3", "size": 3},
     {"type": "text", "id": "e7", "x": 30, "y": 30, "text": "Conveyor motor", "key": "CONVEYOR_MOTOR", "size": 4, "bold": true},
     {"type": "symbol", "id": "e8", "symbol": "mcb_3p", "x": 100, "y": 90, "tag": "-Q2", "component": "5SL6316-7", "description": "C16"},
-    {"type": "symbol", "id": "e9", "symbol": "contacts_main_3p", "x": 100, "y": 120, "tag": "-K1", "component": "3RT2015-1BB41", "description": "003"},
+    {"type": "symbol", "id": "e9", "symbol": "contacts_main_3p", "x": 100, "y": 120, "tag": "-K1"},
     {"type": "symbol", "id": "e10", "symbol": "overload_3p", "x": 100, "y": 170, "tag": "-F2", "component": "3RU2116-1CB0", "description": "1.9A"},
     {
       "type": "symbol",

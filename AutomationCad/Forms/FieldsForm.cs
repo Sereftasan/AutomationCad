@@ -18,7 +18,7 @@ namespace AutomationCad.Forms
         private readonly Project project;
         private readonly CopyGrid grid = new CopyGrid();
         private readonly TextBox tag = new TextBox(), description = new TextBox();
-        private readonly ComboBox part = new ComboBox(), option = new ComboBox(), value = new ComboBox();
+        private readonly ComboBox coil = new ComboBox(), part = new ComboBox(), option = new ComboBox(), value = new ComboBox();
         private readonly CheckBox others = new CheckBox();
         private readonly Label partInfo = new Label();
         private readonly List<Device> devices;
@@ -118,7 +118,7 @@ namespace AutomationCad.Forms
                 grid.BringToFront();
                 grid.CurrentCell = grid[fields.Count > 0 ? 2 : 1, 0];
             }
-            Shown += delegate { if (symbol.HasValue && fields.Count == 0) { value.Focus(); value.SelectAll(); } else if (rows > 0) grid.Focus(); else { tag.Focus(); tag.SelectAll(); } };
+            Shown += delegate { if (symbol.HasValue && fields.Count == 0) { value.Focus(); value.SelectAll(); } else if (rows > 0) grid.Focus(); else if (!tag.Visible) coil.Focus(); else { tag.Focus(); tag.SelectAll(); } };
         }
 
         /// <summary>A row of the table: a text, a connection point, or both (a card's terminal).</summary>
@@ -146,12 +146,37 @@ namespace AutomationCad.Forms
             caption("Tag");
             tag.SetBounds(left, y, 140, 26);
             tag.Text = symbol.Tag;
+            bool contact = Contacts.OfRelay(symbol);
+            if (contact)
+            {
+                // a contact: whose it is, chosen from the coils of the project. The part number stands there.
+                List<KeyValuePair<Page, SymbolEntity>> coils = Contacts.Coils(project);
+                coil.SetBounds(left, y, 140, 26);
+                coil.DropDownStyle = ComboBoxStyle.DropDown;
+                coil.MaxDropDownItems = 20;
+                coil.AutoCompleteSource = AutoCompleteSource.ListItems;
+                coil.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+                coil.Items.AddRange(coils.Select(c => (object)c.Value.Tag).ToArray());
+                coil.Text = symbol.Tag;
+                Label at = new Label { Bounds = new Rectangle(left, y + 32, 480, 22), AutoEllipsis = true, UseMnemonic = false };
+                Action tell = delegate
+                {
+                    KeyValuePair<Page, SymbolEntity> c = coils.FirstOrDefault(x => string.Equals(x.Value.Tag, coil.Text.Trim(), StringComparison.OrdinalIgnoreCase));
+                    at.ForeColor = c.Value == null ? Theme.WarningText : Theme.SubText;
+                    at.Text = c.Value == null ? L.T("No coil has this tag yet.") : string.Join("  \u00b7  ", new[] { L.T("Coil at") + " " + Xref.Short(c.Key.Id) + "." + Xref.ColumnOf(project, c.Value.X), c.Value.Component, OneLine(c.Value.Description) }.Where(t => !string.IsNullOrEmpty(t)));
+                };
+                coil.TextChanged += delegate { tag.Text = coil.Text; tell(); };
+                tell();
+                top.Controls.Add(coil);
+                top.Controls.Add(at);
+                tag.Visible = false;
+            }
             others.AutoSize = true;
             others.Location = new Point(left + 156, y + 3);
-            others.Visible = more > 0;
+            others.Visible = more > 0 && !contact;
             others.Text = string.Format(L.T("also on its other parts: {0}"), more == 0 ? "" : Places(device.Parts.Where(x => x.Symbol != symbol)));
             // a potential's arrows stand on many pages: only when asked
-            bool all = more > 0 && !device.IsReference;
+            bool all = more > 0 && !device.IsReference && !contact;
             others.Checked = all;
             // the tag of another device: this part goes to it, the others stay
             tag.TextChanged += delegate { others.Checked = all && !Exists(tag.Text.Trim()); };
@@ -177,7 +202,7 @@ namespace AutomationCad.Forms
                 top.Controls.Add(used);
             }
             top.Controls.Add(others);
-            y += 36;
+            y += contact ? 66 : 36;
 
             if (symbol.HasValue)
             {
@@ -193,6 +218,9 @@ namespace AutomationCad.Forms
                 y += 36;
             }
 
+            part.Text = symbol.Component;
+            description.Text = (symbol.Description ?? "").Replace("\r", "").Replace("\n", "\r\n");
+            if (contact && symbol.Component == "" && symbol.Description == "") { AddOption(top, caption, left, ref y); top.Height = y + 6; return top; }
             caption("Part number");
             part.SetBounds(left, y, 260, 26);
             List<string> numbers = App.Lib.Components.Where(c => string.Equals(c.Symbol, symbol.Symbol, StringComparison.OrdinalIgnoreCase)).Select(c => c.PartNo).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
@@ -220,6 +248,13 @@ namespace AutomationCad.Forms
             top.Controls.Add(description);
             y += 56;
 
+            AddOption(top, caption, left, ref y);
+            top.Height = y + 6;
+            return top;
+        }
+
+        private void AddOption(Panel top, Action<string> caption, int left, ref int y)
+        {
             if (project.Options.Count > 0 || symbol.Opt != "")
             {
                 caption("Option");
@@ -232,8 +267,6 @@ namespace AutomationCad.Forms
                 y += 36;
             }
             else option.Text = symbol.Opt;
-            top.Height = y + 6;
-            return top;
         }
 
         /// <summary>A value of two lines in a box of one: 60 ohm / 400W.</summary>

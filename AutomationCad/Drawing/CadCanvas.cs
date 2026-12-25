@@ -413,6 +413,7 @@ namespace AutomationCad.Drawing
         }
 
         private bool copying;
+        private PointF gripTip;
 
         /// <summary>Ctrl while the parts are pulled: they stay, copies go along with the mouse (they get new tags when they are put down).</summary>
         private void CopyUnderMouse()
@@ -1242,6 +1243,16 @@ namespace AutomationCad.Drawing
                         gripOrig = new List<PointF>(poly.Points);
                         rubber = AttachedWires();
                         dragStart = poly.Points[i];
+                        along = new List<Entity>();
+                        // an arrow at the end of a wire comes along with the end
+                        WireEntity pulled = poly as WireEntity;
+                        PointF tip = dragStart;
+                        if (pulled != null && pulled.Rail == "" && (i == 0 || i == poly.Points.Count - 1) && !page.Entities.OfType<WireEntity>().Any(w => w != pulled && w.Points.Count >= 2 && w.Hit(tip, 0.05f)))
+                        {
+                            along.AddRange(page.Entities.OfType<SymbolEntity>().Where(s => Xref.IsReference(s) && s.PinPositions().Any(q => Geo.Dist(q, tip) < 0.05f)));
+                            if (along.Count > 0) holds.Clear();
+                            gripTip = tip;
+                        }
                         return;
                     }
             }
@@ -1435,6 +1446,8 @@ namespace AutomationCad.Drawing
                     else gp = WireEdit.MoveCorner(gripOrig, gripIndex, p);   // wires keep horizontal / vertical segments
                     poly.Points.Clear();
                     poly.Points.AddRange(gp);
+                    foreach (Entity arrow in along) arrow.Move(p.X - gripTip.X, p.Y - gripTip.Y);
+                    gripTip = p;
                     PointF g0 = dragStart;
                     ApplyRubber(rubber, q => Geo.Dist(q, g0) < 0.05f ? p : q);
                     dragMoved = true;

@@ -1257,5 +1257,9 @@
   "Everywhere": "Her yerde",
   "Looking": "Bakmak",
   "Changing": "Değiştirmek",
-  "... by 0.5 mm": "... 0,5 mm"
+  "... by 0.5 mm": "... 0,5 mm",
+  "No coil has this tag yet.": "Bu etiketi taşıyan bir bobin henüz yok.",
+  "Coil at": "Bobini:",
+  "{0} contactor(s) have their coil or part number drawn at the contacts too: it belongs to the coil only.": "{0} kontaktörün bobini ya da parça numarası kontakların yanında da çizili: yalnızca bobine aittir.",
+  "{0} contactor coils drawn beside their contacts or part numbers at contacts are gone: they stand at the coil": "Kontakların yanına çizilmiş {0} kontaktör bobini ya da parça numarası kaldırıldı: bobinde duruyor"
 }

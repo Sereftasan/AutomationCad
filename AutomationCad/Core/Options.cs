@@ -394,6 +394,12 @@ namespace AutomationCad.Core
                     .Count(net => net.All(x => string.IsNullOrEmpty(x.Label)) && net.Any(x => !x.NoNumber));
                 if (unnumbered > 0) numberless[pg] = unnumbered;
             }
+            int coilCopies = Contacts.Copies(prj).Count + Contacts.Loaded(prj).Count;
+            if (coilCopies > 0)
+            {
+                Issue issue = add(false, null, null, string.Format(L.T("{0} contactor(s) have their coil or part number drawn at the contacts too: it belongs to the coil only."), coilCopies));
+                issue.Fixes.Add(new IssueFix { Text = L.T("Tidy up the Drawing..."), Command = "tidy" });
+            }
             if (untidy.Count > 0)
             {
                 Issue issue = add(false, untidy.Count == 1 ? untidy[0] : null, null, string.Format(L.T("On {0} page(s): {1} text(s) loose beside their component, {2} line(s) hidden under a wire or drawn twice, {3} supply line(s) drawn as an ordinary wire with arrows put by hand."), untidy.Count, ownTexts, leftovers, plainRails));

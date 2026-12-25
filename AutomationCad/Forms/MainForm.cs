@@ -2797,9 +2797,11 @@ namespace AutomationCad.Forms
             Dictionary<string, LocText> words = project.Translations.ToDictionary(x => x.Key, x => x.Value);
             bool wordsModified = project.TranslationsModified;
             List<KeyValuePair<Page, string>> before = new List<KeyValuePair<Page, string>>();
+            Dictionary<Page, string> first = project.Pages.Where(p => p.LoadError == null && p.Generated == "").ToDictionary(p => p, p => Json.WriteCompact(p.ToJson()));
+            int coils = Contacts.Tidy(project);
             foreach (Page pg in project.Pages.Where(p => p.LoadError == null && p.Generated == "" && p.Type != "pneumatic"))
             {
-                string was = Json.WriteCompact(pg.ToJson());
+                string was = first[pg];
                 WireClean.Result r = WireClean.Run(pg, true);
                 foreach (Entity e in LooseTexts.Leftovers(pg)) { pg.Entities.Remove(e); left++; }
                 foreach (LooseTexts.Match x in LooseTexts.Find(pg)) { LooseTexts.Attach(x); own++; }
@@ -2814,6 +2816,7 @@ namespace AutomationCad.Forms
             if (own > 0) did.Add(string.Format(L.T("{0} texts (cable colours, functions, ratings) now belong to their component and move with it"), own));
             if (tables > 0) did.Add(string.Format(L.T("{0} notes (cable colours, settings) are now tables"), tables));
             if (rails > 0) did.Add(string.Format(L.T("{0} lines across a page are supply lines now: their arrows keep themselves"), rails));
+            if (coils > 0) did.Add(string.Format(L.T("{0} contactor coils drawn beside their contacts or part numbers at contacts are gone: they stand at the coil"), coils));
             if (left > 0) did.Add(string.Format(L.T("{0} leftover lines and texts are gone"), left));
             if (all.WiresAfter != all.WiresBefore || all.LinesToWires > 0) did.Add(string.Format(L.T("{0} pieces of wire are now {1} whole wires"), all.WiresBefore, all.WiresAfter));
             if (all.Numbers > 0) did.Add(string.Format(L.T("{0} wire numbers now belong to their wire"), all.Numbers));
