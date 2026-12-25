@@ -4,6 +4,7 @@
  "category": "Kaban/Loads",
  "tagPrefix": "-R",
  "tagPos": [-2.2, 6],
+ "fieldNames": {"rating": {"en": "Rating", "tr": "Akım değeri"}},
  "pins": [
   {"name": "1", "x": 0, "y": 0},
   {"name": "2", "x": 0, "y": 10}
@@ -11,7 +12,8 @@
  "graphics": [
   {"type": "line", "points": [ [0, 0], [0, 1.5] ]},
   {"type": "rect", "x": -1, "y": 1.5, "w": 2, "h": 7},
-  {"type": "line", "points": [ [0, 8.5], [0, 10] ]}
+  {"type": "line", "points": [ [0, 8.5], [0, 10] ]},
+  {"type": "text", "x": 5, "y": 6.5, "text": "", "size": 2.5, "align": "left", "field": "rating"}
  ],
  "tagAlign": "right",
  "showPinNames": false,

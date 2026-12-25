@@ -12,12 +12,12 @@
   "function": {"en": "Function", "tr": "Görev"}
  },
  "pins": [
-  {"name": "+", "x": 0, "y": 0},
-  {"name": "-", "x": 0, "y": 5},
-  {"name": "A+", "x": 25, "y": -5},
-  {"name": "A-", "x": 25, "y": 0},
-  {"name": "B+", "x": 25, "y": 5},
-  {"name": "B-", "x": 25, "y": 10}
+  {"name": "+", "x": 0, "y": 0, "color": "BN"},
+  {"name": "-", "x": 0, "y": 5, "color": "WH"},
+  {"name": "A+", "x": 25, "y": -5, "color": "YE"},
+  {"name": "A-", "x": 25, "y": 0, "color": "OG"},
+  {"name": "B+", "x": 25, "y": 5, "color": "GN"},
+  {"name": "B-", "x": 25, "y": 10, "color": "VT"}
  ],
  "graphics": [
   {"type": "circle", "x": 12, "y": 1.5, "r": 15.2},
@@ -41,6 +41,6 @@
   {"type": "text", "x": 20, "y": 1.01, "text": "A-", "size": 2.57, "align": "right"},
   {"type": "text", "x": 20, "y": 7.01, "text": "B+", "size": 2.57, "align": "right"},
   {"type": "text", "x": 18, "y": 12.01, "text": "B-", "size": 2.57, "align": "right"},
-  {"type": "text", "x": 12.5, "y": 27.5, "text": "", "size": 4, "field": "function", "align": "center"}
+  {"type": "text", "x": 12.5, "y": 27.5, "text": "", "size": 4, "align": "center", "field": "function"}
  ]
 }

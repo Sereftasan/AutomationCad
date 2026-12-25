@@ -15,10 +15,10 @@ namespace AutomationCad.Core
     {
         public class Result
         {
-            public int LinesToWires, WiresBefore, WiresAfter, Numbers, Ends;
+            public int LinesToWires, WiresBefore, WiresAfter, Numbers, Ends, Steps;
             public readonly List<string> Doubts = new List<string>();            // numbers left as texts, and why
-            public bool Changed { get { return LinesToWires > 0 || Numbers > 0 || Ends > 0 || WiresBefore != WiresAfter; } }
-            public void Add(Result r) { LinesToWires += r.LinesToWires; WiresBefore += r.WiresBefore; WiresAfter += r.WiresAfter; Numbers += r.Numbers; Ends += r.Ends; Doubts.AddRange(r.Doubts); }
+            public bool Changed { get { return LinesToWires > 0 || Numbers > 0 || Ends > 0 || Steps > 0 || WiresBefore != WiresAfter; } }
+            public void Add(Result r) { LinesToWires += r.LinesToWires; WiresBefore += r.WiresBefore; WiresAfter += r.WiresAfter; Numbers += r.Numbers; Ends += r.Ends; Steps += r.Steps; Doubts.AddRange(r.Doubts); }
         }
 
         private const float Tol = 0.06f;
@@ -51,9 +51,47 @@ namespace AutomationCad.Core
             foreach (WireEntity w in page.Entities.OfType<WireEntity>().ToList())
                 if (page.Entities.Contains(w)) WireEdit.Join(page, w, e => true);
             ToPins(page, r);
+            foreach (WireEntity w in page.Entities.OfType<WireEntity>().ToList()) while (Straighten(page, w)) r.Steps++;
             if (numbers) Numbers(page, r);
             r.WiresAfter = page.Entities.OfType<WireEntity>().Count();
             return r;
+        }
+
+        /// <summary>Takes a step of about a millimetre out of a wire (it was drawn beside the grid), when nothing else holds on there.</summary>
+        private static bool Straighten(Page page, WireEntity w)
+        {
+            List<PointF> p = w.Points;
+            PointF one = p.Count > 0 ? p[0] : PointF.Empty, two = p.Count > 0 ? p[p.Count - 1] : PointF.Empty;       // its own ends stay
+            for (int i = 0; i + 1 < p.Count; i++)
+            {
+                PointF a = p[i], b = p[i + 1];
+                float len = Geo.Dist(a, b);
+                if (len < 0.05f || len > 1.3f || !Square(w)) continue;
+                // the piece behind the step moves in line with the one before it, or the other way round: its far end must be a corner too
+                foreach (bool after in new[] { true, false })
+                {
+                    int j = after ? i + 2 : i - 1, k = after ? i + 1 : i;
+                    if (after ? j + 1 >= p.Count : j < 1) continue;
+                    PointF far = p[j], near = p[k], line = after ? a : b;
+                    bool upright = Math.Abs(far.X - near.X) < Tol;
+                    if (Geo.Dist(far, near) < 1.3f || upright != Math.Abs(a.Y - b.Y) < Tol) continue;
+                    Func<PointF, bool> held = q => Geo.Dist(q, one) > Tol && Geo.Dist(q, two) > Tol && (Geo.DistToSegment(q, near, far) < Tol || Geo.DistToSegment(q, a, b) < Tol);
+                    if (Pins(page).Any(held) || page.Entities.OfType<WireEntity>().Any(o => o != w && o.Points.Count >= 2 && (held(o.Points[0]) || held(o.Points[o.Points.Count - 1])))) continue;
+                    List<PointF> n = new List<PointF>(p);
+                    PointF to = upright ? new PointF(line.X, far.Y) : new PointF(far.X, line.Y);
+                    // the corner after it must not turn back
+                    PointF next = p[after ? j + 1 : j - 1];
+                    if ((upright ? (next.X - far.X) * (next.X - to.X) : (next.Y - far.Y) * (next.Y - to.Y)) <= 0) continue;
+                    n[j] = to;
+                    n[k] = line;
+                    List<PointF> done = WireStretch.Normalize(n);
+                    if (page.Entities.OfType<WireEntity>().Any(o => o != w && o.Points.Count >= 2 && new[] { o.Points[0], o.Points[o.Points.Count - 1] }.Any(q => Geo.Dist(q, one) > Tol && Geo.Dist(q, two) > Tol && Geo.DistToSegment(q, line, to) < Tol)) || Pins(page).Any(q => Geo.Dist(q, one) > Tol && Geo.DistToSegment(q, line, to) < Tol)) continue;
+                    w.Points.Clear();
+                    w.Points.AddRange(done);
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>The pin an open end belongs to: straight on within 3 mm, or up to 5 mm back on the end's own piece (the line runs on

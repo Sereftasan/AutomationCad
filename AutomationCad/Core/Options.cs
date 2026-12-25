@@ -241,6 +241,8 @@ namespace AutomationCad.Core
             bool orderReported = false;
             Dictionary<string, KeyValuePair<Page, List<SymbolEntity>>> unknownParts = new Dictionary<string, KeyValuePair<Page, List<SymbolEntity>>>(StringComparer.OrdinalIgnoreCase);
             Dictionary<SymbolEntity, Page> pageOf = new Dictionary<SymbolEntity, Page>();
+            int ownTexts = 0, leftovers = 0;
+            List<Page> untidy = new List<Page>();
             Dictionary<Page, int> numberless = new Dictionary<Page, int>();
             foreach (Page pg in prj.Pages)
             {
@@ -377,6 +379,9 @@ namespace AutomationCad.Core
                     issue.Fixes.Add(Fix(L.T("Take them to the connection points"), delegate { WireClean.NearPins(page, prj.Together(), true); page.Modified = true; }, true));
                 }
 
+                int own = LooseTexts.Find(pg).Count, left = LooseTexts.Leftovers(pg).Count;
+                if (own + left > 0) { ownTexts += own; leftovers += left; untidy.Add(pg); }
+
                 int loose = WireClean.LoosePieces(pg);
                 if (loose > 0)
                 {
@@ -388,6 +393,11 @@ namespace AutomationCad.Core
                 int unnumbered = WireTools.Nets(pageWires, (x, y) => together(x.Opt, y.Opt))
                     .Count(net => net.All(x => string.IsNullOrEmpty(x.Label)) && net.Any(x => !x.NoNumber));
                 if (unnumbered > 0) numberless[pg] = unnumbered;
+            }
+            if (untidy.Count > 0)
+            {
+                Issue issue = add(false, untidy.Count == 1 ? untidy[0] : null, null, string.Format(L.T("On {0} page(s) {1} text(s) stand loose beside their component (cable colours, functions, ratings) and {2} line(s) lie hidden under a wire or are drawn twice."), untidy.Count, ownTexts, leftovers));
+                issue.Fixes.Add(new IssueFix { Text = L.T("Tidy up the Drawing..."), Command = "tidy" });
             }
             // a drawing that numbers only some of its wires gets one line for all its pages, not one for each
             foreach (KeyValuePair<Page, int> n in numberless.Count > 5 ? numberless.Take(1) : numberless)

@@ -386,6 +386,7 @@ namespace AutomationCad.Drawing
             }
             foreach (TextEntity t in s.PageTexts())
                 if (t.DisplayText != "") Text("SYMBOLS", color, t.DisplayText, t.X, t.Y, t.Size, t.Align, t.VAlign, t.Rot, t.Bold);
+            foreach (LabelText t in Labels.CoreColors(s)) Text("SYMBOLS", color, t.Text, t.At.X, t.At.Y, t.Size, t.Align, t.VAlign, t.Rot);
             foreach (LabelText t in Labels.PinNames(s)) Text("SYMBOLS", color, t.Text, t.At.X, t.At.Y, t.Size, t.Align, t.VAlign, t.Rot);
             if (label != null)
                 foreach (LabelText t in label.References) Text("XREF", color == 256 ? 5 : color, t.Text, t.At.X, t.At.Y, t.Size, t.Align, t.VAlign, t.Rot);

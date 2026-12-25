@@ -4,6 +4,7 @@
  "category": "Kaban/Signalling",
  "tagPrefix": "-H",
  "tagPos": [-4.3, 6.9],
+ "fieldNames": {"function": {"en": "Function", "tr": "Görev"}},
  "pins": [
   {"name": "1", "x": 0, "y": 0, "lx": 0.2, "ly": 2.3},
   {"name": "2", "x": 0, "y": 10, "lx": 0.2, "ly": 11.6}
@@ -13,7 +14,8 @@
   {"type": "line", "points": [ [0, 2.5], [0, 0] ]},
   {"type": "line", "points": [ [0, 10], [0, 7.5] ]},
   {"type": "line", "points": [ [-1.77, 3.23], [1.77, 6.77] ]},
-  {"type": "line", "points": [ [-1.77, 6.77], [1.77, 3.23] ]}
+  {"type": "line", "points": [ [-1.77, 6.77], [1.77, 3.23] ]},
+  {"type": "text", "x": 2, "y": 77, "text": "", "size": 4, "align": "center", "field": "function", "rot": 90}
  ],
  "tagAlign": "right"
 }

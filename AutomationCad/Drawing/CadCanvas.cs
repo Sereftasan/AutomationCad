@@ -25,7 +25,9 @@ namespace AutomationCad.Drawing
         private readonly List<PointF> draft = new List<PointF>();
         private PointF cursor;                         // snapped cursor position (page mm)
 
-        private enum Drag { None, Move, Grip, Segment, Box, Pan, Label, Link }
+        private enum Drag { None, Move, Grip, Segment, Box, Pan, Label, Own, Link }
+        private TextEntity dragOwn;                    // a component's own text that is pulled to another place
+        private SymbolEntity dragOwnOf;
         private Drag drag = Drag.None;
         private PointF dragLast, boxStart, boxEnd;
         private Point panStart;
@@ -375,9 +377,32 @@ namespace AutomationCad.Drawing
 
         private List<WireStretch.Attachment> AttachedWires() { return WireStretch.FindAttached(page, selection, Shown); }
 
+        /// <summary>What hangs on the moved parts alone goes with them: an arrow on a short wire, a wire that leads nowhere yet. Their wires are taken off the list.</summary>
+        private List<Entity> Along(List<WireStretch.Attachment> list)
+        {
+            List<Entity> along = new List<Entity>();
+            if (!selection.Any(e => e is SymbolEntity)) return along;
+            foreach (WireStretch.Attachment r in list.ToList())
+            {
+                if (r.Start && r.End || WireTools.Length(r.Orig) > 13) continue;
+                PointF far = r.Start ? r.Orig[r.Orig.Count - 1] : r.Orig[0];
+                if (page.Entities.OfType<WireEntity>().Any(w => w != r.Wire && w.Points.Count >= 2 && w.Hit(far, 0.05f))) continue;
+                List<SymbolEntity> there = page.Entities.OfType<SymbolEntity>().Where(s => !selection.Contains(s) && s.PinPositions().Any(q => Geo.Dist(q, far) < 0.05f)).ToList();
+                if (there.Count > 1 || there.Any(s => !Xref.IsReference(s))) continue;
+                along.Add(r.Wire);
+                along.AddRange(there);
+                list.Remove(r);
+            }
+            return along;
+        }
+
+        private List<Entity> along = new List<Entity>();
+
         private void ApplyRubber(List<WireStretch.Attachment> list, Func<PointF, PointF> f)
         {
-            WireStretch.Apply(list, f, page.Entities.OfType<WireEntity>().Where(Shown));
+            // a wire shaped by hand: only what hangs on it is stretched; moved, turned or mirrored parts: their wires find the best way
+            if (drag == Drag.Grip || drag == Drag.Segment || selection.All(e => e is WireEntity)) WireStretch.Apply(list, f, page.Entities.OfType<WireEntity>().Where(Shown));
+            else WireRoute.Apply(list, page, selection, f, Shown);
         }
 
         // ---------------------------------------------------------------- tools
@@ -467,6 +492,7 @@ namespace AutomationCad.Drawing
                 Symbol = def.Id, X = p.X, Y = p.Y, Rot = rot, Mirror = mirror,
                 Tag = project.NextTag(def.TagPrefix)
             };
+            for (int i = 0; i < def.Pins.Count; i++) if (def.Pins[i].Color != "") placed.SetColor(i, def.Pins[i].Color);
             AddEntityNoCommit(placed);
             AfterSplits(BreakUnder(new[] { placed }));      // a symbol put on a wire cuts it at its pins
             CommitChange();
@@ -1047,6 +1073,24 @@ namespace AutomationCad.Drawing
             }
 
             Entity hit = HitTest(raw);
+            // a text of a component (its function, its rating): the first click takes the component, pulled it goes to another place alone
+            SymbolEntity owner = hit as SymbolEntity;
+            TextEntity own = owner == null || shift || selection.Count > 1 ? null : owner.PageTexts().FirstOrDefault(t => t.Field != "" && t.DisplayText != "" && Labels.TextBox(t).Contains(raw));
+            if (own != null && !RectangleF.Inflate(owner.Bounds(), -0.5f, -0.5f).Contains(raw))
+            {
+                if (owner.FieldText(own.Field) == null) owner.SetField(own.Field, own.Text, own.Key);
+                selection.Clear();
+                selection.Add(owner);
+                OnSelectionChanged();
+                drag = Drag.Own;
+                dragOwn = owner.FieldText(own.Field);
+                dragOwnOf = owner;
+                dragMoved = false;
+                dragStart = raw;
+                dragLabelFrom = new PointF(dragOwn.X, dragOwn.Y);
+                Invalidate();
+                return;
+            }
             SymbolLabel tag = hit == null || hit is SymbolEntity ? TagAt(raw) : null;
             if (tag != null && !shift && !Labels.IsTerminal(tag.Symbol) && Pickable(tag.Symbol))
             {
@@ -1089,6 +1133,7 @@ namespace AutomationCad.Drawing
                     holds = HoldsOf(selection.OfType<WireEntity>());
                 }
                 rubber = AttachedWires();
+                along = drag == Drag.Move ? Along(rubber) : new List<Entity>();
                 if (drag == Drag.Segment && holds.Count == 1)
                 {
                     // only the wires that end on the dragged segment follow; the others are left exactly as they are
@@ -1146,6 +1191,7 @@ namespace AutomationCad.Drawing
                         }
                         else ent.Move(mx, my);
                     }
+                    foreach (Entity ent in along) ent.Move(mx, my);
                     dragLast = p;
                     dragMoved = true;
                     // wires that meet a held wire end on its pin stay there too
@@ -1203,6 +1249,15 @@ namespace AutomationCad.Drawing
                     Invalidate();
                     break;
 
+                case Drag.Own:
+                    if (!dragMoved && Geo.Dist(raw, dragStart) * zoom < 4) break;
+                    dragMoved = true;
+                    PointF from = dragOwnOf.FromPage(dragStart), to = dragOwnOf.FromPage(raw);
+                    dragOwn.X = (float)Math.Round((dragLabelFrom.X + to.X - from.X) * 2) / 2;
+                    dragOwn.Y = (float)Math.Round((dragLabelFrom.Y + to.Y - from.Y) * 2) / 2;
+                    Invalidate();
+                    break;
+
                 case Drag.Link:
                     break;
 
@@ -1233,6 +1288,7 @@ namespace AutomationCad.Drawing
                     else if (link.Link != null && FollowLink != null) FollowLink(link.Link);
                     break;
 
+                case Drag.Own:
                 case Drag.Label:
                     if (dragMoved) CommitChange();
                     break;
@@ -1413,6 +1469,7 @@ namespace AutomationCad.Drawing
             if (!Editable || selection.Count == 0) return;
             List<WireStretch.Attachment> attached = AttachedWires();
             List<WireHold> held = HoldsOf(selection.OfType<WireEntity>()).Where(h => h.Start || h.End).ToList();
+            foreach (Entity ent in Along(attached)) ent.Move(dx, dy);
             foreach (Entity ent in selection)
             {
                 WireHold h = held.FirstOrDefault(x => x.Wire == ent);

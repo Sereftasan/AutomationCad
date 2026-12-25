@@ -415,7 +415,7 @@ namespace AutomationCad.Forms
                 Item("Export Shown Combination as Project...", delegate { ExportCombination(); }, "export"),
                 new ToolStripSeparator(),
                 Item("Wire Numbers...", delegate { ShowWireNumbers(); }, "wire_numbers"),
-                Item("Tidy Wires (corners, numbers)...", delegate { TidyWires(); }, "potential"),
+                Item("Tidy up the Drawing...", delegate { TidyWires(); }, "potential"),
                 Item("Devices...", delegate { ShowDevices(); }, "devices", Keys.Control | Keys.D),
                 Item("Renumber Devices...", delegate { RenumberDevices(); }, "renumber"),
                 Item("Cables...", delegate { EditCables(); }, "cable"),
@@ -2232,7 +2232,7 @@ namespace AutomationCad.Forms
                     UpdateTitle();
                     canvas.Invalidate();
                 };
-                verifyPanel.RunCommand = delegate(string cmd) { if (cmd == "wire-numbers") ShowWireNumbers(); };
+                verifyPanel.RunCommand = delegate(string cmd) { if (cmd == "wire-numbers") ShowWireNumbers(); else if (cmd == "tidy") { TidyWires(); verifyPanel.Run(); } };
                 verifyWindow = new ToolWindow(dock, this, "verify", "Verification", "verify", verifyPanel) { FloatSize = new Size(980, 460), DefaultSpot = DockSpot.Bottom };
                 verifyPanel.CloseRequested = verifyWindow.Close;
                 verifyPanel.Ran = delegate(int count) { verifyWindow.SetBadge(count > 0 ? count.ToString() : null); SetBadge("verify", count, true); };
@@ -2558,16 +2558,26 @@ namespace AutomationCad.Forms
         {
             if (project == null) return;
             WireClean.Result all = new WireClean.Result();
+            int own = 0, left = 0;
             List<KeyValuePair<Page, string>> before = new List<KeyValuePair<Page, string>>();
             foreach (Page pg in project.Pages.Where(p => p.LoadError == null && p.Generated == "" && p.Type != "pneumatic"))
             {
                 string was = Json.WriteCompact(pg.ToJson());
                 WireClean.Result r = WireClean.Run(pg, true);
+                foreach (Entity e in LooseTexts.Leftovers(pg)) { pg.Entities.Remove(e); left++; }
+                foreach (LooseTexts.Match x in LooseTexts.Find(pg)) { LooseTexts.Attach(x); own++; }
                 if (Json.WriteCompact(pg.ToJson()) != was) before.Add(new KeyValuePair<Page, string>(pg, was));
                 all.Add(r);
             }
-            if (before.Count == 0) { Ui.Info(this, L.T("The wires are whole already: nothing to tidy.")); return; }
-            string text = string.Format(L.T("{0} page(s): {1} corner pieces became part of their wires ({2} wires are now {3}), {4} number texts now belong to their wire. The drawing looks the same."), before.Count, all.LinesToWires, all.WiresBefore, all.WiresAfter, all.Numbers);
+            if (before.Count == 0) { Ui.Info(this, L.T("The drawing is tidy already.")); return; }
+            List<string> did = new List<string>();
+            if (own > 0) did.Add(string.Format(L.T("{0} texts (cable colours, functions, ratings) now belong to their component and move with it"), own));
+            if (left > 0) did.Add(string.Format(L.T("{0} leftover lines and texts are gone"), left));
+            if (all.WiresAfter != all.WiresBefore || all.LinesToWires > 0) did.Add(string.Format(L.T("{0} pieces of wire are now {1} whole wires"), all.WiresBefore, all.WiresAfter));
+            if (all.Numbers > 0) did.Add(string.Format(L.T("{0} wire numbers now belong to their wire"), all.Numbers));
+            if (all.Steps > 0) did.Add(string.Format(L.T("{0} small steps in wires are straight"), all.Steps));
+            if (all.Ends > 0) did.Add(string.Format(L.T("{0} wire ends now reach their connection point"), all.Ends));
+            string text = string.Format(L.T("{0} page(s) tidied:"), before.Count) + "\n\n" + string.Join("\n", did.Select(x => "\u2022  " + x));
             if (all.Doubts.Count > 0) text += "\n\n" + L.T("Left as texts, because the wire has another number already (page: text (number)):") + "\n" + string.Join("\n", all.Doubts.Take(12));
             bool keep = Ui.Confirm(this, text + "\n\n" + L.T("Keep it? (Ctrl+Z on a page takes it back there.)"));
             foreach (KeyValuePair<Page, string> b in before)
@@ -2744,7 +2754,7 @@ namespace AutomationCad.Forms
 
             // a component: its tag, part number, texts
             SymbolEntity one = sel.Count == 1 ? sel[0] as SymbolEntity : null;
-            if (one != null) m.Items.Add(Item("Edit this component...", delegate { EditFields(one); }, "edit", Keys.None, L.T("Double-click")));
+            if (one != null) m.Items.Add(Item("Tag, texts, cable colours...", delegate { EditFields(one); }, "edit", Keys.None, L.T("Double-click")));
 
             ParamTableEntity table = sel.Count == 1 ? sel[0] as ParamTableEntity : null;
             if (table != null) m.Items.Add(Item("Parameters of this table...", delegate { EditTable(table); }, "table", Keys.None, L.T("Double-click")));
@@ -2755,6 +2765,14 @@ namespace AutomationCad.Forms
             TextEntity text = sel.Count == 1 ? sel[0] as TextEntity : null;
             if (text != null)
             {
+                LooseTexts.Match to = LooseTexts.For(canvas.Page, text);
+                if (to != null)
+                    m.Items.Add(Item(string.Format(L.T("Make it part of {0}"), to.Symbol.Tag != "" ? to.Symbol.Tag : to.Symbol.Def.Name.Get(L.Lang)), delegate
+                    {
+                        LooseTexts.Attach(to);
+                        canvas.SelectById(to.Symbol.Id);
+                        canvas.CommitChange();
+                    }, "make_symbol"));
                 m.Items.Add(Item("Edit this text...", delegate { EditText(text); }, "edit", Keys.None, L.T("Double-click")));
                 if (text.Key != "")
                 {
@@ -2820,7 +2838,7 @@ namespace AutomationCad.Forms
             if (sel.Count == 1 && sel[0] is SymbolEntity && ((SymbolEntity)sel[0]).Def != null)
             {
                 string component = ((SymbolEntity)sel[0]).Symbol;
-                m.Items.Add(Item("Edit this Component...", delegate { EditComponent(component); }, "edit"));
+                m.Items.Add(Item("Change its drawing in the library...", delegate { EditComponent(component); }, "edit"));
                 m.Items.Add(Item("Where else is it used?", delegate { dock.Activate("symbols"); symbolsPanel.ShowUses(component, false); }, "find"));
             }
             if (sel.OfType<SymbolEntity>().Any()) m.Items.Add(Item("Explode Symbol (to change it)", delegate { ExplodeSymbol(); }, "explode"));

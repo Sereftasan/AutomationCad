@@ -284,10 +284,15 @@ namespace AutomationCad.Core
                 SymbolEntity main = kv.Value.Select(x => x.Symbol).FirstOrDefault(x => !string.IsNullOrEmpty(x.Component)) ?? kv.Value[0].Symbol;
                 Component c = lib.FindComponent(main.Component);
                 string desc = c != null ? c.Description.Get(lang) : main.Def != null ? main.Def.Name.Get(lang) : "";
+                TextEntity does = kv.Value.Select(x => x.Symbol.FieldText("function")).FirstOrDefault(f => f != null && f.DisplayText != "");
+                if (does != null && !string.Equals(does.DisplayText, desc, StringComparison.OrdinalIgnoreCase)) desc = does.DisplayText.Replace("\n", " ") + "  \u00b7  " + desc;
                 t.Rows.Add(new[] { kv.Key, desc, main.Component ?? "", string.Join("  ", kv.Value.Select(x => x.Label).Distinct()) });
             }
             return t;
         }
+
+        /// <summary>The colour of the device's own cable at a connection point, for whoever wires it: " (GREEN)".</summary>
+        private static string Core(SymbolEntity s, int pin, string lang) { string c = WireColor.Text(s.ColorAt(pin), lang); return c == "" ? "" : " (" + c + ")"; }
 
         /// <summary>What a pin is connected to through wires: the wire numbers and the other device pins on the same potential.</summary>
         private class PinNet
@@ -298,7 +303,7 @@ namespace AutomationCad.Core
 
         private static Dictionary<Page, List<List<WireEntity>>> netCache;
 
-        private static PinNet NetAt(Project p, Page pg, SymbolEntity self, PointF pin)
+        private static PinNet NetAt(Project p, Page pg, SymbolEntity self, PointF pin, string lang)
         {
             PinNet r = new PinNet();
             List<List<WireEntity>> nets;
@@ -317,7 +322,7 @@ namespace AutomationCad.Core
                         PointF q = pins[i];
                         if (!net.Any(w => Geo.Dist(w.Points[0], q) < 0.05f || Geo.Dist(w.Points[w.Points.Count - 1], q) < 0.05f)) continue;
                         string name = s.PinName(i);
-                        string target = (string.IsNullOrEmpty(s.Tag) ? s.Def.Name.Get("en") : s.Tag) + (name != "" ? ":" + name : "");
+                        string target = (string.IsNullOrEmpty(s.Tag) ? s.Def.Name.Get("en") : s.Tag) + (name != "" ? ":" + name : "") + Core(s, i, lang);
                         if (!r.Targets.Contains(target)) r.Targets.Add(target);
                     }
                 }
@@ -342,7 +347,7 @@ namespace AutomationCad.Core
                 string[] sides = { "", "" };
                 for (int i = 0; i < pins.Count && i < 2; i++)
                 {
-                    PinNet n = NetAt(p, kv.Key, s, pins[i]);
+                    PinNet n = NetAt(p, kv.Key, s, pins[i], lang);
                     sides[i] = string.Join(", ", n.Labels.OrderBy(Natural)) + (n.Labels.Count > 0 && n.Targets.Count > 0 ? "  /  " : "") + string.Join(", ", n.Targets.Take(6));
                 }
                 t.Rows.Add(new[] { strip(s.Tag), number(s.Tag), Xref.Short(kv.Key.Id) + "." + Xref.ColumnOf(p, s.X), sides[0], sides[1] });
@@ -375,7 +380,7 @@ namespace AutomationCad.Core
                             PointF q = pins[i];
                             if (!net.Any(w => Geo.Dist(w.Points[0], q) < 0.05f || Geo.Dist(w.Points[w.Points.Count - 1], q) < 0.05f)) continue;
                             string name = s.PinName(i);
-                            ends.Add((string.IsNullOrEmpty(s.Tag) ? s.Def.Name.Get("en") : s.Tag) + (name != "" ? ":" + name : ""));
+                            ends.Add((string.IsNullOrEmpty(s.Tag) ? s.Def.Name.Get("en") : s.Tag) + (name != "" ? ":" + name : "") + Core(s, i, lang));
                         }
                     }
                     if (ends.Count == 0 && label == "") continue;
@@ -387,7 +392,7 @@ namespace AutomationCad.Core
         }
 
         /// <summary>Device pins at the ends of a group of connected wires, e.g. -B1:BK.</summary>
-        private static List<string> EndsOf(List<WireEntity> net, List<SymbolEntity> symbols)
+        private static List<string> EndsOf(List<WireEntity> net, List<SymbolEntity> symbols, string lang)
         {
             List<string> ends = new List<string>();
             foreach (SymbolEntity s in symbols)
@@ -398,7 +403,7 @@ namespace AutomationCad.Core
                     PointF q = pins[i];
                     if (!net.Any(w => Geo.Dist(w.Points[0], q) < 0.05f || Geo.Dist(w.Points[w.Points.Count - 1], q) < 0.05f)) continue;
                     string name = s.PinName(i);
-                    ends.Add((string.IsNullOrEmpty(s.Tag) ? s.Def.Name.Get("en") : s.Tag) + (name != "" ? ":" + name : ""));
+                    ends.Add((string.IsNullOrEmpty(s.Tag) ? s.Def.Name.Get("en") : s.Tag) + (name != "" ? ":" + name : "") + Core(s, i, lang));
                 }
             }
             return ends.Distinct().ToList();
@@ -424,7 +429,7 @@ namespace AutomationCad.Core
                     {
                         WireEntity w0 = grp.First();
                         string label = net.Select(w => w.Label).FirstOrDefault(l => !string.IsNullOrEmpty(l)) ?? "";
-                        rows.Add(new[] { w0.Cable, "", w0.Core, label, pg.Id, string.Join("  -  ", EndsOf(net, symbols)) });
+                        rows.Add(new[] { w0.Cable, "", w0.Core, label, pg.Id, string.Join("  -  ", EndsOf(net, symbols, lang)) });
                     }
             }
             List<string> order = p.Cables.Select(c => c.Tag).ToList();

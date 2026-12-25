@@ -93,7 +93,8 @@
  }}
 ```
 
-  A field is a plain text, or an object with `text`, `key` (translation), `dx`/`dy` (moved from its place, in the symbol's own direction) and `size`. The names of the fields are the `field` names in the symbol file.
+  A field is a plain text, or an object with `text`, `key` (translation), `dx`/`dy` (moved from its place, in the symbol's own direction) and `size`. The names of the fields are the `field` names in the symbol file. With `"own": true` it is a text the symbol has no place for: `dx`/`dy` are then its place from the symbol's origin, and `align`, `valign`, `rot` are as for a text.
+- **What speaks of a component belongs to it**, never into a loose text beside it: the function of a valve or sensor (`function`), a breaker's rating (`rating`), a model (`model`), a cable's type (`cable`) go into `fields`; the colours of a device's own cable go into `"colors": ["GN", "YE", "BN", "WH"]`, one for each pin in the order of the symbol's `pins` (`""`: none). Codes of IEC 60757: BN WH BU BK GN YE GY PK RD OG VT GNYE; the drawing writes them as words beside the wires.
 - Every entity has a `type` and an `id` that is unique inside the page (`e1`, `e2`, ...). Write one entity per line.
 - Optional on every entity: `"color"` (a name such as `"red"` or `"#RRGGBB"`; default black).
 - Optional on every entity and on the page itself: `"opt"`, the option expression (see "Options").
@@ -227,6 +228,7 @@ How to model the typical cases:
 - `pins`: connection points relative to the symbol origin; new ones lie on the 5 mm grid (2.5 mm if unavoidable). `name` is printed next to the pin (may be empty). Optional `lx`,`ly` set the position of the pin name.
 - `graphics` uses the entity types line, rect, circle, arc and text (no wire, no symbol), in coordinates relative to the symbol origin. Draw the short connection line from each pin to the body of the symbol.
 - Electrical symbols are drawn for vertical current flow: inputs at the top (negative y), outputs at the bottom. A normal two-pin symbol of the `Kaban/...` groups has its pins at (0,0) and (0,10); always read the pins in the symbol's file.
+- A pin can have `"color": "BN"`: a component placed new starts with this cable colour there.
 - Optional `"showPinNames": false` hides the pin names.
 - Project symbols: a symbol file in the `symbols` folder of a project is used like a library symbol, but only in that project (projects converted from Caddy++ keep their symbols there, with ids `cd_...`). A library symbol with the same id comes first. When a page that uses another project's symbol is saved, the program copies that symbol into the project's own folder.
 - Reference arrows (`ref_continue`, or any symbol whose category contains `Reference`) show only the page where the potential continues: an arrow in the right half of the sheet shows the next place with the same tag, an incoming one the previous place.

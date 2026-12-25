@@ -560,6 +560,10 @@ namespace AutomationCad.Core
         [Browsable(false)]
         public string Field { get; set; }
 
+        /// <summary>In SymbolEntity.Fields: a text the symbol has no place for. X, Y are then its place from the symbol's origin.</summary>
+        [Browsable(false)]
+        public bool OwnPlace { get; set; }
+
         [Category("Geometry")] public float X { get; set; }
         [Category("Geometry")] public float Y { get; set; }
 
@@ -655,7 +659,7 @@ namespace AutomationCad.Core
     /// <summary>A symbol from the library placed on a page.</summary>
     public partial class SymbolEntity : Entity
     {
-        public SymbolEntity() { Symbol = ""; Tag = ""; Component = ""; Description = ""; Terminals = ""; Fields = new List<TextEntity>(); }
+        public SymbolEntity() { Symbol = ""; Tag = ""; Component = ""; Description = ""; Terminals = ""; Fields = new List<TextEntity>(); Colors = new List<string>(); }
 
         /// <summary>The texts filled in for this symbol (the function of each terminal of a PLC card, a drive's model): for a
         /// field of the symbol its Text or translation Key; X, Y = how far it is moved from its place in the symbol, Size = 0: the symbol's.</summary>
@@ -668,6 +672,19 @@ namespace AutomationCad.Core
         /// <summary>Where the tag stands when it was moved by hand: from the symbol's origin, in page directions. Null: beside the drawing, where there is room.</summary>
         [Browsable(false)]
         public PointF? TagAt { get; set; }
+
+        /// <summary>The colour of the core at each connection point, in their order ("" where none is given): codes as in WireColor.</summary>
+        [Browsable(false)]
+        public List<string> Colors { get; private set; }
+
+        public string ColorAt(int pin) { return pin >= 0 && pin < Colors.Count ? Colors[pin] ?? "" : ""; }
+
+        public void SetColor(int pin, string kept)
+        {
+            while (Colors.Count <= pin) Colors.Add("");
+            Colors[pin] = kept ?? "";
+            while (Colors.Count > 0 && string.IsNullOrEmpty(Colors[Colors.Count - 1])) Colors.RemoveAt(Colors.Count - 1);
+        }
 
         public TextEntity FieldText(string field) { return Fields.FirstOrDefault(f => f.Field == field); }
 
@@ -697,7 +714,21 @@ namespace AutomationCad.Core
                     Rot = sideways ? 0 : t.Rot, Color = t.Color
                 });
             }
+            // texts of its own that the symbol has no place for: they stand where they were put and turn with nothing
+            foreach (TextEntity f in Fields)
+            {
+                if (!f.OwnPlace || d.Graphics.OfType<TextEntity>().Any(t => t.Field == f.Field)) continue;
+                PointF p = ToPage(f.X, f.Y);
+                list.Add(new TextEntity { Id = Id, Field = f.Field, X = p.X, Y = p.Y, Text = f.Text, Key = f.Key, Size = f.Size > 0 ? f.Size : 2.5f, Align = f.Align, VAlign = f.VAlign, Rot = f.Rot, Bold = f.Bold });
+            }
             return list;
+        }
+
+        /// <summary>Where a page position is in the symbol's own directions (the reverse of ToPage).</summary>
+        public PointF FromPage(PointF p)
+        {
+            PointF q = Geo.Rotate(p.X - X, p.Y - Y, -Rot);
+            return new PointF((float)Math.Round(Mirror ? -q.X : q.X, 2), (float)Math.Round(q.Y, 2));
         }
 
         public override string TypeName { get { return "symbol"; } }
@@ -802,17 +833,26 @@ namespace AutomationCad.Core
             o.SetIf("component", Component);
             o.SetIf("description", Description);
             o.SetIf("terminals", Terminals);
+            if (Colors.Count > 0) o["colors"] = Colors.Select(c => (object)(c ?? "")).ToList();
             if (Fields.Count == 0) return;
             JsonObject fs = new JsonObject();
             foreach (TextEntity f in Fields)
             {
-                if (f.Key == "" && f.X == 0 && f.Y == 0 && f.Size <= 0) { fs[f.Field] = f.Text; continue; }
+                if (!f.OwnPlace && f.Key == "" && f.X == 0 && f.Y == 0 && f.Size <= 0) { fs[f.Field] = f.Text; continue; }
                 JsonObject x = new JsonObject();
                 x["text"] = f.Text;
                 x.SetIf("key", f.Key);
                 x.SetIf("dx", f.X, 0);
                 x.SetIf("dy", f.Y, 0);
                 if (f.Size > 0) x["size"] = (double)f.Size;
+                if (f.OwnPlace)
+                {
+                    x["own"] = true;
+                    if (f.Align != HAlign.Left) x["align"] = f.Align.ToString().ToLowerInvariant();
+                    if (f.VAlign != VAlign.Bottom) x["valign"] = f.VAlign.ToString().ToLowerInvariant();
+                    x.SetIf("rot", f.Rot, 0);
+                    x.SetIf("bold", f.Bold);
+                }
                 fs[f.Field] = x;
             }
             o["fields"] = fs;
@@ -830,6 +870,8 @@ namespace AutomationCad.Core
             TagAt = at != null && at.Count >= 2 && at[0] is double && at[1] is double ? new PointF((float)(double)at[0], (float)(double)at[1]) : (PointF?)null;
             Component = o.Str("component");
             Description = o.Str("description");
+            Colors.Clear();
+            foreach (object c in o.Arr("colors") ?? new List<object>()) Colors.Add(c as string ?? "");
             Fields.Clear();
             JsonObject fs = o.Obj("fields");
             if (fs == null) return;
@@ -837,7 +879,8 @@ namespace AutomationCad.Core
             {
                 JsonObject x = fs[k] as JsonObject;
                 Fields.Add(x == null ? new TextEntity { Field = k, Text = fs[k] as string ?? "", Size = 0 }
-                    : new TextEntity { Field = k, Text = x.Str("text"), Key = x.Str("key"), X = x.F("dx"), Y = x.F("dy"), Size = x.F("size", 0) });
+                    : new TextEntity { Field = k, Text = x.Str("text"), Key = x.Str("key"), X = x.F("dx"), Y = x.F("dy"), Size = x.F("size", 0), OwnPlace = x.Bool("own"),
+                        Align = Geo.ParseEnum(x.Str("align"), HAlign.Left), VAlign = Geo.ParseEnum(x.Str("valign"), VAlign.Bottom), Rot = x.F("rot"), Bold = x.Bool("bold") });
             }
         }
     }

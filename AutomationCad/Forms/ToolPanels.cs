@@ -287,7 +287,18 @@ namespace AutomationCad.Forms
                 {
                     value = value.Replace(" / ", "\n");
                     List<SymbolEntity> withDesc = d.Parts.Select(x => x.Symbol).Where(s => !string.IsNullOrEmpty(s.Description)).ToList();
-                    if (withDesc.Count == 0) withDesc.Add(d.Main);
+                    if (withDesc.Count == 0 && d.Function != null && value != "")
+                    {
+                        // what stands on the drawing: changed in the language shown, the others stay
+                        TextEntity f = d.Function.FieldText("function");
+                        LocText old = App.FindTranslationIn(p, App.Lib, f.Key);
+                        List<string> langs = p.Languages.Count > 0 ? p.Languages.ToList() : new List<string> { App.Lang };
+                        if (!langs.Contains(App.Lang)) langs.Add(App.Lang);
+                        string first, key;
+                        FieldsForm.TextFor(p, langs, langs.Select((l, i) => l == App.Lang ? value : old != null ? old.GetExact(l) : i == 0 ? f.Text : "").ToList(), out first, out key);
+                        d.Function.SetField("function", first, key);
+                    }
+                    else if (withDesc.Count == 0) withDesc.Add(d.Main);
                     foreach (SymbolEntity s in withDesc) s.Description = value;
                 }
                 else if (name == "part")

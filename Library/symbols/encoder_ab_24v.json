@@ -5,11 +5,12 @@
  "tagPrefix": "-U",
  "tagPos": [-13.7, -15.6],
  "showPinNames": false,
+ "fieldNames": {"function": {"en": "Function", "tr": "Görev"}, "model": {"en": "Model", "tr": "Model"}},
  "pins": [
-  {"name": "A", "x": 0, "y": 0},
-  {"name": "B", "x": 8, "y": 0},
-  {"name": "+", "x": 0.0, "y": -27.0},
-  {"name": "-", "x": 8.0, "y": -28.0}
+  {"name": "A", "x": 0, "y": 0, "color": "GN"},
+  {"name": "B", "x": 8, "y": 0, "color": "YE"},
+  {"name": "+", "x": 0.0, "y": -27.0, "color": "BN"},
+  {"name": "-", "x": 8.0, "y": -28.0, "color": "WH"}
  ],
  "graphics": [
   {"type": "text", "x": -4.89, "y": -15.29, "text": "ENCODER", "size": 3.57},
@@ -25,7 +26,9 @@
   {"type": "text", "x": 7.36, "y": -21.49, "text": "-", "size": 2.57},
   {"type": "circle", "x": 8, "y": -4, "r": 0.8},
   {"type": "line", "points": [ [8, -3], [8, 0] ]},
-  {"type": "text", "x": 8, "y": -5.49, "text": "B", "size": 2.57, "align": "center"}
+  {"type": "text", "x": 8, "y": -5.49, "text": "B", "size": 2.57, "align": "center"},
+  {"type": "text", "x": 4, "y": -9.3, "text": "", "size": 3.57, "align": "center", "field": "model"},
+  {"type": "text", "x": 24, "y": -14, "text": "", "size": 4, "align": "center", "field": "function", "rot": 90}
  ],
  "tagAlign": "right"
 }

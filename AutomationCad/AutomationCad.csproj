@@ -51,6 +51,9 @@
     <Compile Include="Core\WireTools.cs" />
     <Compile Include="Core\WireEdit.cs" />
     <Compile Include="Core\WireClean.cs" />
+    <Compile Include="Core\WireRoute.cs" />
+    <Compile Include="Core\WireColor.cs" />
+    <Compile Include="Core\LooseTexts.cs" />
     <Compile Include="Core\SymbolValues.cs" />
     <Compile Include="Core\PageClip.cs" />
     <Compile Include="Core\Reports.cs" />

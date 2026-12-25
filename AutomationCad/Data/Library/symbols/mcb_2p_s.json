@@ -5,6 +5,7 @@
  "tagPrefix": "-F",
  "tagPos": [-8, 5.6],
  "showPinNames": false,
+ "fieldNames": {"rating": {"en": "Rating", "tr": "Akım değeri"}},
  "pins": [
   {"name": "1", "x": 0, "y": 0},
   {"name": "N", "x": 7.5, "y": 0},
@@ -22,7 +23,8 @@
   {"type": "line", "points": [ [6.25, 2.5], [8.75, 2.5] ]},
   {"type": "line", "points": [ [5.42, 3.9], [-4.3, 3.9], [-4.3, 3], [-5.8, 3], [-5.8, 3.9], [-7.8, 3.9] ]},
   {"type": "line", "points": [ [6.23, 5.3], [-7.7, 5.3], [-6.8, 5] ]},
-  {"type": "line", "points": [ [-7.7, 5.3], [-6.9, 5.6] ]}
+  {"type": "line", "points": [ [-7.7, 5.3], [-6.9, 5.6] ]},
+  {"type": "text", "x": -11, "y": 9.3, "text": "", "size": 3, "align": "center", "field": "rating"}
  ],
  "tagAlign": "right",
  "rev": 2

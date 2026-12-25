@@ -40,11 +40,16 @@ namespace AutomationCad.Forms
             StartPosition = FormStartPosition.CenterParent;
             MinimizeBox = false;
             ShowInTaskbar = false;
-            List<TextEntity> fields = s.Def == null ? new List<TextEntity>() : s.Def.Graphics.OfType<TextEntity>().Where(t => t.Field != "").ToList();
+            List<TextEntity> fields = s.Def == null ? new List<TextEntity>() : s.Def.Graphics.OfType<TextEntity>().Where(t => t.Field != "").GroupBy(t => t.Field).Select(g => g.First()).ToList();
+            foreach (TextEntity own in s.Fields) if (own.OwnPlace && fields.All(t => t.Field != own.Field)) fields.Add(own);
+            // the cores: at a terminal's own text where it has one, the other connection points below
+            bool cores = HasCores(s);
+            List<int> pins = !cores ? new List<int>() : Enumerable.Range(0, s.Def.Pins.Count).Where(i => fields.All(t => t.Field != s.Def.Pins[i].Name)).ToList();
+            int rows = fields.Count + pins.Count;
             PropertiesHeader head = new PropertiesHeader();
             head.Set(p, page, new List<Entity> { s });
             Panel top = BuildTop();
-            int width = Math.Max(620, fields.Count == 0 ? 0 : 260 + 260 * langs.Count), height = 20 + head.Height + top.Height + 50 + (fields.Count == 0 ? 0 : 40 + 40 + 34 * fields.Count);
+            int width = Math.Max(620, rows == 0 ? 0 : 340 + 240 * langs.Count), height = 20 + head.Height + top.Height + 50 + (rows == 0 ? 0 : 40 + 40 + 34 * rows);
             ClientSize = new Size(width, Math.Min(Math.Min(860, Screen.PrimaryScreen.WorkingArea.Height - 80), height));
             MinimumSize = new Size(560, Math.Min(height, 420));
             Padding = new Padding(14, 10, 14, 10);
@@ -67,14 +72,26 @@ namespace AutomationCad.Forms
             grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             grid.SelectionMode = DataGridViewSelectionMode.CellSelect;
             grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = L.T("Terminal / text"), ReadOnly = true, FillWeight = 40, SortMode = DataGridViewColumnSortMode.NotSortable });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = L.T("Cable colour"), FillWeight = 46, SortMode = DataGridViewColumnSortMode.NotSortable, Visible = cores });
+            ColorCells.Use(grid, 1, null);
             foreach (string l in langs) grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = l.ToUpperInvariant(), FillWeight = 100, SortMode = DataGridViewColumnSortMode.NotSortable });
             foreach (TextEntity t in fields)
             {
                 TextEntity f = s.FieldText(t.Field) ?? t;
                 LocText tr = App.FindTranslationIn(p, App.Lib, f.Key);
-                List<object> row = new List<object> { Caption(t.Field) };
+                int pin = !cores ? -1 : s.Def.Pins.FindIndex(q => q.Name == t.Field);
+                List<object> row = new List<object> { Caption(s.Def, t.Field), pin < 0 ? "" : WireColor.Text(s.ColorAt(pin), L.Lang) };
                 foreach (string l in langs) row.Add(tr != null ? tr.GetExact(l) : l == langs[0] ? f.Text : "");
-                grid.Rows[grid.Rows.Add(row.ToArray())].Tag = t.Field;
+                DataGridViewRow made = grid.Rows[grid.Rows.Add(row.ToArray())];
+                made.Tag = new Line { Field = t.Field, Pin = pin };
+                if (pin < 0) Closed(made.Cells[1]);
+            }
+            foreach (int i in pins)
+            {
+                string name = s.PinName(i);
+                DataGridViewRow made = grid.Rows[grid.Rows.Add(new object[] { name != "" ? name : string.Format(L.T("Connection {0}"), i + 1), WireColor.Text(s.ColorAt(i), L.Lang) })];
+                made.Tag = new Line { Field = "", Pin = i };
+                for (int k = 2; k < grid.Columns.Count; k++) Closed(made.Cells[k]);
             }
             grid.KeyDown += delegate(object o, KeyEventArgs e)
             {
@@ -94,14 +111,27 @@ namespace AutomationCad.Forms
             Ui.Add(this, head, DockStyle.Top);
             Ui.Add(this, top, DockStyle.Top);
             Ui.Add(this, buttons, DockStyle.Bottom);
-            if (fields.Count > 0)
+            if (rows > 0)
             {
                 Ui.Add(this, hint, DockStyle.Bottom);
                 Ui.Add(this, grid, DockStyle.Fill);
                 grid.BringToFront();
-                grid.CurrentCell = grid[1, 0];
+                grid.CurrentCell = grid[fields.Count > 0 ? 2 : 1, 0];
             }
-            Shown += delegate { if (fields.Count > 0) grid.Focus(); else { tag.Focus(); tag.SelectAll(); } };
+            Shown += delegate { if (rows > 0) grid.Focus(); else { tag.Focus(); tag.SelectAll(); } };
+        }
+
+        /// <summary>A row of the table: a text, a connection point, or both (a card's terminal).</summary>
+        private class Line { public string Field = ""; public int Pin = -1; }
+
+        private static void Closed(DataGridViewCell c) { c.ReadOnly = true; c.Style.BackColor = c.Style.SelectionBackColor = Theme.Window; }
+
+        /// <summary>Devices have wires of their own colours; strip terminals, arrows and contacts do not.</summary>
+        private static bool HasCores(SymbolEntity s)
+        {
+            if (s.Def == null || s.Def.Pins.Count == 0) return false;
+            if (s.Colors.Count > 0) return true;
+            return !Xref.IsReference(s) && !Drawing.Labels.IsTerminal(s) && new[] { "Connection", "Contacts", "Reference", "Pneumatic" }.All(c => s.Def.Category.IndexOf(c, StringComparison.OrdinalIgnoreCase) < 0);
         }
 
         /// <summary>Tag, part number, description, option.</summary>
@@ -191,13 +221,19 @@ namespace AutomationCad.Forms
                 : at != null ? string.Format(L.T("{0}'s number is {1}, at {2}."), device.Tag, at.Symbol.Component, at.Label) : "";
         }
 
-        private static string Caption(string field)
+        /// <summary>The plain name of a component's text.</summary>
+        public static string Caption(SymbolDef d, string field)
         {
+            LocText n;
+            if (d != null && d.FieldNames.TryGetValue(field, out n) && n.Get(L.Lang) != "") return n.Get(L.Lang);
+            if (field.StartsWith("text ")) return L.T("Text") + field.Substring(4);
             switch (field)
             {
                 case "model": return L.T("Model");
                 case "axis": return L.T("Axis / function");
                 case "encoder cable": return L.T("Encoder cable");
+                case "rating": return L.T("Rating");
+                case "cable": return L.T("Cable");
                 case "function": return L.T("Function");
                 default: return field;
             }
@@ -234,17 +270,63 @@ namespace AutomationCad.Forms
             symbol.Opt = option.Text.Trim();
             foreach (DataGridViewRow r in grid.Rows)
             {
-                string field = (string)r.Tag;
+                Line line = (Line)r.Tag;
+                if (line.Pin >= 0) symbol.SetColor(line.Pin, WireColor.Keep(Convert.ToString(r.Cells[1].Value)));
+                string field = line.Field;
+                if (field == "") continue;
                 TextEntity was = symbol.FieldText(field) ?? symbol.Def.Graphics.OfType<TextEntity>().First(t => t.Field == field);
                 LocText old = App.FindTranslationIn(project, App.Lib, was.Key);
-                List<string> now = langs.Select((l, i) => Convert.ToString(r.Cells[i + 1].Value).Replace("\r", "").Trim()).ToList();
+                List<string> now = langs.Select((l, i) => Convert.ToString(r.Cells[i + 2].Value).Replace("\r", "").Trim()).ToList();
                 bool same = langs.Select((l, i) => (old != null ? old.GetExact(l) : i == 0 ? was.Text : "") == now[i]).All(x => x);
                 if (same) continue;
                 string first, key;
                 TextFor(project, langs, now, out first, out key);
-                symbol.SetField(field, first, key);
+                if (first == "" && was.OwnPlace) symbol.Fields.Remove(was);          // emptied: it is gone
+                else symbol.SetField(field, first, key);
             }
             DialogResult = DialogResult.OK;
+        }
+    }
+
+    /// <summary>A table's column with cable colours: a small piece of core before the word, a click offers the colours, typing works too.</summary>
+    public static class ColorCells
+    {
+        public static void Use(DataGridView grid, int column, Action<int> changed)
+        {
+            DataGridViewColumn c = grid.Columns[column];
+            c.DefaultCellStyle.Padding = new Padding(24, 0, 0, 0);
+            grid.CellPainting += delegate(object s, DataGridViewCellPaintingEventArgs e)
+            {
+                if (e.ColumnIndex != column || e.RowIndex < 0) return;
+                e.Paint(e.CellBounds, DataGridViewPaintParts.All);
+                WireColor w = WireColor.Find(Convert.ToString(e.Value));
+                if (w != null) w.Paint(e.Graphics, new Rectangle(e.CellBounds.X + 6, e.CellBounds.Y + e.CellBounds.Height / 2 - 4, 16, 9));
+                e.Handled = true;
+            };
+            grid.CellEndEdit += delegate(object s, DataGridViewCellEventArgs e)
+            {
+                if (e.ColumnIndex == column && e.RowIndex >= 0) grid[column, e.RowIndex].Value = WireColor.Text(WireColor.Keep(Convert.ToString(grid[column, e.RowIndex].Value)), L.Lang);
+            };
+            grid.CellMouseClick += delegate(object s, DataGridViewCellMouseEventArgs e)
+            {
+                if (e.ColumnIndex != column || e.RowIndex < 0 || e.Button != MouseButtons.Left || grid[column, e.RowIndex].ReadOnly || grid.IsCurrentCellInEditMode || (Control.ModifierKeys & (Keys.Shift | Keys.Control)) != 0) return;
+                int row = e.RowIndex;
+                Rectangle r = grid.GetCellDisplayRectangle(column, row, false);
+                Menu(v => { grid[column, row].Value = WireColor.Text(v, L.Lang); if (changed != null) changed(row); }).Show(grid, new Point(r.Left, r.Bottom));
+            };
+        }
+
+        public static ContextMenuStrip Menu(Action<string> pick)
+        {
+            ContextMenuStrip m = new ContextMenuStrip { Renderer = new ModernRenderer() };
+            foreach (WireColor c in WireColor.All)
+            {
+                string code = c.Code;
+                m.Items.Add(new ToolStripMenuItem(c.Word(L.Lang), c.Picture(16), delegate { pick(code); }) { ShortcutKeyDisplayString = code });
+            }
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(new ToolStripMenuItem(L.T("No colour"), null, delegate { pick(""); }));
+            return m;
         }
     }
 

@@ -301,6 +301,7 @@ namespace AutomationCad.Drawing
                 DrawText(g, t.DisplayText, t.X, t.Y, t.Size, t.Align, t.VAlign, t.Rot, t.Bold, string.IsNullOrEmpty(t.Color) ? color : ParseColor(t.Color, color));
 
             foreach (LabelText t in Labels.PinNames(s)) DrawLabel(g, t, color);
+            foreach (LabelText t in Labels.CoreColors(s)) DrawLabel(g, t, color);
 
             SymbolLabel label = null;
             if (labels != null) labels.TryGetValue(s, out label);

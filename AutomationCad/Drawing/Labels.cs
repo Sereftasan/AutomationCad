@@ -178,7 +178,7 @@ namespace AutomationCad.Drawing
                 SymbolEntity s = e as SymbolEntity;
                 if (s != null)
                 {
-                    f(s.X); f(s.Y); f(s.Rot); f(s.Mirror ? 1 : 2); t(s.Symbol); t(s.Tag); t(s.Description); t(s.Terminals); f(s.Def == null ? 0 : s.Def.GetHashCode());
+                    f(s.X); f(s.Y); f(s.Rot); f(s.Mirror ? 1 : 2); t(s.Symbol); t(s.Tag); t(s.Description); t(s.Terminals); t(string.Join(" ", s.Colors)); f(s.Def == null ? 0 : s.Def.GetHashCode());
                     if (s.TagAt != null) { f(s.TagAt.Value.X); f(s.TagAt.Value.Y); }
                     List<Xref.Place> l;
                     if (refs.TryGetValue(s, out l)) foreach (Xref.Place p in l) t(p.Label);
@@ -195,7 +195,7 @@ namespace AutomationCad.Drawing
         /// <summary>The height the letters themselves take (without the air over the first line).</summary>
         private static float HeightOf(string text, float size) { return (text.Split('\n').Length * 1.15f - 0.2f) * size; }
 
-        private static RectangleF TextBox(TextEntity t)
+        public static RectangleF TextBox(TextEntity t)
         {
             float w = TextSize.Width(t.DisplayText, t.Size, t.Bold), h = HeightOf(t.DisplayText, t.Size);
             return Turned(t.X, t.Y, w, h, t.Align, t.VAlign, t.Rot);
@@ -254,6 +254,7 @@ namespace AutomationCad.Drawing
                     foreach (Entity g in def.Graphics) if (!(g is TextEntity)) Lines(map, g, s, p => s.ToPage(p.X, p.Y));
                     foreach (TextEntity t in s.PageTexts()) if (t.DisplayText != "") map.Box(TextBox(t), s);
                     foreach (LabelText t in PinNames(s)) map.Box(t.Box, s);
+                    foreach (LabelText t in CoreColors(s)) map.Box(t.Box, s);
                     continue;
                 }
                 ParamTableEntity table = e as ParamTableEntity;
@@ -527,6 +528,36 @@ namespace AutomationCad.Drawing
                 HAlign a = pin.HasLabelPos ? HAlign.Left : HAlign.Right;
                 if (flip) a = a == HAlign.Left ? HAlign.Right : HAlign.Left;
                 r.Add(Text(name, p.X, p.Y, 2f, false, sideways ? HAlign.Center : a, VAlign.Bottom));
+            }
+            return r;
+        }
+
+        /// <summary>The way a wire leaves a connection point of a symbol: to the nearest side of its drawing (in the symbol's own directions).</summary>
+        public static PointF Outward(SymbolDef d, PinDef p, out float toEdge)
+        {
+            RectangleF b = d.LocalBounds;
+            float l = p.X - b.Left, r = b.Right - p.X, u = p.Y - b.Top, w = b.Bottom - p.Y;
+            toEdge = Math.Max(0, Math.Min(Math.Min(l, r), Math.Min(u, w)));
+            return toEdge == u || u <= 0 ? new PointF(0, -1) : toEdge == w || w <= 0 ? new PointF(0, 1) : toEdge == l || l <= 0 ? new PointF(-1, 0) : new PointF(1, 0);
+        }
+
+        /// <summary>The colour words of the cores, each along its wire where it comes out of the symbol.</summary>
+        public static List<LabelText> CoreColors(SymbolEntity s)
+        {
+            List<LabelText> r = new List<LabelText>();
+            SymbolDef def = s.Def;
+            if (def == null || s.Colors.Count == 0) return r;
+            for (int i = 0; i < def.Pins.Count && i < s.Colors.Count; i++)
+            {
+                string word = WireColor.Text(s.Colors[i], App.Lang);
+                if (word == "") continue;
+                float edge;
+                PinDef pin = def.Pins[i];
+                PointF way = Outward(def, pin, out edge);
+                edge += 0.5f;
+                PointF p = s.ToPage(pin.X, pin.Y), q = s.ToPage(pin.X + way.X * edge, pin.Y + way.Y * edge);
+                if (Math.Abs(q.X - p.X) < 0.01f) r.Add(Text(word, q.X + 0.7f, q.Y, 2.1f, false, q.Y < p.Y ? HAlign.Left : HAlign.Right, VAlign.Top, 90));
+                else r.Add(Text(word, q.X, q.Y - 0.7f, 2.1f, false, q.X > p.X ? HAlign.Left : HAlign.Right, VAlign.Bottom));
             }
             return r;
         }

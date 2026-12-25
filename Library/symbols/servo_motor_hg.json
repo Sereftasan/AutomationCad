@@ -4,7 +4,7 @@
  "category": "Kaban/Loads",
  "tagPrefix": "-M",
  "tagPos": [-4.3, 11.9],
- "fieldNames": {
+ "fieldNames": {"cable": {"en": "Cable", "tr": "Kablo"}, 
   "U": {"en": "Wire at U", "tr": "U ucundaki tel"},
   "V": {"en": "Wire at V", "tr": "V ucundaki tel"},
   "W": {"en": "Wire at W", "tr": "W ucundaki tel"}
@@ -30,7 +30,8 @@
   {"type": "text", "x": 10.2, "y": 2.3, "text": "W", "size": 2, "field": "W"},
   {"type": "line", "points": [ [0, 0], [0, 4.41] ]},
   {"type": "line", "points": [ [5, 0], [5, 2.5] ]},
-  {"type": "line", "points": [ [10, 0], [10, 4.41] ]}
+  {"type": "line", "points": [ [10, 0], [10, 4.41] ]},
+  {"type": "text", "x": -4, "y": 3.5, "text": "", "size": 4, "align": "center", "field": "cable", "rot": 90}
  ],
  "showPinNames": false,
  "tagAlign": "right"

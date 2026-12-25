@@ -29,6 +29,7 @@ namespace AutomationCad.Forms
         private readonly List<string> pinIds = new List<string>();        // the entity of each pin the component has now
         private readonly List<Page> uses;
         private bool filling;
+        private readonly Dictionary<string, LocText> fieldNames;           // the plain names of its texts to fill in
 
         /// <summary>The project's drawing changed too (places moved to the earlier or the new drawing).</summary>
         public bool ProjectChanged { get; private set; }
@@ -39,6 +40,7 @@ namespace AutomationCad.Forms
         {
             def = d;
             owner = p;
+            fieldNames = d.FieldNames.ToDictionary(x => x.Key, x => x.Value);
             Message = "";
             Theme.Apply(this);
             Text = L.T("Edit Component") + " - " + d.Name.Get(L.Lang);
@@ -58,7 +60,7 @@ namespace AutomationCad.Forms
                 Entity c = g.Clone();
                 c.Id = "";
                 TextEntity t = c as TextEntity;
-                if (t != null && t.Field != "" && t.Text == "" && t.Key == "") t.Text = "[" + t.Field + "]";
+                if (t != null && t.Field != "" && t.Text == "" && t.Key == "") t.Text = "[" + FieldsForm.Caption(d, t.Field) + "]";
                 c.Move(at.X, at.Y);
                 c.Id = page.NewId();
                 page.Entities.Add(c);
@@ -66,6 +68,7 @@ namespace AutomationCad.Forms
             foreach (PinDef q in d.Pins)
             {
                 SymbolEntity s = new SymbolEntity { Symbol = ComponentStore.PinId, X = at.X + q.X, Y = at.Y + q.Y, Tag = q.Name, Id = page.NewId() };
+                if (q.Color != "") s.SetColor(0, q.Color);
                 page.Entities.Add(s);
                 pinIds.Add(s.Id);
             }
@@ -82,6 +85,7 @@ namespace AutomationCad.Forms
             ToolStripButton pin = new ToolStripButton(L.T("Connection point"), Icons.Get("open_ends", 20), delegate { canvas.StartPlaceSymbol(ComponentStore.PinId); }) { ToolTipText = L.T("A new connection point: click where a wire is to connect") };
             bar.Items.Add(pin);
             tools[CadTool.Symbol] = pin;
+            bar.Items.Add(new ToolStripButton(L.T("Text to fill in"), Icons.Get("tag", 20), delegate { AddField(); }) { ToolTipText = L.T("A place for a text that each placed component fills in for itself: its function, its rating, its model") });
             Tool(bar, CadTool.Trim, "trim", L.T("Trim"));
             bar.Items.Add(new ToolStripSeparator());
             bar.Items.Add(Theme.IconButton("rotate_cw", L.T("Rotate (R)"), delegate { canvas.RotateSelection(true); }, 20));
@@ -103,7 +107,7 @@ namespace AutomationCad.Forms
             canvas.SelectionChanged += delegate { MarkPins(); };
 
             // ----- right side
-            Panel right = new Panel { Width = 330, Padding = new Padding(14, 10, 14, 10), BackColor = Theme.Window };
+            Panel right = new Panel { Width = 380, Padding = new Padding(14, 10, 14, 10), BackColor = Theme.Window };
             TableLayoutPanel fields = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Padding = new Padding(0, 0, 0, 6) };
             fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 96));
             fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -136,9 +140,12 @@ namespace AutomationCad.Forms
             pinGrid.DefaultCellStyle.SelectionBackColor = Theme.AccentSoft;
             pinGrid.DefaultCellStyle.SelectionForeColor = Theme.Text;
             pinGrid.Columns.Add("name", L.T("Name"));
+            pinGrid.Columns.Add("color", L.T("Cable colour"));
             pinGrid.Columns.Add("x", "X mm");
             pinGrid.Columns.Add("y", "Y mm");
-            pinGrid.Columns[0].FillWeight = 130;
+            pinGrid.Columns[0].FillWeight = 110;
+            pinGrid.Columns[1].FillWeight = 130;
+            ColorCells.Use(pinGrid, 1, row => PinEdited(pinGrid, new DataGridViewCellEventArgs(1, row)));
             foreach (DataGridViewColumn c in pinGrid.Columns) c.SortMode = DataGridViewColumnSortMode.NotSortable;
             pinGrid.CellEndEdit += PinEdited;
             pinGrid.CellClick += delegate(object s, DataGridViewCellEventArgs e) { if (e.RowIndex >= 0 && !filling) canvas.SelectById((string)pinGrid.Rows[e.RowIndex].Tag); };
@@ -203,6 +210,42 @@ namespace AutomationCad.Forms
 
         private void ShowAll() { if (page.Entities.Count > 0) canvas.ZoomTo(page.Entities.Select(e => e.Bounds()).Aggregate((a, b) => Geo.Union(a, b, true))); }
 
+        /// <summary>A new text to fill in: which one it is; it lands beside the drawing and is pulled to its place.</summary>
+        private void AddField()
+        {
+            HashSet<string> have = new HashSet<string>(page.Entities.OfType<TextEntity>().Where(t => t.Field != "").Select(t => t.Field), StringComparer.OrdinalIgnoreCase);
+            ContextMenuStrip m = new ContextMenuStrip();
+            foreach (string f in new[] { "function", "rating", "model", "cable" })
+            {
+                string field = f;
+                if (!have.Contains(f)) m.Items.Add(new ToolStripMenuItem(FieldsForm.Caption(def, f), null, delegate { PutField(field, null); }));
+            }
+            m.Items.Add(new ToolStripMenuItem(L.T("Other..."), null, delegate
+            {
+                string v = InputBox.Show(this, L.T("Text to fill in"), L.T("What is the text called? (for example: Setting)"), "");
+                if (string.IsNullOrWhiteSpace(v)) return;
+                string id = v.Trim().ToLowerInvariant();
+                if (have.Contains(id)) return;
+                LocText n = new LocText();
+                n.Set(L.Lang, v.Trim());
+                PutField(id, n);
+            }));
+            Theme.Roomy(m.Items);
+            m.Show(Cursor.Position);
+        }
+
+        private void PutField(string field, LocText name)
+        {
+            if (name != null) fieldNames[field] = name;
+            RectangleF b = page.Entities.Select(e => e.Bounds()).Aggregate((a, c) => Geo.Union(a, c, true));
+            TextEntity t = new TextEntity { Id = page.NewId(), Field = field, Text = "[" + (name != null ? name.Get(L.Lang) : FieldsForm.Caption(def, field)) + "]", Size = 3, X = (float)Math.Round(b.Right + 2), Y = (float)Math.Round((b.Top + b.Bottom) / 2) };
+            page.Entities.Add(t);
+            canvas.CommitChange();
+            canvas.SetTool(CadTool.Select);
+            canvas.SelectById(t.Id);
+            canvas.Focus();
+        }
+
         private void Ask(TextEntity t) { if (AskText(t)) canvas.CommitChange(); }
 
         private bool AskText(TextEntity t)
@@ -257,7 +300,7 @@ namespace AutomationCad.Forms
             filling = true;
             pinGrid.Rows.Clear();
             foreach (SymbolEntity s in Pins())
-                pinGrid.Rows[pinGrid.Rows.Add(s.Tag, Json.Num(Math.Round(s.X - at.X, 2)), Json.Num(Math.Round(s.Y - at.Y, 2)))].Tag = s.Id;
+                pinGrid.Rows[pinGrid.Rows.Add(s.Tag, WireColor.Text(s.ColorAt(0), L.Lang), Json.Num(Math.Round(s.X - at.X, 2)), Json.Num(Math.Round(s.Y - at.Y, 2)))].Tag = s.Id;
             pinGrid.ClearSelection();
             filling = false;
             MarkPins();
@@ -278,9 +321,10 @@ namespace AutomationCad.Forms
             string v = Convert.ToString(pinGrid.Rows[e.RowIndex].Cells[e.ColumnIndex].Value ?? "").Trim();
             float n;
             if (e.ColumnIndex == 0) s.Tag = v;
+            else if (e.ColumnIndex == 1) s.SetColor(0, WireColor.Keep(v));
             else if (float.TryParse(v.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out n))
             {
-                if (e.ColumnIndex == 1) s.X = at.X + n; else s.Y = at.Y + n;
+                if (e.ColumnIndex == 2) s.X = at.X + n; else s.Y = at.Y + n;
             }
             BeginInvoke((Action)delegate { canvas.CommitChange(); FillPins(); });
         }
@@ -292,7 +336,7 @@ namespace AutomationCad.Forms
             SymbolDraft d = new SymbolDraft
             {
                 Id = def.Id, Name = nameBox.Text.Trim(), ExistingName = def.Name.Clone(), Category = groupBox.Text.Trim(), TagPrefix = prefixBox.Text.Trim(), ShowPinNames = namesBox.Checked,
-                Unique = def.Unique, FieldNames = def.FieldNames, HasTagPos = true, TagX = def.TagX, TagY = def.TagY, TagAlign = def.TagAlign, TagSize = def.TagSize, TagBold = def.TagBold, Rev = def.Rev, Placings = def.Placings
+                Unique = def.Unique, FieldNames = fieldNames, HasTagPos = true, TagX = def.TagX, TagY = def.TagY, TagAlign = def.TagAlign, TagSize = def.TagSize, TagBold = def.TagBold, Rev = def.Rev, Placings = def.Placings
             };
             foreach (Entity e in page.Entities)
             {
@@ -304,14 +348,14 @@ namespace AutomationCad.Forms
                 c.Move(-at.X, -at.Y);
                 c.Opt = "";
                 TextEntity t = c as TextEntity;
-                if (t != null && t.Field != "" && t.Text == "[" + t.Field + "]") t.Text = "";
+                if (t != null && t.Field != "" && t.Text.StartsWith("[") && t.Text.EndsWith("]")) t.Text = "";
                 d.Graphics.Add(c);
             }
             List<SymbolEntity> pins = Pins();
             map = pinIds.Select(id => pins.FindIndex(s => s.Id == id)).ToList();
             foreach (SymbolEntity s in pins)
             {
-                PinDef p = new PinDef { Name = s.Tag ?? "", X = (float)Math.Round(s.X - at.X, 3), Y = (float)Math.Round(s.Y - at.Y, 3) };
+                PinDef p = new PinDef { Color = s.ColorAt(0), Name = s.Tag ?? "", X = (float)Math.Round(s.X - at.X, 3), Y = (float)Math.Round(s.Y - at.Y, 3) };
                 int i = pinIds.IndexOf(s.Id);
                 if (i >= 0 && def.Pins[i].HasLabelPos)
                 {

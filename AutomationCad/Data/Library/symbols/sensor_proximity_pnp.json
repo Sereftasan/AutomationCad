@@ -4,6 +4,7 @@
  "category": "Kaban/Sensors",
  "tagPrefix": "SN",
  "tagPos": [10, 18],
+ "fieldNames": {"function": {"en": "Function", "tr": "Görev"}},
  "pins": [
   {"name": "1", "x": 0, "y": 0, "lx": -0.25, "ly": 2.3},
   {"name": "2", "x": 8, "y": 0, "lx": 7.75, "ly": 2.3},
@@ -22,7 +23,8 @@
   {"type": "line", "points": [ [4, 5.6], [4, 4.4] ]},
   {"type": "line", "points": [ [0, 0], [0, 2.8] ]},
   {"type": "line", "points": [ [8, 0], [8, 2.8] ]},
-  {"type": "line", "points": [ [0, 11.6], [0, 16] ]}
+  {"type": "line", "points": [ [0, 11.6], [0, 16] ]},
+  {"type": "text", "x": -6, "y": 16, "text": "", "size": 4, "align": "center", "field": "function", "rot": 90}
  ],
  "tagAlign": "right"
 }

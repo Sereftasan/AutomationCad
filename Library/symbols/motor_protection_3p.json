@@ -10,6 +10,7 @@
   -11.8,
   21.9
  ],
+ "fieldNames": {"rating": {"en": "Rating", "tr": "Akım değeri"}},
  "pins": [
   {
    "name": "L1",
@@ -810,7 +811,8 @@
      17.5
     ]
    ]
-  }
+  },
+    {"type": "text", "x": -6, "y": 22, "text": "", "size": 3, "align": "center", "field": "rating"}
  ],
  "tagAlign": "right"
 }

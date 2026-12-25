@@ -5,6 +5,7 @@
  "tagPrefix": "-Y",
  "tagPos": [-7.5, -4.37],
  "showPinNames": false,
+ "fieldNames": {"function": {"en": "Function", "tr": "Görev"}},
  "pins": [
   {"name": "1", "x": 0.1, "y": -7.65},
   {"name": "2", "x": 0, "y": 0},
@@ -18,7 +19,8 @@
   {"type": "line", "points": [ [9.1, -8.45], [9.1, -1.35] ]},
   {"type": "line", "points": [ [9.1, -8.45], [9.1, -8.75] ]},
   {"type": "line", "points": [ [9.1, -1.35], [9.1, -1.05] ]},
-  {"type": "line", "points": [ [5, -5], [8, -5] ], "style": "dashed"}
+  {"type": "line", "points": [ [5, -5], [8, -5] ], "style": "dashed"},
+  {"type": "text", "x": 7, "y": 83, "text": "", "size": 4, "align": "center", "field": "function", "rot": 90}
  ],
  "tagAlign": "right",
  "rev": 2

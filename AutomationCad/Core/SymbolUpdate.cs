@@ -181,6 +181,10 @@ namespace AutomationCad.Core
             }
             if (s.TagAt != null) s.TagAt = new PointF(s.TagAt.Value.X + at.X - s.X, s.TagAt.Value.Y + at.Y - s.Y);
             if (r.Terminals != "" && string.IsNullOrEmpty(s.Terminals)) s.Terminals = r.Terminals;
+            // the colours go with their connection points
+            List<string> cores = s.Colors.ToList();
+            s.Colors.Clear();
+            for (int i = 0; i < cores.Count && i < r.Pins.Count; i++) if (r.Pins[i] >= 0 && !string.IsNullOrEmpty(cores[i])) s.SetColor(r.Pins[i], cores[i]);
             foreach (var kv in r.Set) if (s.FieldText(kv.Key) == null) s.SetField(kv.Key, kv.Value, "");
             foreach (TextEntity f in s.Fields) { string n; if (r.Fields.TryGetValue(f.Field, out n)) f.Field = n; }
 
@@ -498,6 +502,7 @@ namespace AutomationCad.Core
             private readonly Dictionary<WireEntity, List<PointF>> points;
             private readonly Dictionary<SymbolEntity, SymbolEntity> symbols;
             private readonly Dictionary<TextEntity, string> fields;
+            private readonly Dictionary<SymbolEntity, List<string>> colors;
             private readonly Dictionary<SymbolEntity, List<TextEntity>> lists;
 
             public State(Page page)
@@ -505,6 +510,7 @@ namespace AutomationCad.Core
                 entities = page.Entities.ToList();
                 points = page.Entities.OfType<WireEntity>().ToDictionary(w => w, w => new List<PointF>(w.Points));
                 symbols = page.Entities.OfType<SymbolEntity>().ToDictionary(s => s, s => new SymbolEntity { Symbol = s.Symbol, X = s.X, Y = s.Y, Rot = s.Rot, Mirror = s.Mirror, TagAt = s.TagAt, Terminals = s.Terminals });
+                colors = page.Entities.OfType<SymbolEntity>().ToDictionary(s => s, s => s.Colors.ToList());
                 fields = page.Entities.OfType<SymbolEntity>().SelectMany(s => s.Fields).ToDictionary(f => f, f => f.Field);
                 lists = page.Entities.OfType<SymbolEntity>().ToDictionary(s => s, s => s.Fields.ToList());
                 // wires that lay on each other before are no new mistake
@@ -520,6 +526,7 @@ namespace AutomationCad.Core
                 page.Entities.AddRange(entities);
                 foreach (var kv in points) { kv.Key.Points.Clear(); kv.Key.Points.AddRange(kv.Value); }
                 foreach (var kv in symbols) { SymbolEntity s = kv.Key, v = kv.Value; s.Symbol = v.Symbol; s.X = v.X; s.Y = v.Y; s.Rot = v.Rot; s.Mirror = v.Mirror; s.TagAt = v.TagAt; s.Terminals = v.Terminals; }
+                foreach (var kv in colors) { kv.Key.Colors.Clear(); kv.Key.Colors.AddRange(kv.Value); }
                 foreach (var kv in lists) { kv.Key.Fields.Clear(); kv.Key.Fields.AddRange(kv.Value); }
                 foreach (var kv in fields) kv.Key.Field = kv.Value;
             }

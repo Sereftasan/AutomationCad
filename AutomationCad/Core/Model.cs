@@ -17,6 +17,7 @@ namespace AutomationCad.Core
         public float X, Y;
         public bool HasLabelPos;
         public float LabelX, LabelY;
+        public string Color = "";              // the colour of its own cable's core here (WireColor); a placed component starts with it
     }
 
     /// <summary>One direction in which a component stands in the list, ready to be placed: "Terminal, horizontal". The drawing is the same one.</summary>
@@ -129,7 +130,7 @@ namespace AutomationCad.Core
                 {
                     JsonObject po = x as JsonObject;
                     if (po == null) continue;
-                    PinDef p = new PinDef { Name = po.Str("name"), X = po.F("x"), Y = po.F("y") };
+                    PinDef p = new PinDef { Name = po.Str("name"), X = po.F("x"), Y = po.F("y"), Color = WireColor.Keep(po.Str("color")) };
                     if (po.Has("lx") && po.Has("ly")) { p.HasLabelPos = true; p.LabelX = po.F("lx"); p.LabelY = po.F("ly"); }
                     d.Pins.Add(p);
                 }

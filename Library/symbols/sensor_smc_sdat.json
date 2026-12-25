@@ -7,17 +7,18 @@
  "tagSize": 5,
  "tagBold": false,
  "showPinNames": false,
- "fieldNames": {
+ "fieldNames": {"function": {"en": "Function", "tr": "Görev"}, 
   "model": {"en": "Model", "tr": "Model"}
  },
  "pins": [
-  {"name": "BN +", "x": 0.0, "y": 0.0},
-  {"name": "WH OUT", "x": 0.0, "y": 25.0},
-  {"name": "BU -", "x": 10.0, "y": 0.0}
+  {"name": "BN +", "x": 0.0, "y": 0.0, "color": "BN"},
+  {"name": "WH OUT", "x": 0.0, "y": 25.0, "color": "WH"},
+  {"name": "BU -", "x": 10.0, "y": 0.0, "color": "BU"}
  ],
  "graphics": [
   {"type": "line", "points": [ [-15.0, 0.0], [20.0, 0.0], [20.0, 25.0], [-15.0, 25.0] ], "closed": true},
-  {"type": "text", "x": 2.5, "y": 17.5, "text": "", "size": 4, "field": "model", "align": "center"}
+  {"type": "text", "x": 2.5, "y": 17.5, "text": "", "size": 4, "field": "model", "align": "center"},
+  {"type": "text", "x": 38, "y": 12, "text": "", "size": 4, "align": "center", "field": "function", "rot": 90}
  ],
  "tagAlign": "right"
 }

@@ -183,9 +183,11 @@ namespace AutomationCad.Core
             get
             {
                 Xref.Place d = Parts.FirstOrDefault(x => !string.IsNullOrEmpty(x.Symbol.Description));
-                return d != null ? d.Symbol.Description : "";
+                return d != null ? d.Symbol.Description : Function != null ? Function.FieldText("function").DisplayText : "";
             }
         }
+        /// <summary>The part whose text on the drawing says what the device does (a valve, a sensor).</summary>
+        public SymbolEntity Function { get { return Parts.Select(x => x.Symbol).FirstOrDefault(s => s.FieldText("function") != null && s.FieldText("function").DisplayText != ""); } }
         public string Places { get { return string.Join("  ", Parts.Select(x => x.Label)); } }
         public bool IsTerminal { get { return Tag.IndexOf(':') >= 0 || Parts.Any(x => x.Symbol.Def != null && x.Symbol.Def.Unique); } }
         public bool IsReference { get { return Parts.Any(x => Xref.IsReference(x.Symbol)); } }

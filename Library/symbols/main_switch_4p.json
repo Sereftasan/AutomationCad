@@ -4,6 +4,7 @@
  "category": "Kaban/Protection",
  "tagPrefix": "-Q",
  "tagPos": [-6.9, -10.8],
+ "fieldNames": {"rating": {"en": "Rating", "tr": "Akım değeri"}},
  "pins": [
   {"name": "1", "x": 0, "y": 0, "lx": -1.3, "ly": 0.2},
   {"name": "2", "x": -10, "y": 0, "lx": -11.6, "ly": 0.2},
@@ -38,6 +39,7 @@
   {"type": "line", "points": [ [-5, 5.5], [-5, 7.5] ]},
   {"type": "line", "points": [ [-5, 8.5], [-5, 10.5] ]},
   {"type": "line", "points": [ [-5, 11.5], [-5, 13.56] ]},
-  {"type": "line", "points": [ [-5, 2.5], [-5, 4.5] ]}
+  {"type": "line", "points": [ [-5, 2.5], [-5, 4.5] ]},
+  {"type": "text", "x": -11, "y": -4.75, "text": "", "size": 3, "align": "center", "field": "rating"}
  ]
 }
