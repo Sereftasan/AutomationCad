@@ -247,6 +247,17 @@ namespace AutomationCad.Forms
             LayoutFilters();
         }
 
+        /// <summary>Puts the cursor into the first filter box (Ctrl+F). False: it is there already, or there is none.</summary>
+        public bool FocusFilter()
+        {
+            if (filters.Values.Any(f => f.Focused)) return false;
+            TextBox box = filters.OrderBy(f => f.Key.DisplayIndex).Where(f => f.Key.Visible).Select(f => f.Value).FirstOrDefault();
+            if (box == null) return false;
+            box.Focus();
+            box.SelectAll();
+            return true;
+        }
+
         private void RemoveFilterBox(DataGridViewColumn col)
         {
             TextBox box;

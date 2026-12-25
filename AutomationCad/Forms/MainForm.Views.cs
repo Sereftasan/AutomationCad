@@ -199,7 +199,7 @@ namespace AutomationCad.Forms
         {
             rightBar.SuspendLayout();
             rightBar.Items.Clear();
-            commandBox.Placeholder = L.T("Search commands\u2026");
+            commandBox.Placeholder = L.T("Go to: page, device, command\u2026");
             if (commandHost == null) commandHost = new ToolStripControlHost(commandBox) { AutoSize = false, Size = new Size(230, 40), Margin = new Padding(0, 5, 14, 5) };
             rightBar.Items.Add(commandHost);
             rightBar.Items.Add(new ToolStripButton("", Icons.Get(Theme.IsDark ? "sun" : "moon", 20), delegate { ToggleTheme(); })

@@ -105,6 +105,21 @@ namespace AutomationCad.Forms
             query.SelectAll();
         }
 
+        public void StartReplace() { if (query.Text != "") { replacement.Focus(); replacement.SelectAll(); } }
+
+        /// <summary>F3: the next (or previous) place that was found. False: nothing was looked for yet.</summary>
+        public bool Step(int by)
+        {
+            List<DataGridViewRow> rows = table.Grid.Rows.Cast<DataGridViewRow>().Where(r => r.Visible && !r.IsNewRow).ToList();
+            if (rows.Count == 0) return false;
+            int i = rows.IndexOf(table.Grid.CurrentRow);
+            i = i < 0 ? 0 : (i + by + rows.Count) % rows.Count;
+            table.Grid.CurrentCell = rows[i].Cells.Cast<DataGridViewCell>().First(c => c.Visible);
+            FindHit h = rows[i].Tag as FindHit;
+            if (h != null && ShowParts != null) ShowParts(h.Page, new List<Entity> { h.Entity });
+            return true;
+        }
+
         private FindOptions Options()
         {
             return new FindOptions

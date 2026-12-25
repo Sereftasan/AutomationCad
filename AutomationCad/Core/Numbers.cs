@@ -198,6 +198,59 @@ namespace AutomationCad.Core
             return w;
         }
 
+        /// <summary>
+        /// Straight lines across the sheet that are drawn as an ordinary wire with arrows put at their ends by hand, with their name.
+        /// Not one that begins at a device, turns a corner or has other names at its two ends.
+        /// </summary>
+        public static List<KeyValuePair<List<WireEntity>, string>> Candidates(Page g)
+        {
+            List<KeyValuePair<List<WireEntity>, string>> found = new List<KeyValuePair<List<WireEntity>, string>>();
+            if (g.LoadError != null || g.Generated != "") return found;
+            List<SymbolEntity> symbols = g.Entities.OfType<SymbolEntity>().ToList();
+            List<SymbolEntity> arrows = symbols.Where(s => Xref.IsReference(s) && !string.IsNullOrEmpty(s.Tag)).ToList();
+            List<WireEntity> flat = g.Entities.OfType<WireEntity>().Where(w => w.Rail == "" && w.Cable == "" && w.Core == "" && w.Points.Count >= 2 && w.Points.All(q => Math.Abs(q.Y - w.Points[0].Y) < Tol)).OrderBy(w => Left(w).X).ToList();
+            while (flat.Count > 0)
+            {
+                List<WireEntity> line = new List<WireEntity> { flat[0] };
+                flat.RemoveAt(0);
+                // pieces of it, end to end
+                for (WireEntity next; (next = flat.FirstOrDefault(w => w.Opt == line[0].Opt && w.Style == line[0].Style && Geo.Dist(Left(w), Right(line[line.Count - 1])) < Tol)) != null; flat.Remove(next)) line.Add(next);
+                PointF a = Left(line[0]), b = Right(line[line.Count - 1]);
+                if (b.X - a.X < 150) continue;
+                Func<PointF, SymbolEntity> arrow = q => arrows.FirstOrDefault(s => s.Opt == line[0].Opt && s.PinPositions().Any(k => Geo.Dist(k, q) < 0.15f));
+                Func<PointF, bool> held = q => symbols.Any(s => !Xref.IsReference(s) && s.PinPositions().Any(k => Geo.Dist(k, q) < 0.15f)) || g.Entities.OfType<WireEntity>().Any(w => !line.Contains(w) && w.Points.Count >= 2 && w.Hit(q, Tol));
+                SymbolEntity l = arrow(a), r = arrow(b);
+                if (l == null && r == null || held(a) || held(b) || l != null && r != null && !string.Equals(l.Tag, r.Tag, StringComparison.OrdinalIgnoreCase)) continue;
+                found.Add(new KeyValuePair<List<WireEntity>, string>(line, (l ?? r).Tag));
+            }
+            return found;
+        }
+
+        /// <summary>Makes supply lines of them. The program puts their arrows right afterwards (Update). Returns how many.</summary>
+        public static int Convert(Page g)
+        {
+            List<KeyValuePair<List<WireEntity>, string>> all = Candidates(g);
+            foreach (KeyValuePair<List<WireEntity>, string> c in all)
+            {
+                WireEntity first = c.Key[0], last = c.Key[c.Key.Count - 1];
+                float y = Left(first).Y;
+                PointF[] ends = { Left(first), Right(last) };
+                List<SymbolEntity> mine = g.Entities.OfType<SymbolEntity>().Where(s => Xref.IsReference(s) && s.Opt == first.Opt && string.Equals(s.Tag, c.Value, StringComparison.OrdinalIgnoreCase)).ToList();
+                for (int e = 0; e < 2; e++)
+                {
+                    // an end drawn a little beside the grid (29.9) goes on it, its arrow too
+                    PointF to = new PointF((float)Math.Round(ends[e].X), y);
+                    if (Math.Abs(to.X - ends[e].X) > 0.25f) to.X = ends[e].X;
+                    foreach (SymbolEntity s in mine.Where(s => s.PinPositions().Any(k => Geo.Dist(k, ends[e]) < 0.15f))) { s.X = to.X; s.Y = to.Y; }
+                    WireEntity w = e == 0 ? first : last;
+                    int i = w.Points[0].X <= w.Points[w.Points.Count - 1].X == (e == 0) ? 0 : w.Points.Count - 1;
+                    w.Points[i] = to;
+                }
+                foreach (WireEntity w in c.Key) { w.Rail = c.Value; w.NoNumber = true; }
+            }
+            return all.Count;
+        }
+
         /// <summary>The arrows at the ends of a supply line.</summary>
         public static List<SymbolEntity> ArrowsOf(Page g, WireEntity rail)
         {

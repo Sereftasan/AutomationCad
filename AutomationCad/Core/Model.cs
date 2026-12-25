@@ -1203,6 +1203,13 @@ namespace AutomationCad.Core
         {
             if (string.IsNullOrEmpty(prefix)) return "";
             int max = 0;
+            // -K1 or K1: as the project writes its tags
+            if (prefix.Length > 1 && prefix[0] == '-')
+            {
+                List<string> tags = Pages.SelectMany(g => g.Entities.OfType<SymbolEntity>()).Where(s => !string.IsNullOrEmpty(s.Tag) && s.Def != null && s.Def.TagPrefix.StartsWith("-", StringComparison.Ordinal)).Select(s => s.Tag).ToList();
+                int dashed = tags.Count(t => t[0] == '-');
+                if (tags.Count - dashed > dashed) prefix = prefix.Substring(1);
+            }
             foreach (Page p in Pages)
                 foreach (SymbolEntity s in p.Entities.OfType<SymbolEntity>())
                 {

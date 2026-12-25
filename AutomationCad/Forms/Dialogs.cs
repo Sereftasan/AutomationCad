@@ -66,7 +66,7 @@ namespace AutomationCad.Forms
 
         public static bool Confirm(IWin32Window owner, string message)
         {
-            return MessageBox.Show(owner, message, "AutomationCad", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+            return AskForm.Show(owner, "AutomationCad", message);
         }
     }
 

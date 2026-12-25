@@ -846,12 +846,12 @@ namespace AutomationCad.Core
             if (!max.TryGetValue(prefix, out n))
             {
                 string t = p.NextTag(prefix);
-                int.TryParse(t.Substring(prefix.Length), out n);
+                int.TryParse(t.TrimStart('-').Substring(prefix.TrimStart('-').Length), out n);
                 n--;
             }
             n++;
             max[prefix] = n;
-            return prefix + n;
+            return (prefix[0] == '-' && p.NextTag(prefix)[0] != '-' ? prefix.Substring(1) : prefix) + n;
         }
 
         /// <summary>Breaks a text into lines of at most width characters (at most maxLines lines).</summary>

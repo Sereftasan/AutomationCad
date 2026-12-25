@@ -36,6 +36,7 @@ namespace AutomationCad.Forms
             machine = current == null ? null : MachineLink.Of(current.Folder);
             Theme.Apply(this);
             Text = L.T("AI Request");
+            EscKey.Ask(this);
             StartPosition = FormStartPosition.CenterParent;
             ShowInTaskbar = false;
             MinimizeBox = false;

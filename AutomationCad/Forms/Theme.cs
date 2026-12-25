@@ -478,6 +478,7 @@ namespace AutomationCad.Forms
             if (icon != null) form.Icon = icon;
             form.HandleCreated += delegate { ColorTitleBar(form); };
             Framed(form);
+            EscKey.Follow(form);
             // controls with the light Windows defaults (text boxes, lists ...) get the dark colours when the window opens
             form.Load += delegate { if (IsDark) Recolor(form, LightSet, DarkSet); };
         }

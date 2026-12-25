@@ -149,6 +149,8 @@ namespace AutomationCad.Forms
             canvas.ContextMenuRequested += ShowCanvasMenu;
             canvas.EditFields = EditFields;
             canvas.EditTable = EditTable;
+            canvas.KeyDown += ToolKey;
+            EscKey.Busy = c => c is CadCanvas && !((CadCanvas)c).Idle;
             canvas.EditWire = w => EditWires(new List<WireEntity> { w });
             canvas.FollowLink = place => GoToUsage(project.Folder, place.Page.Id, place.Symbol != null ? place.Symbol.Id : place.EntityId);
             canvas.ShowAllLinks = ShowAllLinks;
@@ -390,6 +392,8 @@ namespace AutomationCad.Forms
                 focusItem = Item("Full Screen", delegate { SetFocusMode(!focusMode); }, "float", Keys.F11),
                 new ToolStripSeparator(),
                 Item("Zoom to Fit", delegate { canvas.ZoomFit(); }, "zoom_fit", Keys.None, "F"),
+                Item("Zoom In", delegate { canvas.ZoomBy(1.2f); }, null, Keys.None, "+"),
+                Item("Zoom Out", delegate { canvas.ZoomBy(1 / 1.2f); }, null, Keys.None, "-"),
                 Item("Fit the Width", delegate { canvas.ZoomWidth(); }, "zoom_width", Keys.None, "W"),
                 Item("Whole Sheet / Back to the Working Zoom", delegate { canvas.ToggleZoom(); }, null, Keys.None, "Z"),
                 Item("Page Before", delegate { StepPage(-1); }, "page_before", Keys.None, "PageUp"),
@@ -405,7 +409,7 @@ namespace AutomationCad.Forms
                 new ToolStripSeparator(),
                 Sub("Side Panels",
                     Item("Toolbox", delegate { dock.Activate("symbols"); }, "symbols"),
-                    Item("Properties", delegate { dock.Activate("properties"); }, "properties"),
+                    Item("Properties", delegate { dock.Activate("properties"); }, "properties", Keys.None, "F4"),
                     Item("Options", delegate { dock.Activate("options"); }, "options"),
                     Item("Translations", delegate { EditTranslations(null); }, "translate")),
                 new ToolStripSeparator(),
@@ -451,6 +455,7 @@ namespace AutomationCad.Forms
 
             menu.Items.Add(Sub("&Help",
                 Item("Manual", delegate { ShowManual(); }, "manual", Keys.F1),
+                Item("Keyboard Shortcuts", delegate { ShowKeys(); }, "lists", Keys.Control | Keys.F1),
                 Item("Ask an AI how to do it...", delegate { AskAiForHelp(); }, "ai_help"),
                 new ToolStripSeparator(),
                 Item("File Format Description", delegate { OpenFile(App.FormatDocFile); }, "pages"),
@@ -514,13 +519,13 @@ namespace AutomationCad.Forms
             drawBar.Items.Add(pageCount);
             pageNext = Tool("page_next", "Next Page", "Next", delegate { StepPage(1); canvas.Focus(); }, "PageDown", "The page after this one in the project. The zoom and the place stay.");
             Group();
-            AddToolButton(CadTool.Select, "select", "Select", "Select", "Esc", "Click a part to select it, drag to move it. Drag over empty paper to select with a box.");
-            AddToolButton(CadTool.Wire, "wire", "Wire", "Wire", null, "Click the points of the wire. Right-click or Enter finishes, Esc cancels.");
-            AddToolButton(CadTool.Line, "line", "Line", "Line", null, "Click the points of the line. Right-click or Enter finishes, Esc cancels.");
-            AddToolButton(CadTool.Rect, "rect", "Rectangle", "Rectangle", null, "Click two opposite corners.");
-            AddToolButton(CadTool.Circle, "circle", "Circle", "Circle", null, "Click the centre, then a point on the circle.");
-            AddToolButton(CadTool.Text, "text", "Text", "Text", null, "Click where the text goes, then type it.");
-            Tool("symbols", "Symbol", "Symbol", delegate { ShowComponents(); }, null, "Open the components: double-click one or drag it onto the page. In full screen a second click puts them away.");
+            AddToolButton(CadTool.Select, "select", "Select", "Select", "1, Esc", "Click a part to select it, drag to move it. Drag over empty paper to select with a box.");
+            AddToolButton(CadTool.Wire, "wire", "Wire", "Wire", "2", "Click the points of the wire. Right-click or Enter finishes, Esc cancels.");
+            AddToolButton(CadTool.Line, "line", "Line", "Line", "3", "Click the points of the line. Right-click or Enter finishes, Esc cancels.");
+            AddToolButton(CadTool.Rect, "rect", "Rectangle", "Rectangle", "4", "Click two opposite corners.");
+            AddToolButton(CadTool.Circle, "circle", "Circle", "Circle", "5", "Click the centre, then a point on the circle.");
+            AddToolButton(CadTool.Text, "text", "Text", "Text", "6", "Click where the text goes, then type it.");
+            Tool("symbols", "Symbol", "Symbol", delegate { ShowComponents(); }, "7", "Open the components: double-click one or drag it onto the page. In full screen a second click puts them away.");
             Tool("table", "Parameter table...", "Parameters", delegate { NewTable(); }, null, "A table of parameters (an inverter's, a drive's) in one or more columns. Select the device first to put its tag in the title.");
             AddToolButton(CadTool.Trim, "trim", "Trim (cut away parts of lines and wires)", "Trim", "T", "Click the part of a line or wire to cut away, up to the next crossing.");
             Group();
@@ -751,17 +756,49 @@ namespace AutomationCad.Forms
             string q = commandBox.Box.Text.Trim();
             if (q == "" || !commandBox.Box.Focused) { HideCommandList(); return; }
             string[] words = q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            List<CommandEntry> hits = AllCommands()
+            List<CommandEntry> hits = Places(q).Concat(AllCommands()
                 .Where(c => words.All(w => Has(c.Name + " " + c.Path, w)))
                 .GroupBy(c => c.Name + "|" + c.Path).Select(g => g.First())
                 .OrderBy(c => c.Name.StartsWith(q, StringComparison.CurrentCultureIgnoreCase) ? 0 : Has(c.Name, words[0]) ? 1 : 2)
-                .ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase))
                 .Take(60).ToList();
             commandPopup.ShowList(commandBox, hits);
         }
 
+        private List<Device> searchDevices;         // read when the search box gets the cursor, not at every letter
+
+        /// <summary>The pages and devices of the project that the search box means: 12, 12.5, F15, a page's name.</summary>
+        private List<CommandEntry> Places(string q)
+        {
+            List<CommandEntry> list = new List<CommandEntry>();
+            Project p = project;
+            if (p == null) return list;
+            string[] at = q.Split('.', ',');
+            int n;
+            bool number = int.TryParse(at[0], out n);
+            foreach (Page g in p.Pages)
+            {
+                Page page = g;
+                int id;
+                bool same = number && int.TryParse(g.Id, out id) && id == n || string.Equals(g.Id, q, StringComparison.OrdinalIgnoreCase);
+                if (!same && (number || q.Length < 3 || !Has(g.Title.Get(App.Lang), q))) continue;
+                list.Add(new CommandEntry { Name = L.T("Page") + " " + g.Id, Path = g.Title.Get(App.Lang), Shortcut = "", Run = delegate { ShowView("drawing"); RefreshPages(page); } });
+                if (list.Count == 5) break;
+            }
+            if (q.Length < 2 || number) return list;
+            if (searchDevices == null) searchDevices = DeviceTools.Build(p);
+            foreach (Device d in searchDevices.Where(x => x.Parts.Count > 0 && !x.IsReference && x.Tag.StartsWith(q, StringComparison.OrdinalIgnoreCase)).OrderBy(x => x.Tag.Length).ThenBy(x => x.Tag, StringComparer.OrdinalIgnoreCase).Take(6))
+            {
+                Xref.Place first = d.Parts[0];
+                string what = d.Description != "" ? d.Description.Replace("\n", " ") : first.Symbol.Def != null ? first.Symbol.Def.Name.Get(L.Lang) : "";
+                list.Add(new CommandEntry { Name = d.Tag, Path = first.Label + "  \u00b7  " + what, Shortcut = "", Run = delegate { GoToUsage(p.Folder, first.Page.Id, first.Symbol.Id); } });
+            }
+            return list;
+        }
+
         private void FocusCommandSearch()
         {
+            searchDevices = null;
             commandBox.Box.Focus();
             commandBox.Box.SelectAll();
         }
@@ -1882,8 +1919,9 @@ namespace AutomationCad.Forms
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
-            if (keyData == (Keys.Control | Keys.Q)) { FocusCommandSearch(); return true; }       // command search
+            if (keyData == (Keys.Control | Keys.Q) || keyData == (Keys.Control | Keys.G)) { FocusCommandSearch(); return true; }       // commands, pages, devices
             Control focus = FocusedControl();
+            if (GeneralKey(keyData, focus)) return true;
             if (view == "drawing" && !EditsText(focus) && canvas.Page != null)
             {
                 if (keyData == Keys.Escape && focusMode && canvas.Idle) { SetFocusMode(false); return true; }
@@ -1923,6 +1961,102 @@ namespace AutomationCad.Forms
                 case Keys.Escape: canvas.Focus(); break;
             }
             return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        /// <summary>The keys that mean the same in every place of the window, as in other programs: tabs, pages, search.</summary>
+        private bool GeneralKey(Keys k, Control focus)
+        {
+            Keys code = k & Keys.KeyCode;
+            bool typing = EditsText(focus), drawing = view == "drawing";
+            if ((k & Keys.Modifiers) == Keys.Control && code >= Keys.D1 && code <= Keys.D9)
+            {
+                List<string> ids = navButtons.Keys.Where(x => x != "ai").ToList();
+                if (code - Keys.D1 < ids.Count) ShowView(ids[code - Keys.D1]);
+                return true;
+            }
+            switch (k)
+            {
+                case Keys.Control | Keys.Tab:
+                case Keys.Control | Keys.Shift | Keys.Tab:
+                    if (!drawing) { ShowView("drawing"); return true; }
+                    int n = pageTabs.Tabs.Count, i = pageTabs.Tabs.IndexOf(pageTabs.Active);
+                    if (n > 1) GoToTab(pageTabs.Tabs[((i < 0 ? 0 : i) + (k == (Keys.Control | Keys.Tab) ? 1 : n - 1)) % n]);
+                    return true;
+                case Keys.Control | Keys.W:
+                case Keys.Control | Keys.F4:
+                    if (!drawing) ShowView("drawing"); else if (pageTabs.Active != null) CloseTab(pageTabs.Active);
+                    return true;
+                case Keys.Control | Keys.F:
+                    // on a page with a table: its filter first
+                    SmartGrid table = drawing || view == "home" ? null : TableOf(views);
+                    return table != null && table.FocusFilter();
+                case Keys.Control | Keys.H: ShowFind(); if (findPanel != null) findPanel.StartReplace(); return true;
+                case Keys.F3:
+                case Keys.Shift | Keys.F3:
+                    if (findPanel == null || !findPanel.Step(k == Keys.F3 ? 1 : -1)) ShowFind();
+                    return true;
+                case Keys.F4: if (!drawing || typing) return false; dock.Activate("properties"); return true;
+                case Keys.Control | Keys.Home:
+                case Keys.Control | Keys.End:
+                    if (!drawing || typing || project == null || project.Pages.Count == 0) return false;
+                    RefreshPages(k == (Keys.Control | Keys.Home) ? project.Pages[0] : project.Pages[project.Pages.Count - 1]);
+                    return true;
+                case Keys.Escape:
+                    if (drawing || view == "home" || focus is TextBoxBase && focus.Text != "" || focus is ComboBox || focus is IDataGridViewEditingControl) return false;
+                    DataGridView grid = focus as DataGridView;
+                    if (grid != null && grid.IsCurrentCellInEditMode) return false;
+                    ShowView("drawing");
+                    return true;
+            }
+            return false;
+        }
+
+        private static SmartGrid TableOf(Control c)
+        {
+            foreach (Control x in c.Controls)
+            {
+                if (!x.Visible) continue;
+                SmartGrid g = x as SmartGrid ?? TableOf(x);
+                if (g != null) return g;
+            }
+            return null;
+        }
+
+        /// <summary>The digits choose the drawing tools in the order they stand in the row.</summary>
+        private void ToolKey(object sender, KeyEventArgs e)
+        {
+            if (e.Modifiers != Keys.None || canvas.Page == null) return;
+            int n = e.KeyCode >= Keys.D1 && e.KeyCode <= Keys.D7 ? e.KeyCode - Keys.D1 : e.KeyCode >= Keys.NumPad1 && e.KeyCode <= Keys.NumPad7 ? e.KeyCode - Keys.NumPad1 : -1;
+            if (n < 0) return;
+            if (n == 6) ShowComponents(); else canvas.SetTool(new[] { CadTool.Select, CadTool.Wire, CadTool.Line, CadTool.Rect, CadTool.Circle, CadTool.Text }[n]);
+            e.Handled = true;
+        }
+
+        private void ShowKeys()
+        {
+            using (KeysForm f = new KeysForm(new[]
+            {
+                new[] { L.T("Everywhere"),
+                    "Esc|" + L.T("Closes, cancels, back to the drawing"), "Ctrl+Q / Ctrl+G|" + L.T("Go to a page, device, command"),
+                    "Ctrl+1 / Ctrl+7|" + L.T("The pages of the side list"), "Ctrl+F|" + L.T("Find; in a table: its filter"), "Ctrl+H|" + L.T("Find and replace"),
+                    "F3 / Shift+F3|" + L.T("Next / previous place found"), "Ctrl+S / Ctrl+P|" + L.T("Save / print"), "F1|" + L.T("The manual"), "Ctrl+F1|" + L.T("This card") },
+                new[] { L.T("Pages"),
+                    "PageUp / PageDown|" + L.T("Page before / after"), "Ctrl+Home / Ctrl+End|" + L.T("First / last page"), "Ctrl+Tab|" + L.T("Next open tab (Shift: previous)"),
+                    "Ctrl+W|" + L.T("Close the tab"), "Alt+Left / Alt+Right|" + L.T("Back / forward (mouse too)"), "F11|" + L.T("Full screen") },
+                new[] { L.T("Looking"),
+                    "Plus / Minus|" + L.T("Zoom at the mouse (the wheel too)"), "F / Ctrl+0|" + L.T("Whole sheet (double-click the wheel)"), "W|" + L.T("Fit the width"),
+                    "Z|" + L.T("Whole sheet and back"), "F4|" + L.T("Properties"), "Ctrl+B|" + L.T("Side list narrow / wide") },
+                new[] { L.T("Drawing"),
+                    "1 / 2 / 3|" + L.T("Select, wire, line"), "4 / 5 / 6|" + L.T("Rectangle, circle, text"), "7|" + L.T("Components"), "T|" + L.T("Trim"),
+                    "Space|" + L.T("The last tool or component again"), "Backspace|" + L.T("Takes back the last point of a line"), "Enter|" + L.T("Finishes a line") },
+                new[] { L.T("Changing"),
+                    "Enter / F2|" + L.T("Window of the selected part"), "\"" + L.T("Ctrl + pull") + "\"|" + L.T("Copies the parts"), "\"" + L.T("Shift + pull") + "\"|" + L.T("Moves them straight"),
+                    "Esc|" + L.T("While pulling: everything as it was"), "Left / Up|" + L.T("Moves by a grid step"), "Shift+Left|" + L.T("... by four steps"), "Ctrl+Left|" + L.T("... by 0.5 mm"),
+                    "R / M|" + L.T("Rotate / mirror (Shift: the other way)"), "Ctrl+Z / Ctrl+Y|" + L.T("Undo / redo") },
+                new[] { L.T("Lists and checks"),
+                    "F8|" + L.T("Verify the project"), "Ctrl+D|" + L.T("Devices"), "Ctrl+T|" + L.T("Connection numbers"), "Ctrl+M|" + L.T("Insert a macro"),
+                    "F9|" + L.T("Update the lists"), "Ctrl+R / Ctrl+I|" + L.T("AI request / its answer") },
+            })) f.ShowDialog(this);
         }
 
         /// <summary>Ctrl+V: pastes what is on the clipboard - copied pages as new pages, copied parts into the drawing.</summary>
@@ -2659,7 +2793,7 @@ namespace AutomationCad.Forms
         {
             if (project == null) return;
             WireClean.Result all = new WireClean.Result();
-            int own = 0, left = 0, tables = 0;
+            int own = 0, left = 0, tables = 0, rails = 0;
             Dictionary<string, LocText> words = project.Translations.ToDictionary(x => x.Key, x => x.Value);
             bool wordsModified = project.TranslationsModified;
             List<KeyValuePair<Page, string>> before = new List<KeyValuePair<Page, string>>();
@@ -2670,6 +2804,7 @@ namespace AutomationCad.Forms
                 foreach (Entity e in LooseTexts.Leftovers(pg)) { pg.Entities.Remove(e); left++; }
                 foreach (LooseTexts.Match x in LooseTexts.Find(pg)) { LooseTexts.Attach(x); own++; }
                 own += LooseTexts.Descriptions(pg, true);
+                rails += Rails.Convert(pg);
                 foreach (LooseTexts.Notes x in LooseTexts.FindNotes(pg)) { LooseTexts.MakeTable(project, pg, x); tables++; }
                 if (Json.WriteCompact(pg.ToJson()) != was) before.Add(new KeyValuePair<Page, string>(pg, was));
                 all.Add(r);
@@ -2678,6 +2813,7 @@ namespace AutomationCad.Forms
             List<string> did = new List<string>();
             if (own > 0) did.Add(string.Format(L.T("{0} texts (cable colours, functions, ratings) now belong to their component and move with it"), own));
             if (tables > 0) did.Add(string.Format(L.T("{0} notes (cable colours, settings) are now tables"), tables));
+            if (rails > 0) did.Add(string.Format(L.T("{0} lines across a page are supply lines now: their arrows keep themselves"), rails));
             if (left > 0) did.Add(string.Format(L.T("{0} leftover lines and texts are gone"), left));
             if (all.WiresAfter != all.WiresBefore || all.LinesToWires > 0) did.Add(string.Format(L.T("{0} pieces of wire are now {1} whole wires"), all.WiresBefore, all.WiresAfter));
             if (all.Numbers > 0) did.Add(string.Format(L.T("{0} wire numbers now belong to their wire"), all.Numbers));
@@ -2971,7 +3107,7 @@ namespace AutomationCad.Forms
             if (sel.OfType<SymbolEntity>().Any()) m.Items.Add(Item("Explode Symbol (to change it)", delegate { ExplodeSymbol(); }, "explode"));
             m.Items.Add(Item("Trim (cut away parts of lines and wires)", delegate { canvas.SetTool(CadTool.Trim); canvas.Focus(); }, "trim", Keys.None, "T"));
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(en(Item("Properties", delegate { dock.Activate("properties"); }, "properties"), any));
+            m.Items.Add(en(Item("Properties", delegate { dock.Activate("properties"); }, "properties", Keys.None, "F4"), any));
             Theme.Roomy(m.Items);
             m.Show(screen);
         }

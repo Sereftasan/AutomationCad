@@ -43,6 +43,22 @@ Bir PLC kartı, sürücü ya da invertör **tek malzemedir**: çerçevesi, adlar
 
 **Besleme hatları.** **Sayfa boyunca besleme hattı**nı (Malzemeler > Bağlantı) istediğiniz yüksekliğe sürükleyin: adını projedekilerden seçin (20, 21, L+; birkaçı birkaç hat yapar), hat soldan sağ uca uzanır. Okları kendiliğinden gelir ve gider: önceki bir sayfada aynı hat varsa solda, sonraki bir sayfada varsa sağda. Hattı üzerindekilerle birlikte yukarı aşağı sürükleyin, kısaltmak için ucunu sürükleyin. Var olan bir tel için: sağ tık > **Besleme hattı yap...**.
 
+Eski çizimlerin hatları (uçlarına elle ok konmuş sıradan tel) **Araçlar > Çizimi Düzenle** ile tüm sayfalarda bir kerede besleme hattı olur.
+
+**Tuşlar.** *Yardım > Klavye Kısayolları* (`Ctrl+F1`) hepsini tek kartta gösterir. En yararlıları:
+
+| Tuş | Ne yapar |
+|---|---|
+| `Esc` | pencereyi kapatır, çizilen ya da sürüklenen şeyden vazgeçer, tablo sayfasından çizime döner |
+| `Ctrl+Q` | bir sayfaya (12), cihaza (F15) ya da komuta git |
+| `1` ... `7` | seç, tel, çizgi, dikdörtgen, daire, yazı, malzemeler |
+| `Boşluk` | son araç ya da malzeme yeniden; `Backspace` çizginin son noktasını geri alır |
+| `Enter`, `F2` | seçili parçanın penceresi |
+| `Ctrl` + sürükle | parçaları kopyalar; sürüklerken `Shift` düz tutar |
+| Oklar | bir ızgara adımı; `Shift` ile dört, `Ctrl` ile 0,5 mm |
+| `Ctrl+Tab`, `Ctrl+W` | sonraki sekme, sekmeyi kapat; `Ctrl+Home` / `Ctrl+End` ilk / son sayfa |
+| `F3` | sonraki bulunan yer; tablo sayfasında `Ctrl+F` süzgecine gider |
+
 **Bağlantı numaraları.** *Araçlar > Bağlantı Numaraları* (`Ctrl+T`) klemenslerin ve tellerin tüm numaralarını bir harita olarak gösterir: mavi kullanılıyor, boş olan boş, turuncu birden çok yerde. Birine tıklayınca her yerde neyi bağladığını görürsünüz; boş bir numarayı seçili klemense verebilirsiniz. Yeni klemens kendini numaralar: adı olan bir hatta hattın adını, yoksa sıradaki boş numarayı alır. **Numarasız klemensleri numarala...** bunu tüm çizim için, sağ tık > **Bu klemensleri numarala...** seçilenler için yapar. Klemensin penceresi, numara başka bir yerde de varsa hemen söyler; başka sayfalarda da kullanılan bir tel numarası o sayfaları yanında gösterir.
 
 ### 1.2 Sembollerin yanındaki etiketler

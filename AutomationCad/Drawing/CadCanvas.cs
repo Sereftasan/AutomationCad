@@ -412,6 +412,94 @@ namespace AutomationCad.Drawing
             if (texts != null) texts.Apply(turning ? selection : null);
         }
 
+        private bool copying;
+
+        /// <summary>Ctrl while the parts are pulled: they stay, copies go along with the mouse (they get new tags when they are put down).</summary>
+        private void CopyUnderMouse()
+        {
+            List<Entity> made = selection.Where(e => !(e is RawEntity)).Select(e => e.Clone()).ToList();
+            if (made.Count == 0) return;
+            selection.Clear();
+            foreach (Entity e in made)
+            {
+                e.Id = page.NewId();
+                page.Entities.Add(e);
+                selection.Add(e);
+            }
+            rubber = new List<WireStretch.Attachment>();
+            along = new List<Entity>();
+            holds = new List<WireHold>();
+            texts = null;
+            copying = true;
+            OnSelectionChanged();
+        }
+
+        /// <summary>Esc while something is pulled: everything is where it was.</summary>
+        private bool CancelDrag()
+        {
+            if (drag == Drag.Box) { drag = Drag.None; Invalidate(); return true; }
+            if (drag != Drag.Move && drag != Drag.Grip && drag != Drag.Segment && drag != Drag.Label && drag != Drag.Own && drag != Drag.WireText || page.Snapshot == null) return false;
+            List<string> ids = selection.Select(e => e.Id).ToList();
+            drag = Drag.None;
+            copying = dragMoved = false;
+            rubber = new List<WireStretch.Attachment>();
+            holds = new List<WireHold>();
+            along = new List<Entity>();
+            texts = null;
+            dragWire = null;
+            dragOwn = null;
+            dragLabel = null;
+            Capture = false;
+            page.LoadJson(Json.ParseObject(page.Snapshot), true);
+            selection.Clear();
+            selection.AddRange(page.Entities.Where(e => ids.Contains(e.Id)));
+            OnSelectionChanged();
+            Invalidate();
+            return true;
+        }
+
+        private CadTool lastTool = CadTool.Wire;
+        private string lastSymbol = "";
+
+        /// <summary>Space: the tool or the component used last, again.</summary>
+        public void Repeat()
+        {
+            if (!Editable || Tool != CadTool.Select || drag != Drag.None) return;
+            if (lastTool == CadTool.Symbol && lastSymbol != "") StartPlaceSymbol(lastSymbol);
+            else if (lastTool != CadTool.Symbol) SetTool(lastTool);
+        }
+
+        /// <summary>Enter, F2: the window of the selected part, as with a double-click. False: nothing with a window is selected.</summary>
+        public bool EditSelected()
+        {
+            if (Tool != CadTool.Select || draft.Count > 0 || selection.Count != 1 || !Editable || ReadOnly) return false;
+            Entity one = selection[0];
+            SymbolEntity s = one as SymbolEntity;
+            TextEntity t = one as TextEntity;
+            WireEntity w = one as WireEntity;
+            ParamTableEntity table = one as ParamTableEntity;
+            if (s != null && EditFields != null) EditFields(s);
+            else if (t != null && EditText != null) EditText(t);
+            else if (w != null && EditWire != null) EditWire(w);
+            else if (table != null && EditTable != null) EditTable(table);
+            else if (EditOther != null) EditOther(one);
+            else return false;
+            return true;
+        }
+
+        /// <summary>Larger or smaller; the place under the mouse stays, or the middle when the mouse is elsewhere.</summary>
+        public void ZoomBy(float factor)
+        {
+            if (project == null) return;
+            Point m = PointToClient(MousePosition);
+            if (!ClientRectangle.Contains(m)) m = new Point((int)(ViewW / 2), (int)(ViewH / 2));
+            autoFit = autoWidth = false;
+            PointF before = ToPage(m);
+            zoom = Math.Max(0.2f, Math.Min(80f, zoom * factor));
+            origin = new PointF(before.X - m.X / zoom, before.Y - m.Y / zoom);
+            ViewChanged();
+        }
+
         private bool turning;
 
         /// <summary>The wire whose number or description stands there.</summary>
@@ -429,6 +517,7 @@ namespace AutomationCad.Drawing
         {
             draft.Clear();
             trimPreview = null;
+            if (tool != CadTool.Select && tool != CadTool.Table && !(tool == CadTool.Text && placeKey != "")) lastTool = tool;
             Tool = tool;
             if (tool != CadTool.Symbol) placeSymbol = "";
             hotLink = null;
@@ -565,6 +654,7 @@ namespace AutomationCad.Drawing
         {
             SetTool(CadTool.Symbol);
             placeSymbol = Placing.Split(symbolId, out placeRot, out placeMirror);
+            lastSymbol = symbolId;
             Focus();
             Invalidate();
         }
@@ -1071,6 +1161,7 @@ namespace AutomationCad.Drawing
                 if (hotLink != null) { drag = Drag.Link; return; }        // followed when the button is released on it
             }
 
+            if (e.Button == MouseButtons.Middle && e.Clicks == 2) { ZoomFit(); return; }        // as in every CAD program
             if (e.Button == MouseButtons.Middle || e.Button == MouseButtons.Right)
             {
                 drag = Drag.Pan;
@@ -1285,8 +1376,11 @@ namespace AutomationCad.Drawing
 
                 case Drag.Move:
                     if (railDrag) p.X = dragLast.X;
+                    // Shift: only straight up / down or sideways
+                    else if ((ModifierKeys & Keys.Shift) != 0) { if (Math.Abs(p.X - dragStart.X) >= Math.Abs(p.Y - dragStart.Y)) p.Y = dragStart.Y; else p.X = dragStart.X; }
                     float mx = p.X - dragLast.X, my = p.Y - dragLast.Y;
                     if (mx == 0 && my == 0) break;
+                    if (!dragMoved && !railDrag && (ModifierKeys & Keys.Control) != 0) CopyUnderMouse();
                     float tx = p.X - dragStart.X, ty = p.Y - dragStart.Y;
                     foreach (Entity ent in selection)
                     {
@@ -1449,6 +1543,8 @@ namespace AutomationCad.Drawing
                 case Drag.Segment:
                     if (dragMoved)
                     {
+                        if (copying) Retagger.Apply(project, selection.ToList());
+                        copying = false;
                         if (ended == Drag.Move) AfterSplits(BreakUnder(selection.OfType<SymbolEntity>()));    // dropped on a wire
                         TidyWires(selection.OfType<WireEntity>().Concat(rubber.Select(r => r.Wire)));
                         OnSelectionChanged();
@@ -1538,7 +1634,7 @@ namespace AutomationCad.Drawing
             switch (keyData & Keys.KeyCode)
             {
                 case Keys.Left: case Keys.Right: case Keys.Up: case Keys.Down:
-                case Keys.Enter: case Keys.Escape: case Keys.Delete:
+                case Keys.Enter: case Keys.Escape: case Keys.Delete: case Keys.Back: case Keys.Space:
                     return true;
             }
             return base.IsInputKey(keyData);
@@ -1549,7 +1645,7 @@ namespace AutomationCad.Drawing
             base.OnKeyDown(e);
             if (e.Alt && (e.KeyCode == Keys.Left || e.KeyCode == Keys.Right) && Travel != null) { Travel(e.KeyCode == Keys.Left ? -1 : 1); e.Handled = true; return; }
             if (page == null) return;
-            if (ReadOnly && (e.Control ? e.KeyCode != Keys.C && e.KeyCode != Keys.A : !new[] { Keys.Escape, Keys.F, Keys.W, Keys.Z }.Contains(e.KeyCode))) { e.Handled = true; return; }
+            if (ReadOnly && (e.Control ? e.KeyCode != Keys.C && e.KeyCode != Keys.A : !new[] { Keys.Escape, Keys.F, Keys.W, Keys.Z, Keys.Oemplus, Keys.OemMinus, Keys.Add, Keys.Subtract }.Contains(e.KeyCode))) { e.Handled = true; return; }
             e.Handled = true;
             if (e.Control)
             {
@@ -1561,24 +1657,38 @@ namespace AutomationCad.Drawing
                     case Keys.X: CutSelection(); return;
                     case Keys.V: if (PasteOther == null || !PasteOther()) Paste(); return;
                     case Keys.A: SelectAll(); return;
+                    // the fine step, beside the grid
+                    case Keys.Left: Nudge(-0.5f, 0); return;
+                    case Keys.Right: Nudge(0.5f, 0); return;
+                    case Keys.Up: Nudge(0, -0.5f); return;
+                    case Keys.Down: Nudge(0, 0.5f); return;
+                    case Keys.Oemplus: case Keys.Add: ZoomBy(1.2f); return;
+                    case Keys.OemMinus: case Keys.Subtract: ZoomBy(1 / 1.2f); return;
+                    case Keys.D0: case Keys.NumPad0: ZoomFit(); return;
                 }
                 e.Handled = false;
                 return;
             }
-            float step = SnapEnabled && SnapStep > 0 ? SnapStep : 1f;
+            float step = (SnapEnabled && SnapStep > 0 ? SnapStep : 1f) * (e.Shift ? 4 : 1);
             switch (e.KeyCode)
             {
                 case Keys.Escape:
+                    if (CancelDrag()) break;
                     if (draft.Count > 0) { draft.Clear(); Invalidate(); }
                     else if (Tool != CadTool.Select) SetTool(CadTool.Select);
                     else ClearSelection();
                     break;
                 case Keys.Enter:
-                    // the selected component's window, as a double-click
-                    if (Tool == CadTool.Select && draft.Count == 0 && selection.Count == 1 && selection[0] is SymbolEntity && Editable && EditFields != null) EditFields((SymbolEntity)selection[0]);
-                    else if (Tool == CadTool.Select && draft.Count == 0 && selection.Count == 1 && selection[0] is TextEntity && Editable && EditText != null) EditText((TextEntity)selection[0]);
-                    else FinishDraft();
+                    if (!EditSelected()) FinishDraft();
                     break;
+                case Keys.F2: EditSelected(); break;
+                case Keys.Back:
+                    // the last point of the line that is drawn is taken back
+                    if (draft.Count > 0) { draft.RemoveAt(draft.Count - 1); Invalidate(); }
+                    break;
+                case Keys.Space: Repeat(); break;
+                case Keys.Oemplus: case Keys.Add: ZoomBy(1.2f); break;
+                case Keys.OemMinus: case Keys.Subtract: ZoomBy(1 / 1.2f); break;
                 case Keys.Delete: DeleteSelection(); break;
                 case Keys.R: RotateSelection(!e.Shift); break;                 // R clockwise, Shift+R counter-clockwise
                 case Keys.M: if (e.Shift) FlipSelection(); else MirrorSelection(); break;

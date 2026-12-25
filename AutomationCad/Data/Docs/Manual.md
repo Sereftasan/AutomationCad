@@ -43,6 +43,22 @@ A PLC card, a drive or an inverter is **one component**: its frame, its terminal
 
 **Supply lines.** Drag **Supply line across the page** (Components > Connection) to its height: choose the name from those of the project (20, 21, L+; several make several lines) and it reaches from the left to the right end. Its arrows come and go by themselves: at the left when a page before has the same line, at the right when a page after has it. Drag the line up or down with everything on it, drag its end to make it shorter. A wire that is there already: right-click > **Make it a supply line...**.
 
+Lines of older drawings (an ordinary wire with arrows put at its ends by hand) become supply lines with **Tools > Tidy up the Drawing**, for all pages at once.
+
+**Keys.** *Help > Keyboard Shortcuts* (`Ctrl+F1`) shows them all on one card. The most useful:
+
+| Key | What it does |
+|---|---|
+| `Esc` | closes a window, cancels what is being drawn or pulled, goes from a table page back to the drawing |
+| `Ctrl+Q` | go to a page (12), a device (F15) or a command |
+| `1` ... `7` | select, wire, line, rectangle, circle, text, components |
+| `Space` | the last tool or component again; `Backspace` takes back the last point of a line |
+| `Enter`, `F2` | the window of the selected part |
+| `Ctrl` + pull | copies the parts; `Shift` while pulling keeps them straight |
+| Arrows | one grid step; with `Shift` four, with `Ctrl` 0.5 mm |
+| `Ctrl+Tab`, `Ctrl+W` | next tab, close the tab; `Ctrl+Home` / `Ctrl+End` first / last page |
+| `F3` | the next place found; `Ctrl+F` on a table page goes to its filter |
+
 **Connection numbers.** *Tools > Connection numbers* (`Ctrl+T`) shows every number of the terminals and wires as a map: blue is used, empty is free, orange stands at several places. Click one to see what it connects at each place, and a free one to give it to the selected terminal. A new terminal numbers itself: on a line with a name it takes the name, otherwise the next free number. **Number the terminals without one...** does it for the whole drawing, right-click > **Number these terminals...** for some. The terminal's window says at once when a number stands somewhere else too, and a wire number that is used on other pages shows them beside it.
 
 ### 1.2 Tags beside the symbols
