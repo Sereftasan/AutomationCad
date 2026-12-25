@@ -56,6 +56,7 @@
     <Compile Include="Core\WireText.cs" />
     <Compile Include="Core\Numbers.cs" />
     <Compile Include="Forms\NumbersForm.cs" />
+    <Compile Include="Forms\FollowForm.cs" />
     <Compile Include="Forms\UseViewForm.cs" />
     <Compile Include="Core\WireColor.cs" />
     <Compile Include="Core\LooseTexts.cs" />
@@ -69,6 +70,7 @@
     <Compile Include="Core\Stock.cs" />
     <Compile Include="Core\Tools.cs" />
     <Compile Include="Core\Usage.cs" />
+    <Compile Include="Core\Follow.cs" />
     <Compile Include="Core\SymbolUpdate.cs" />
     <Compile Include="Core\OpenRequest.cs" />
     <Compile Include="Core\ProjectLink.cs" />

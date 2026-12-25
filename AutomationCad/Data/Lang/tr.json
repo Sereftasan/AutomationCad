@@ -1278,5 +1278,13 @@
   "The list could not be saved. Is it open in Excel?": "Liste kaydedilemedi. Excel'de açık mı?",
   "Copy the list first: a column with the stock code and one with the name.": "Önce listeyi kopyalayın: bir sütunda stok kodu, birinde ad.",
   "{0} new parts, {1} changed; {2} in the list": "{0} yeni parça, {1} değişti; listede {2}",
-  "Stock {0}": "Stok {0}"
+  "Stock {0}": "Stok {0}",
+  "Follow the Wire": "Kabloyu Takip Et",
+  "Follow the wire over the pages": "Kabloyu sayfalar boyunca takip eder",
+  "Click a wire or a component in the drawing.": "Çizimde bir kabloya veya bir elemana tıklayın.",
+  "{0}: {1} wires": "{0}: {1} kablo",
+  "Wire {0}": "Kablo {0}",
+  "Wire without a number": "Numarasız kablo",
+  "on {0} pages": "{0} sayfada",
+  "and on {0} more pages: {1}": "ve {0} sayfada daha: {1}"
 }

@@ -162,6 +162,8 @@ namespace AutomationCad.Forms
             SlowLog.Where = () => (project == null ? "" : ShortName(project)) + " \u00b7 " + view;
             canvas.AutoBreakWires = App.Settings.Bool("autoBreakWires", true);
             optionsPanel.GoToPage = delegate(Page pg) { if (pg != canvas.Page) RefreshPages(pg); };
+            canvas.FollowWire = FollowWire;
+            canvas.SelectionChanged += delegate { if (follow != null && follow.Visible && canvas.Selection.Count > 0) FollowNow(); };
             canvas.SelectionChanged += delegate { UpdateProperties(); if (canvas.Selection.Count == 1) symbolsPanel.Mark(canvas.Selection[0] as SymbolEntity); };
             canvas.PageChanged += delegate { KeepRails(); UpdateTitle(); pageTabs.Invalidate(); };
             canvas.ViewMoved += delegate { UpdateZoom(); };
@@ -396,6 +398,7 @@ namespace AutomationCad.Forms
                 Item("Zoom Out", delegate { canvas.ZoomBy(1 / 1.2f); }, null, Keys.None, "-"),
                 Item("Fit the Width", delegate { canvas.ZoomWidth(); }, "zoom_width", Keys.None, "W"),
                 Item("Whole Sheet / Back to the Working Zoom", delegate { canvas.ToggleZoom(); }, null, Keys.None, "Z"),
+                Item("Follow the Wire", delegate { FollowWire(); }, "potential", Keys.None, "G"),
                 Item("Page Before", delegate { StepPage(-1); }, "page_before", Keys.None, "PageUp"),
                 Item("Next Page", delegate { StepPage(1); }, "page_next", Keys.None, "PageDown"),
                 WheelItem(),
@@ -2046,7 +2049,7 @@ namespace AutomationCad.Forms
                     "Ctrl+W|" + L.T("Close the tab"), "Alt+Left / Alt+Right|" + L.T("Back / forward (mouse too)"), "F11|" + L.T("Full screen") },
                 new[] { L.T("Looking"),
                     "Plus / Minus|" + L.T("Zoom at the mouse (the wheel too)"), "F / Ctrl+0|" + L.T("Whole sheet (double-click the wheel)"), "W|" + L.T("Fit the width"),
-                    "Z|" + L.T("Whole sheet and back"), "F4|" + L.T("Properties"), "Ctrl+B|" + L.T("Side list narrow / wide") },
+                    "Z|" + L.T("Whole sheet and back"), "G|" + L.T("Follow the wire over the pages"), "F4|" + L.T("Properties"), "Ctrl+B|" + L.T("Side list narrow / wide") },
                 new[] { L.T("Drawing"),
                     "1 / 2 / 3|" + L.T("Select, wire, line"), "4 / 5 / 6|" + L.T("Rectangle, circle, text"), "7|" + L.T("Components"), "T|" + L.T("Trim"),
                     "Space|" + L.T("The last tool or component again"), "Backspace|" + L.T("Takes back the last point of a line"), "Enter|" + L.T("Finishes a line") },
@@ -3056,6 +3059,7 @@ namespace AutomationCad.Forms
                 if (flat != null) m.Items.Add(Item(flat.Rail != "" ? "Supply line: name and length..." : "Make it a supply line (arrows by themselves)...", delegate { EditRail(flat); }, "xref"));
                 m.Items.Add(Item("Put Wires in a Cable...", delegate { PutInCable(wires); }, "cable"));
                 WireEntity tw = hit as WireEntity ?? wires[0];
+                m.Items.Add(Item("Follow the Wire", delegate { FollowWire(); }, "xref", Keys.None, "G"));
                 m.Items.Add(Item("Select the Whole Potential", delegate { TracePotential(tw); }, "potential", Keys.None, "Ctrl+Shift+P"));
                 PotentialTrace trace = Potential.Trace(project, canvas.Page, tw, e => project.Visible(e.Opt));
                 if (trace.Elsewhere.Count > 0)
@@ -3381,6 +3385,31 @@ namespace AutomationCad.Forms
             canvas.CommitChange();
             UpdateProperties();
             SetStatus(string.Format(L.T("{0} wire(s) put in cable {1}. Tools > Cables sets its type and number of cores."), wires.Count, cable));
+        }
+
+        private FollowForm follow;
+
+        /// <summary>The window with every place of the picked wire (or component's wires), beside the drawing; it follows what is picked. G again closes it.</summary>
+        private void FollowWire()
+        {
+            if (project == null || canvas.Page == null) return;
+            if (follow != null && follow.Visible) { follow.Hide(); canvas.Focus(); return; }
+            if (follow == null || follow.IsDisposed)
+            {
+                follow = new FollowForm { Go = delegate(Page g, List<Entity> parts) { ShowParts(g, parts); canvas.Focus(); } };
+                Rectangle area = Screen.FromControl(this).WorkingArea;
+                Rectangle at = RectangleToScreen(ClientRectangle);
+                follow.Height = Math.Min(area.Height - 40, Math.Max(420, at.Height - 200));
+                follow.Location = new Point(Math.Max(area.Left, Math.Min(area.Right, at.Right) - follow.Width - 16), Math.Max(area.Top, at.Top + 110));
+            }
+            FollowNow();
+            follow.Show(this);
+            canvas.Focus();
+        }
+
+        private void FollowNow()
+        {
+            follow.ShowWires(project, Followed.Of(project, canvas.Page, canvas.Selection.ToList(), e => project.Visible(e.Opt)));
         }
 
         private void TraceSelectedWire()

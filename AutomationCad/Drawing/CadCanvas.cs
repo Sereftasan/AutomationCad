@@ -147,6 +147,8 @@ namespace AutomationCad.Drawing
         public string HighlightOption { get; set; }
 
         public event EventHandler SelectionChanged;
+        /// <summary>G: where the picked wire goes (Forms\FollowForm).</summary>
+        public Action FollowWire;
         public event EventHandler PageChanged;      // content was modified
         public event EventHandler ToolChanged;
         public event EventHandler CursorMoved;
@@ -1754,6 +1756,7 @@ namespace AutomationCad.Drawing
                 case Keys.W: ZoomWidth(); break;
                 case Keys.Z: ToggleZoom(); break;
                 case Keys.T: SetTool(CadTool.Trim); break;
+                case Keys.G: if (FollowWire != null) FollowWire(); break;
                 case Keys.Left: Nudge(-step, 0); break;
                 case Keys.Right: Nudge(step, 0); break;
                 case Keys.Up: Nudge(0, -step); break;
