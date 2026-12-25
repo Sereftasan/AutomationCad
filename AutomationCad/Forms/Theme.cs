@@ -477,8 +477,31 @@ namespace AutomationCad.Forms
             Icon icon = AppIcon;
             if (icon != null) form.Icon = icon;
             form.HandleCreated += delegate { ColorTitleBar(form); };
+            Framed(form);
             // controls with the light Windows defaults (text boxes, lists ...) get the dark colours when the window opens
             form.Load += delegate { if (IsDark) Recolor(form, LightSet, DarkSet); };
+        }
+
+        /// <summary>A window over the program's window: its edge is drawn in the accent colour, so it does not run into the page behind it.</summary>
+        public static void PaintFrame(Form form, Graphics g)
+        {
+            Rectangle r = form.ClientRectangle;
+            using (SolidBrush b = new SolidBrush(Accent))
+            {
+                g.FillRectangle(b, 0, 0, r.Width, 2);
+                g.FillRectangle(b, 0, r.Height - 2, r.Width, 2);
+                g.FillRectangle(b, 0, 0, 2, r.Height);
+                g.FillRectangle(b, r.Width - 2, 0, 2, r.Height);
+            }
+        }
+
+        private static bool Over(Form form) { return (form.Owner != null || form.Modal) && form.FormBorderStyle != FormBorderStyle.None && !form.ShowInTaskbar; }
+
+        private static void Framed(Form form)
+        {
+            form.Paint += delegate(object s, PaintEventArgs e) { if (Over(form)) PaintFrame(form, e.Graphics); };
+            form.Resize += delegate { if (Over(form)) form.Invalidate(); };
+            form.Load += delegate { ColorTitleBar(form); };             // now it is known whether it stands over another window
         }
 
         private static Icon appIcon;
@@ -514,7 +537,8 @@ namespace AutomationCad.Forms
             {
                 int dark = IsDark ? 1 : 0;
                 DwmSetWindowAttribute(form.Handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, 4);
-                int caption = ColorRef(Surface), text = ColorRef(Text), border = ColorRef(Border);
+                bool over = Over(form);
+                int caption = ColorRef(over ? AccentSoft : Surface), text = ColorRef(Text), border = ColorRef(over ? Accent : Border);
                 DwmSetWindowAttribute(form.Handle, DWMWA_CAPTION_COLOR, ref caption, 4);
                 DwmSetWindowAttribute(form.Handle, DWMWA_BORDER_COLOR, ref border, 4);
                 DwmSetWindowAttribute(form.Handle, DWMWA_TEXT_COLOR, ref text, 4);

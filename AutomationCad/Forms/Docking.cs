@@ -1088,10 +1088,16 @@ namespace AutomationCad.Forms
         }
     }
 
-    /// <summary>The separate window of a floating tool window: a thin bar with the dock buttons over the content.</summary>
+    /// <summary>
+    /// The separate window of a floating tool window. It draws its own frame, so that it stands out from the page behind it on
+    /// every Windows: a coloured header with the title, the dock buttons and Close, a coloured edge and a shadow. The header is
+    /// strong while the window is the active one and soft while the drawing is worked on.
+    /// </summary>
     public class FloatForm : Form
     {
+        private const int Edge = 5;
         private readonly ToolWindow tool;
+        private readonly FloatHeader header;
         private bool released;
 
         public FloatForm(ToolWindow tool)
@@ -1102,24 +1108,53 @@ namespace AutomationCad.Forms
             Text = L.T(tool.Title);
             ShowInTaskbar = false;
             MinimizeBox = MaximizeBox = false;
-            FormBorderStyle = FormBorderStyle.SizableToolWindow;
+            FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             MinimumSize = new Size(360, 200);
+            Padding = new Padding(Edge);
+            SetStyle(ControlStyles.ResizeRedraw | ControlStyles.OptimizedDoubleBuffer, true);
 
-            ToolStrip bar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, BackColor = Theme.Window, Renderer = new ModernRenderer(), Padding = new Padding(6, 2, 6, 2) };
-            ToolStripLabel lab = new ToolStripLabel(L.T("Dock:")) { ForeColor = Theme.SubText, Alignment = ToolStripItemAlignment.Right };
-            ToolStripButton right = Theme.IconButton("dock_right", L.T("Dock to the right side"), delegate { tool.DockAt(DockSpot.RightBottom); }, 20);
-            ToolStripButton bottom = Theme.IconButton("dock_bottom", L.T("Dock under the drawing"), delegate { tool.DockAt(DockSpot.Bottom); }, 20);
-            ToolStripButton left = Theme.IconButton("dock_left", L.T("Dock to the left side"), delegate { tool.DockAt(DockSpot.LeftBottom); }, 20);
-            foreach (ToolStripItem i in new ToolStripItem[] { right, bottom, left, lab }) { i.Alignment = ToolStripItemAlignment.Right; bar.Items.Add(i); }
-            ToolStripLabel hint = new ToolStripLabel(L.T("The drawing stays usable while this window is open.")) { ForeColor = Theme.SubText };
-            bar.Items.Add(hint);
-
+            header = new FloatHeader(tool, Close);
             tool.Content.Dock = DockStyle.Fill;
             tool.Content.Visible = true;
-            Ui.Add(this, bar, DockStyle.Top);
+            Ui.Add(this, header, DockStyle.Top);
             Ui.Add(this, tool.Content, DockStyle.Fill);
             tool.Content.BringToFront();
+            Activated += delegate { header.Active = true; };
+            Deactivate += delegate { header.Active = false; };
+        }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.ClassStyle |= 0x20000;               // CS_DROPSHADOW
+                return cp;
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            Theme.PaintFrame(this, e.Graphics);
+        }
+
+        /// <summary>The edge of the window can be pulled, as with a window that Windows frames.</summary>
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            if (m.Msg != 0x84) return;                  // WM_NCHITTEST
+            int at = unchecked((int)m.LParam.ToInt64());
+            Point p = PointToClient(new Point((short)(at & 0xFFFF), (short)((at >> 16) & 0xFFFF)));
+            const int corner = 14;
+            bool l = p.X < Edge, r = p.X >= ClientSize.Width - Edge, t = p.Y < Edge, b = p.Y >= ClientSize.Height - Edge;
+            if (!l && !r && !t && !b) return;
+            if (p.X < corner) l = true;
+            if (p.X >= ClientSize.Width - corner) r = true;
+            if (p.Y < corner) t = true;
+            if (p.Y >= ClientSize.Height - corner) b = true;
+            m.Result = (IntPtr)(t && l ? 13 : t && r ? 14 : b && l ? 16 : b && r ? 17 : l ? 10 : r ? 11 : t ? 12 : 15);
         }
 
         /// <summary>Gives the content back without disposing it (the window is docked or closed by the program).</summary>
@@ -1138,5 +1173,100 @@ namespace AutomationCad.Forms
             Release();
             tool.FormClosedByUser(this);
         }
+    }
+
+    /// <summary>The header of a floating window: icon and title (pull it to move the window), dock left / below / right, close.</summary>
+    public class FloatHeader : Control
+    {
+        private const int Button = 34;
+        private readonly ToolWindow tool;
+        private readonly Action close;
+        private readonly string[] icons = { "dock_left", "dock_bottom", "dock_right", "" };
+        private readonly string[] tips;
+        private readonly ToolTip tip = new ToolTip();
+        private int hover = -1;
+        private bool active = true;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ReleaseCapture();
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+
+        public FloatHeader(ToolWindow tool, Action close)
+        {
+            this.tool = tool;
+            this.close = close;
+            tips = new[] { L.T("Dock to the left side"), L.T("Dock under the drawing"), L.T("Dock to the right side"), L.T("Close") };
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            Height = 38;
+        }
+
+        public bool Active { set { active = value; Invalidate(); } }
+
+        private Rectangle Box(int i) { return new Rectangle(Width - (4 - i) * Button - 3, (Height - 28) / 2, Button - 4, 28); }
+
+        private int IndexAt(Point p)
+        {
+            for (int i = 0; i < 4; i++) if (Box(i).Contains(p)) return i;
+            return -1;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            Color back = active ? Theme.Accent : Theme.AccentSoft, fore = active ? Theme.OnAccent : Theme.AccentText;
+            g.Clear(back);
+            Image icon = Icons.Tinted(tool.Icon, 18, fore);
+            if (icon != null) g.DrawImage(icon, 10, (Height - 18) / 2, 18, 18);
+            TextRenderer.DrawText(g, L.T(tool.Title), Theme.FontBold, new Rectangle(36, 0, Math.Max(0, Box(0).Left - 44), Height), fore, back,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            for (int i = 0; i < 4; i++)
+            {
+                Rectangle b = Box(i);
+                if (i == hover) Theme.FillRound(g, i == 3 ? Color.FromArgb(0xC4, 0x2B, 0x1C) : Theme.Blend(back, fore, 0.18f), b, 6);
+                Color c = i == 3 && i == hover ? Color.White : fore;
+                if (i < 3)
+                {
+                    Image x = Icons.Tinted(icons[i], 18, c);
+                    if (x != null) g.DrawImage(x, b.X + (b.Width - 18) / 2, b.Y + (b.Height - 18) / 2, 18, 18);
+                    continue;
+                }
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                float mx = b.X + b.Width / 2f, my = b.Y + b.Height / 2f;
+                using (Pen p = new Pen(c, 1.7f)) { g.DrawLine(p, mx - 5, my - 5, mx + 5, my + 5); g.DrawLine(p, mx - 5, my + 5, mx + 5, my - 5); }
+            }
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            int i = IndexAt(e.Location);
+            if (i == hover) return;
+            hover = i;
+            tip.SetToolTip(this, i < 0 ? "" : tips[i]);
+            Invalidate();
+        }
+
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hover = -1; Invalidate(); }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button != MouseButtons.Left || IndexAt(e.Location) >= 0) return;
+            Form f = FindForm();
+            if (f == null) return;
+            try { ReleaseCapture(); SendMessage(f.Handle, 0xA1, (IntPtr)2, IntPtr.Zero); }      // as if the title bar of Windows was pulled
+            catch (Exception) { /* no Windows */ }
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (e.Button != MouseButtons.Left) return;
+            int i = IndexAt(e.Location);
+            if (i < 0) return;
+            // after this click is over: the window goes away with its header
+            BeginInvoke((Action)delegate { if (i == 3) close(); else tool.DockAt(i == 0 ? DockSpot.LeftBottom : i == 1 ? DockSpot.Bottom : DockSpot.RightBottom); });
+        }
+
+        protected override void Dispose(bool disposing) { if (disposing) tip.Dispose(); base.Dispose(disposing); }
     }
 }

@@ -163,7 +163,6 @@ namespace AutomationCad.Forms
     public class DevicesPanel : UserControl
     {
         private readonly SmartGrid table = new SmartGrid();
-        private readonly Label status = new Label();
         private readonly CheckBox showTerminals = new CheckBox();
         private List<Device> devices = new List<Device>();
         private bool filling;
@@ -227,10 +226,7 @@ namespace AutomationCad.Forms
             showTerminals.CheckedChanged += delegate { Fill(); };
             Button refresh = Ui.Btn(L.T("Refresh"), delegate { Fill(); }, 100);
             Button renumber = Ui.Btn(L.T("Renumber Devices..."), delegate { if (Renumber != null) Renumber(); }, 240);
-            status.AutoSize = true;
-            status.Margin = new Padding(12, 10, 3, 3);
-            status.ForeColor = Theme.SubText;
-            FlowLayoutPanel buttons = Ui.Row(DockStyle.Bottom, refresh, renumber, showTerminals, status);
+            FlowLayoutPanel buttons = Ui.Row(DockStyle.Bottom, refresh, renumber, showTerminals);
             buttons.AutoSize = true;
             buttons.WrapContents = true;
             Ui.Add(this, buttons, DockStyle.Bottom);
@@ -259,7 +255,6 @@ namespace AutomationCad.Forms
             }
             if (table.Fill(data, tags)) table.ApplyFilter();
             filling = false;
-            status.Text = string.Format(L.T("{0} devices."), data.Count);
         }
 
         private void CellChanged(int row, int col)
