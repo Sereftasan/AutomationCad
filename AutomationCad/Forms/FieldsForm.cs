@@ -156,6 +156,26 @@ namespace AutomationCad.Forms
             // the tag of another device: this part goes to it, the others stay
             tag.TextChanged += delegate { others.Checked = all && !Exists(tag.Text.Trim()); };
             top.Controls.Add(tag);
+            if (Numbers.IsTerminal(symbol))
+            {
+                // a connection number that stands somewhere already is seen at once
+                others.Visible = others.Checked = false;
+                Label used = new Label { AutoSize = false, Bounds = new Rectangle(left + 150, y, 400, 26), TextAlign = ContentAlignment.MiddleLeft, UseMnemonic = false, AutoEllipsis = true };
+                List<NumberSet> sets = Numbers.Of(project);
+                Action tell = delegate
+                {
+                    string strip, no, now = tag.Text.Trim();
+                    Numbers.Split(now, out strip, out no);
+                    List<NumberUse> there = now == "" ? new List<NumberUse>() : Numbers.Others(project, now, symbol);
+                    NumberSet set = sets.FirstOrDefault(s => s.Strip != "" && string.Equals(s.Strip, strip != "" ? strip : now.TrimEnd(':'), StringComparison.OrdinalIgnoreCase)) ?? sets[0];
+                    string next = set.Strip == "" ? "" : "   " + string.Format(L.T("next free: {0}"), set.Strip + ":" + set.NextFree(set.Highest + 1));
+                    used.Text = there.Count > 0 ? string.Format(L.T("also at {0}"), string.Join(", ", there.Take(5).Select(u => u.Label)) + (there.Count > 5 ? " ... (" + there.Count + ")" : "")) + next : no != "" ? L.T("only here") + next : next.Trim();
+                    used.ForeColor = there.Count > 0 ? Theme.WarningText : Theme.SubText;
+                };
+                tag.TextChanged += delegate { tell(); };
+                tell();
+                top.Controls.Add(used);
+            }
             top.Controls.Add(others);
             y += 36;
 

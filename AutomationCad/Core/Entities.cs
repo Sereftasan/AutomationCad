@@ -353,6 +353,11 @@ namespace AutomationCad.Core
         [Category("Wire"), DisplayName("No number needed"), Description("True for short wires that do not get a wire number; the wire numbering tool then leaves them out.")]
         public bool NoNumber { get; set; }
 
+        /// <summary>A supply line across the sheet: the name of its potential (Rails keeps its arrows). "" = an ordinary wire.</summary>
+        [Browsable(false)]
+        public string Rail { get { return rail ?? ""; } set { rail = value ?? ""; } }
+        private string rail = "";
+
         [Category("Cable"), Description("Tag of the cable this wire runs in, e.g. -W1 (define the cable in Tools > Cables). Empty = single wire.")]
         [TypeConverter(typeof(CableConverter))]
         public string Cable { get { return cable ?? ""; } set { cable = value ?? ""; } }
@@ -362,8 +367,8 @@ namespace AutomationCad.Core
         public string Core { get { return core ?? ""; } set { core = value ?? ""; } }
         private string core = "";
 
-        protected override void Write(JsonObject o) { base.Write(o); o.SetIf("label", Label); WriteLabelAt(o); o.SetIf("nonum", NoNumber); o.SetIf("cable", Cable); o.SetIf("core", Core); }
-        protected override void Read(JsonObject o) { base.Read(o); Label = o.Str("label"); NoNumber = o.Bool("nonum"); Cable = o.Str("cable"); Core = o.Str("core"); ReadLabelAt(o); }
+        protected override void Write(JsonObject o) { base.Write(o); o.SetIf("label", Label); WriteLabelAt(o); o.SetIf("nonum", NoNumber); o.SetIf("cable", Cable); o.SetIf("core", Core); o.SetIf("rail", Rail); }
+        protected override void Read(JsonObject o) { base.Read(o); Label = o.Str("label"); NoNumber = o.Bool("nonum"); Cable = o.Str("cable"); Core = o.Str("core"); Rail = o.Str("rail"); ReadLabelAt(o); }
 
         private void WriteLabelAt(JsonObject o)
         {

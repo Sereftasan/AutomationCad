@@ -26,6 +26,7 @@ namespace AutomationCad.Drawing
         private PointF cursor;                         // snapped cursor position (page mm)
 
         private enum Drag { None, Move, Grip, Segment, Box, Pan, Label, Own, Link }
+        private bool railDrag;
         private TextEntity dragOwn;                    // a component's own text that is pulled to another place
         private SymbolEntity dragOwnOf;
         private Drag drag = Drag.None;
@@ -124,6 +125,9 @@ namespace AutomationCad.Drawing
         public Action EditSheet;
         /// <summary>Only the paper, without frame and title block (the component editor).</summary>
         public bool Bare { get; set; }
+
+        /// <summary>Only to look at and to copy from (a page of another project).</summary>
+        public bool ReadOnly { get; set; }
         /// <summary>A double-click on a line, rectangle or circle: its properties.</summary>
         public Action<Entity> EditOther;
         /// <summary>A symbol was double-clicked: its window with tag, part number and texts.</summary>
@@ -487,6 +491,12 @@ namespace AutomationCad.Drawing
             SymbolDef def = App.Lib.FindSymbol(Placing.Split(symbolId, out rot, out mirror));
             if (Tool == CadTool.Symbol) { rot = placeRot; mirror = placeMirror; }
             if (def == null) return;
+            if (def.Id == Rails.SymbolId)
+            {
+                SetTool(CadTool.Select);
+                if (PlaceRail != null) PlaceRail(p);
+                return;
+            }
             SymbolEntity placed = new SymbolEntity
             {
                 Symbol = def.Id, X = p.X, Y = p.Y, Rot = rot, Mirror = mirror,
@@ -495,8 +505,38 @@ namespace AutomationCad.Drawing
             for (int i = 0; i < def.Pins.Count; i++) if (def.Pins[i].Color != "") placed.SetColor(i, def.Pins[i].Color);
             AddEntityNoCommit(placed);
             AfterSplits(BreakUnder(new[] { placed }));      // a symbol put on a wire cuts it at its pins
+            if (placed.Tag == "" && Numbers.IsTerminal(placed))
+                placed.Tag = Numbers.Propose(project, new List<KeyValuePair<Page, SymbolEntity>> { new KeyValuePair<Page, SymbolEntity>(page, placed) }, Numbers.MainStrip(project), (lastTerminal > 0 ? lastTerminal : Numbers.Of(project)[0].Highest) + 1)[0].Tag;
+            NoteTerminal(placed);
             CommitChange();
             if (SymbolPlaced != null) SymbolPlaced(def.Placings.Any(x => x.Rot == rot && x.Mirror == mirror) ? Placing.Key(def.Id, rot, mirror) : def.Id);
+        }
+
+        /// <summary>A supply line was dropped at this height: the window asks its name.</summary>
+        public Action<PointF> PlaceRail;
+
+        /// <summary>The number given last: the next new terminal goes on from it.</summary>
+        private int lastTerminal;
+        private void NoteTerminal(SymbolEntity s)
+        {
+            string strip, no;
+            int n;
+            Numbers.Split(s.Tag, out strip, out no);
+            if (Numbers.IsTerminal(s) && int.TryParse(no, out n) && n > 0 && Numbers.PotentialAt(page, s.PinPositions(), WireTools.Nets(page.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2).ToList()), s, strip) == "") lastTerminal = n;
+        }
+
+        /// <summary>Parts that are gone from the page (arrows of a supply line) leave the selection.</summary>
+        public void Prune()
+        {
+            if (page != null && selection.RemoveAll(e => !page.Entities.Contains(e)) > 0) OnSelectionChanged();
+            Invalidate();
+        }
+
+        private void GhostRail(Graphics g, float y)
+        {
+            float right = project.SheetWidth - 25;
+            g.DrawLine(Renderer.GetPen(Renderer.SelectColor, 0.35f, LineStyle.Solid), 25, y, right, y);
+            foreach (float x in new[] { 25f, right }) Renderer.DrawSymbol(g, new SymbolEntity { Symbol = "ref_continue", X = x, Y = y }, Renderer.SelectColor);
         }
 
         private static void DrawGhostText(Graphics g, string key, string fallback, PointF at)
@@ -740,6 +780,17 @@ namespace AutomationCad.Drawing
             if (selection.Count == 0) { ShowToast(L.T("Nothing is selected: select the parts to copy first."), true); return; }
             List<object> arr = new List<object>();
             foreach (Entity e in selection) arr.Add(e.ToJson());
+            // the project's own texts of the parts, so they arrive in another project in all languages
+            JsonObject keys = new JsonObject();
+            foreach (string k in selection.SelectMany(e => e.OwnTexts).Select(t => t.Key).Where(k => !string.IsNullOrEmpty(k)).Distinct())
+                if (project.Translations.ContainsKey(k)) keys[k] = project.Translations[k].ToJson();
+            if (keys.Keys.Any())
+            {
+                JsonObject o = new JsonObject();
+                o["type"] = "translations";
+                o["keys"] = keys;
+                arr.Add(o);
+            }
             try
             {
                 Clipboard.SetText(ClipboardPrefix + Json.WriteCompact(arr));
@@ -781,6 +832,14 @@ namespace AutomationCad.Drawing
             foreach (object x in arr)
             {
                 JsonObject o = x as JsonObject;
+                if (o != null && o.Str("type") == "translations")
+                {
+                    JsonObject keys = o.Obj("keys");
+                    if (keys != null)
+                        foreach (string k in keys.Keys)
+                            if (App.FindTranslationIn(project, App.Lib, k) == null) { project.Translations[k] = LocText.FromJson(keys[k]); project.TranslationsModified = true; }
+                    continue;
+                }
                 if (o != null) items.Add(Entity.FromJson(o));
             }
             InsertParts(items, L.T("{0} part(s) pasted. Drag them to their place."));
@@ -1055,7 +1114,7 @@ namespace AutomationCad.Drawing
             bool shift = (ModifierKeys & Keys.Shift) != 0;
 
             // Drag a corner point of the selected wire/line.
-            if (selection.Count == 1 && selection[0] is PolyEntity)
+            if (!ReadOnly && selection.Count == 1 && selection[0] is PolyEntity)
             {
                 PolyEntity poly = (PolyEntity)selection[0];
                 for (int i = 0; i < poly.Points.Count; i++)
@@ -1075,7 +1134,7 @@ namespace AutomationCad.Drawing
             Entity hit = HitTest(raw);
             // a text of a component (its function, its rating): the first click takes the component, pulled it goes to another place alone
             SymbolEntity owner = hit as SymbolEntity;
-            TextEntity own = owner == null || shift || selection.Count > 1 ? null : owner.PageTexts().FirstOrDefault(t => t.Field != "" && t.DisplayText != "" && Labels.TextBox(t).Contains(raw));
+            TextEntity own = ReadOnly || owner == null || shift || selection.Count > 1 ? null : owner.PageTexts().FirstOrDefault(t => t.Field != "" && t.DisplayText != "" && Labels.TextBox(t).Contains(raw));
             if (own != null && !RectangleF.Inflate(owner.Bounds(), -0.5f, -0.5f).Contains(raw))
             {
                 if (owner.FieldText(own.Field) == null) owner.SetField(own.Field, own.Text, own.Key);
@@ -1092,7 +1151,7 @@ namespace AutomationCad.Drawing
                 return;
             }
             SymbolLabel tag = hit == null || hit is SymbolEntity ? TagAt(raw) : null;
-            if (tag != null && !shift && !Labels.IsTerminal(tag.Symbol) && Pickable(tag.Symbol))
+            if (tag != null && !shift && !ReadOnly && !Labels.IsTerminal(tag.Symbol) && Pickable(tag.Symbol))
             {
                 // the tag itself: it can be dragged to another place beside its symbol
                 selection.Clear();
@@ -1118,10 +1177,12 @@ namespace AutomationCad.Drawing
                     selection.Add(hit);
                 }
                 OnSelectionChanged();
+                if (ReadOnly) { Invalidate(); return; }
                 dragLast = dragStart = snapped;
                 dragMoved = false;
                 WireEntity hw = hit as WireEntity;
-                if (hw != null && !shift && selection.Count == 1 && selection[0] == hw && (segIndex = WireEdit.SegmentAt(hw.Points, raw, Tolerance)) >= 0)
+                railDrag = hw != null && hw.Rail != "" && !shift && selection.Count == 1 && selection[0] == hw;
+                if (!railDrag && hw != null && !shift && selection.Count == 1 && selection[0] == hw && (segIndex = WireEdit.SegmentAt(hw.Points, raw, Tolerance)) >= 0)
                 {
                     // a wire alone: only the segment under the mouse moves, the rest stretches (connections stay)
                     drag = Drag.Segment;
@@ -1134,6 +1195,12 @@ namespace AutomationCad.Drawing
                 }
                 rubber = AttachedWires();
                 along = drag == Drag.Move ? Along(rubber) : new List<Entity>();
+                if (railDrag)
+                {
+                    // a supply line goes up and down as a whole, its arrows and the wires that hang on it with it
+                    holds = new List<WireHold>();
+                    along.AddRange(Rails.ArrowsOf(page, hw));
+                }
                 if (drag == Drag.Segment && holds.Count == 1)
                 {
                     // only the wires that end on the dragged segment follow; the others are left exactly as they are
@@ -1176,6 +1243,7 @@ namespace AutomationCad.Drawing
                     break;
 
                 case Drag.Move:
+                    if (railDrag) p.X = dragLast.X;
                     float mx = p.X - dragLast.X, my = p.Y - dragLast.Y;
                     if (mx == 0 && my == 0) break;
                     float tx = p.X - dragStart.X, ty = p.Y - dragStart.Y;
@@ -1220,6 +1288,7 @@ namespace AutomationCad.Drawing
 
                 case Drag.Grip:
                     PolyEntity poly = (PolyEntity)selection[0];
+                    if (poly is WireEntity && ((WireEntity)poly).Rail != "") p.Y = dragStart.Y;           // only its length
                     if (dragMoved && p == lastGrip) break;
                     lastGrip = p;
                     List<PointF> gp;
@@ -1420,6 +1489,7 @@ namespace AutomationCad.Drawing
             base.OnKeyDown(e);
             if (e.Alt && (e.KeyCode == Keys.Left || e.KeyCode == Keys.Right) && Travel != null) { Travel(e.KeyCode == Keys.Left ? -1 : 1); e.Handled = true; return; }
             if (page == null) return;
+            if (ReadOnly && (e.Control ? e.KeyCode != Keys.C && e.KeyCode != Keys.A : !new[] { Keys.Escape, Keys.F, Keys.W, Keys.Z }.Contains(e.KeyCode))) { e.Handled = true; return; }
             e.Handled = true;
             if (e.Control)
             {
@@ -1498,6 +1568,8 @@ namespace AutomationCad.Drawing
                 return;
             }
 
+            Project active = App.Project;
+            if (ReadOnly) App.Project = project;                 // its own texts and options
             // the sheet: centred with a soft shadow; in the dark theme it is dark paper (screen only, never printed)
             DrawSheetShadow(g);
             Renderer.DarkScreen = Theme.IsDark;
@@ -1514,7 +1586,7 @@ namespace AutomationCad.Drawing
                 DrawContent(g);
                 DrawOverlay(g);
             }
-            finally { Renderer.DarkScreen = false; }
+            finally { Renderer.DarkScreen = false; App.Project = active; }
             g.ResetTransform();
             DrawBanner(g);
             DrawRing(g);
@@ -1583,6 +1655,7 @@ namespace AutomationCad.Drawing
             }
             Renderer.DrawEntities(g, project, page, selection, EditMode);
             labels = Renderer.DrawnLabels;
+            wireLinks = Renderer.WireLinks.ToList();
             Renderer.DrawOptionFrames(g, project, page);
             LabelText l = hotLink;
             if (l == null) return;
@@ -1604,6 +1677,9 @@ namespace AutomationCad.Drawing
         /// <summary>The mouse's back (-1) and forward (1) buttons, and Alt+Left / Alt+Right.</summary>
         public Action<int> Travel;
 
+        private List<LabelText> wireLinks = new List<LabelText>();
+        private static readonly SymbolLabel ofWires = new SymbolLabel();
+
         private LabelText LinkAt(PointF p, out SymbolLabel owner)
         {
             owner = null;
@@ -1611,6 +1687,8 @@ namespace AutomationCad.Drawing
             foreach (SymbolLabel l in labels.Values)
                 foreach (LabelText t in l.References)
                     if (RectangleF.Inflate(t.Box, 0.5f, 0.1f).Contains(p)) { owner = l; return t; }
+            foreach (LabelText t in wireLinks)
+                if (RectangleF.Inflate(t.Box, 0.5f, 0.1f).Contains(p)) { owner = ofWires; return t; }
             return null;
         }
 
@@ -1847,7 +1925,8 @@ namespace AutomationCad.Drawing
                     }
                     break;
                 case CadTool.Symbol:
-                    if (App.Lib.FindSymbol(placeSymbol) != null)
+                    if (placeSymbol == Rails.SymbolId) GhostRail(g, cursor.Y);
+                    else if (App.Lib.FindSymbol(placeSymbol) != null)
                     {
                         SymbolEntity ghost = new SymbolEntity { Symbol = placeSymbol, X = cursor.X, Y = cursor.Y, Rot = placeRot, Mirror = placeMirror };
                         Renderer.DrawSymbol(g, ghost, Renderer.SelectColor);
@@ -1866,7 +1945,8 @@ namespace AutomationCad.Drawing
                 int rot;
                 bool mirror;
                 string id = Placing.Split(dropData, out rot, out mirror);
-                if (dropKind == DragSymbol && App.Lib.FindSymbol(id) != null)
+                if (dropKind == DragSymbol && id == Rails.SymbolId) GhostRail(g, dropAt.Value.Y);
+                else if (dropKind == DragSymbol && App.Lib.FindSymbol(id) != null)
                     Renderer.DrawSymbol(g, new SymbolEntity { Symbol = id, X = dropAt.Value.X, Y = dropAt.Value.Y, Rot = rot, Mirror = mirror }, Renderer.SelectColor);
                 else if (dropKind == DragKey)
                 {

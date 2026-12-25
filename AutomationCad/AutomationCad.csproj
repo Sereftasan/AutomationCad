@@ -52,6 +52,9 @@
     <Compile Include="Core\WireEdit.cs" />
     <Compile Include="Core\WireClean.cs" />
     <Compile Include="Core\WireRoute.cs" />
+    <Compile Include="Core\Numbers.cs" />
+    <Compile Include="Forms\NumbersForm.cs" />
+    <Compile Include="Forms\UseViewForm.cs" />
     <Compile Include="Core\WireColor.cs" />
     <Compile Include="Core\LooseTexts.cs" />
     <Compile Include="Core\SymbolValues.cs" />

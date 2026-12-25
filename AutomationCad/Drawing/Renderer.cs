@@ -398,8 +398,45 @@ namespace AutomationCad.Drawing
                 Color c = visible ? OptionColor(prj, e.Opt, pageColor) : HiddenColor;
                 DrawEntity(g, e, sel, e is WireEntity ? WireWidth : LineWidth, c);
             }
+            // a wire number that stands on other pages too says where, when no arrow does
+            WireLinks.Clear();
+            if (ShowXrefs && page.Generated == "" && !showHidden) DrawWireLinks(g, prj, page);
             Brush dot = GetBrush(pageColor);
             foreach (PointF j in Junctions(page, prj)) g.FillEllipse(dot, j.X - 0.7f, j.Y - 0.7f, 1.4f, 1.4f);
+        }
+
+        /// <summary>The references beside wire numbers on the page drawn last.</summary>
+        public static readonly List<LabelText> WireLinks = new List<LabelText>();
+
+        private static void DrawWireLinks(Surface g, Project prj, Page page)
+        {
+            foreach (var same in page.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2 && !string.IsNullOrEmpty(w.Label) && w.Rail == "" && prj.Visible(w.Opt)).GroupBy(w => w.Label.Trim(), StringComparer.OrdinalIgnoreCase))
+            {
+                List<Xref.Place> places = new List<Xref.Place>();
+                foreach (Page o in prj.Pages)
+                {
+                    if (o == page || o.LoadError != null || o.Generated != "" || !prj.ShowAllOptions && !prj.PageActive(o)) continue;
+                    WireEntity w = o.Entities.OfType<WireEntity>().FirstOrDefault(x => x.Points.Count >= 2 && prj.Visible(x.Opt) && string.Equals((x.Label ?? "").Trim(), same.Key, StringComparison.OrdinalIgnoreCase));
+                    if (w != null) places.Add(new Xref.Place { Page = o, Column = Xref.ColumnOf(prj, w.Points[0].X), EntityId = w.Id });
+                }
+                if (places.Count == 0) continue;
+                WireEntity first = same.First();
+                List<PointF> pins = first.Points;
+                if (page.Entities.OfType<SymbolEntity>().Any(s => Xref.IsReference(s) && prj.Visible(s.Opt) && s.PinPositions().Any(q => same.Any(w => w.Hit(q, 0.06f))))) continue;
+                TextEntity at = first.LabelText();
+                if (at == null) continue;
+                RectangleF b = Labels.TextBox(at);
+                float y = b.Top;
+                foreach (Xref.Place p in places.Take(3))
+                {
+                    LabelText t = new LabelText { Text = p.Label, At = new PointF(b.Right + 0.8f, y), Size = 2.5f, Align = HAlign.Left, VAlign = VAlign.Top, Link = p };
+                    t.Box = new RectangleF(t.At.X, t.At.Y, TextSize.Width(t.Text, t.Size, false), 2.8f);
+                    WireLinks.Add(t);
+                    DrawLabel(g, t, XrefColor);
+                    g.Link(t.Box, t.Link);
+                    y += 3.2f;
+                }
+            }
         }
 
         /// <summary>Frames around the parts of each option, in the line style of the option, with the option id as a label.</summary>
@@ -498,6 +535,7 @@ namespace AutomationCad.Drawing
             for (int i = 0; i < wires.Count; i++)
             {
                 WireEntity w = wires[i];
+                if (w.Rail != "") continue;                          // a supply line may simply end
                 for (int e = 0; e < 2; e++)
                 {
                     PointF end = e == 0 ? w.Points[0] : w.Points[w.Points.Count - 1];

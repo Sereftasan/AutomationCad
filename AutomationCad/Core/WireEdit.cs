@@ -139,6 +139,7 @@ namespace AutomationCad.Core
                     w.Points.AddRange(WireStretch.Normalize(mine));
                     if (w.Label == "") { w.Label = o.Label; w.LabelAt = o.LabelAt; }
                     w.NoNumber = w.NoNumber && o.NoNumber;
+                    if (w.Rail == "" && Math.Abs(w.Points[0].Y - w.Points[w.Points.Count - 1].Y) < 0.05f) w.Rail = o.Rail;
                     page.Entities.Remove(o);
                     removed.Add(o);
                     again = true;

@@ -17,6 +17,8 @@ namespace AutomationCad.Core
             public Page Page;
             public SymbolEntity Symbol;
             public int Column;
+            /// <summary>The part when it is no symbol (a wire).</summary>
+            public string EntityId = "";
             /// <summary>Page and column as printed on the sheets: page 010, column 3 is "10.3".</summary>
             public string Label { get { return Short(Page.Id) + "." + Column; } }
         }

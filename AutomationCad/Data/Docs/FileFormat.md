@@ -141,6 +141,7 @@ Pin position on the page = symbol `x`,`y` + pin offset. With `mirror` the pin of
 | `points` | list of [x,y] corner points (required, at least 2). Use only horizontal and vertical segments |
 | `label` | wire number / potential name shown at the wire, e.g. `"24V"`, `"L1"`. Always write the number here, never as a separate text |
 | `labelAt` | optional: where the number stands when not at the middle of the longest part: `{"x": 56, "y": 137, "size": 4, "rot": 90, "align": "center"}` (page position; it moves with the wire) |
+| `rail` | name of the potential (`"20"`, `"L+"`) for a supply line across the sheet: one straight wire, usually from x 25 to 395, with `"nonum": true`. The program puts and removes its reference arrows itself; do not write them |
 | `nonum` | `true` = this (short) wire does not need a number; the wire numbering tool leaves it out |
 | `cable` | tag of the cable the wire runs in (defined in the `cables` list of project.json), e.g. `"-W1"` |
 | `core` | core of that cable: number or colour, e.g. `"1"`, `"BN"`, `"GNYE"`. A core is used for one connection only |

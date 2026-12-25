@@ -1,0 +1,16 @@
+{
+ "id": "supply_line",
+ "name": {"en": "Supply line across the page", "tr": "Sayfa boyunca besleme hattı"},
+ "category": "Kaban/Connection",
+ "tagPrefix": "",
+ "tagPos": [0, -2],
+ "showPinNames": false,
+ "pins": [],
+ "graphics": [
+  {"type": "line", "points": [ [0, 0], [30, 0] ]},
+  {"type": "line", "points": [ [0, 0], [-2.25, -1.25] ]},
+  {"type": "line", "points": [ [0, 0], [-2.25, 1.25] ]},
+  {"type": "line", "points": [ [30, 0], [27.75, -1.25] ]},
+  {"type": "line", "points": [ [30, 0], [27.75, 1.25] ]}
+ ]
+}

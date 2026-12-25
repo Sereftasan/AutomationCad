@@ -162,7 +162,7 @@ namespace AutomationCad.Core
         }
 
         /// <summary>Where a symbol is placed in other projects (from their files on the disk).</summary>
-        public static List<KeyUsage> SymbolInOtherProjects(string symbolId, IEnumerable<string> folders, IEnumerable<string> except)
+        public static List<KeyUsage> SymbolInOtherProjects(string symbolId, IEnumerable<string> folders, IEnumerable<string> except, Func<bool> stop = null)
         {
             HashSet<string> skip = new HashSet<string>(except.Select(f => Path.GetFullPath(f).TrimEnd('\\', '/')), StringComparer.OrdinalIgnoreCase);
             List<KeyUsage> list = new List<KeyUsage>();
@@ -176,6 +176,7 @@ namespace AutomationCad.Core
                 foreach (string file in Directory.GetFiles(pages, "*.json"))
                 {
                     string text;
+                    if (stop != null && stop()) return list;
                     try { text = File.ReadAllText(file, Encoding.UTF8); }
                     catch { continue; }
                     if (!ids.Any(k => text.IndexOf("\"" + k + "\"", StringComparison.OrdinalIgnoreCase) >= 0)) continue;

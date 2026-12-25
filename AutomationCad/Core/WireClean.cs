@@ -45,7 +45,7 @@ namespace AutomationCad.Core
             LinesToWires(page, r);
             ToPins(page, r);
             // wires that may become one: same option, style and colour, no number or cable of their own yet
-            foreach (IGrouping<string, WireEntity> g in page.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2 && w.Label == "" && w.Cable == "" && w.Core == "" && Square(w))
+            foreach (IGrouping<string, WireEntity> g in page.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2 && w.Label == "" && w.Cable == "" && w.Core == "" && w.Rail == "" && Square(w))
                          .GroupBy(w => w.Opt + "|" + w.Style + "|" + w.Color + "|" + w.Width + "|" + w.NoNumber).ToList())
                 Rebuild(page, g.ToList());
             foreach (WireEntity w in page.Entities.OfType<WireEntity>().ToList())
