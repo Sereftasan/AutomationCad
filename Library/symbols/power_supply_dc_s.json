@@ -5,6 +5,8 @@
  "tagPrefix": "-G",
  "tagPos": [-2.5, -10],
  "showPinNames": false,
+ "rev": 2,
+ "fieldNames": {"rating": {"en": "Output", "tr": "Çıkış"}},
  "pins": [
   {"name": "L", "x": 5, "y": -20},
   {"name": "PE", "x": 15, "y": -20},
@@ -13,12 +15,11 @@
   {"name": "-", "x": 30, "y": 0}
  ],
  "graphics": [
-  {"type": "line", "points": [ [0, -20], [0, 0], [35, 0], [35, -20] ], "closed": true},
-  {"type": "line", "points": [ [0, -20], [35, -20], [0, 0] ]},
+  {"type": "line", "points": [[0, -20], [0, 0], [35, 0], [35, -20]], "closed": true},
+  {"type": "line", "points": [[0, -20], [35, -20], [0, 0]]},
   {"type": "text", "x": 0.9, "y": -16.5, "text": "L", "size": 3},
   {"type": "text", "x": 0.9, "y": -1.8, "text": "N", "size": 3},
   {"type": "text", "x": 27.2, "y": -16.6, "text": "+", "size": 3},
   {"type": "text", "x": 27.3, "y": -1.2, "text": "-", "size": 3}
- ],
- "rev": 2
+ ]
 }

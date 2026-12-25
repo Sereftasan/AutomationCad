@@ -340,7 +340,8 @@ namespace AutomationCad.Drawing
             if (w != null)
             {
                 Poly("WIRES", color, LineType(w.Style), w.Points, false);
-                if (!string.IsNullOrEmpty(w.Label)) WireLabel(w, color);
+                WireLabel(WireText.Number(w), color);
+                WireLabel(WireText.Note(w), color);
                 if (w.Cable != "")
                 {
                     PointF at; bool vertical;
@@ -354,9 +355,8 @@ namespace AutomationCad.Drawing
             WriteShape(e, "GRAPHICS", color, false);
         }
 
-        private void WireLabel(WireEntity wire, int color)
+        private void WireLabel(TextEntity t, int color)
         {
-            TextEntity t = wire.LabelText();
             if (t != null) Text("WIRES", color, t.Text, t.X, t.Y, t.Size, t.Align, t.VAlign, t.Rot);
         }
 
@@ -379,8 +379,8 @@ namespace AutomationCad.Drawing
                 int n = 0;
                 foreach (LabelText t in label.Texts)
                 {
-                    bool desc = t.Text == s.Description && t.Size == Labels.DescSize;
-                    Text("TAGS", color, t.Text, t.At.X, t.At.Y, t.Size, t.Align, t.VAlign, t.Rot, t.Bold, desc ? "DESC1" : ++n == 1 ? "TAG1" : "TAG" + n);
+                    bool desc = t.Text == s.Description && t.Size == Labels.DescSize, value = t.Value;
+                    Text("TAGS", color, t.Text, t.At.X, t.At.Y, t.Size, t.Align, t.VAlign, t.Rot, t.Bold, desc ? "DESC1" : value ? "VALUE1" : ++n == 1 ? "TAG1" : "TAG" + n);
                 }
                 G(0, "SEQEND"); G(8, "SYMBOLS");
             }

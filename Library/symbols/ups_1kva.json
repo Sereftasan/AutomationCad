@@ -5,6 +5,8 @@
  "tagPrefix": "-U",
  "tagPos": [-2.5, -17.5],
  "showPinNames": false,
+ "rev": 2,
+ "fieldNames": {"rating": {"en": "Power", "tr": "Güç"}},
  "pins": [
   {"name": "L", "x": 22, "y": -35},
   {"name": "N", "x": 38.5, "y": -35},
@@ -12,13 +14,12 @@
   {"name": "N'", "x": 40, "y": 0}
  ],
  "graphics": [
-  {"type": "line", "points": [ [0, -35], [0, 0] ]},
-  {"type": "line", "points": [ [50, 0], [50, -35] ]},
-  {"type": "line", "points": [ [0, -35], [50, -35] ]},
-  {"type": "line", "points": [ [0, 0], [50, 0] ]},
+  {"type": "line", "points": [[0, -35], [0, 0]]},
+  {"type": "line", "points": [[50, 0], [50, -35]]},
+  {"type": "line", "points": [[0, -35], [50, -35]]},
+  {"type": "line", "points": [[0, 0], [50, 0]]},
   {"type": "text", "x": 20, "y": -30, "text": "GIRIS", "size": 4},
   {"type": "text", "x": 20, "y": 0, "text": "CIKIS", "size": 4},
   {"type": "text", "x": 20, "y": -15, "text": "UPS", "size": 6}
- ],
- "rev": 2
+ ]
 }

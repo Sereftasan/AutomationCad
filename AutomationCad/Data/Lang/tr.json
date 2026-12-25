@@ -1198,5 +1198,17 @@
   "Number this terminal...": "Bu klemensi numarala...",
   "Number these terminals...": "Bu klemensleri numarala...",
   "Supply line: name and length...": "Besleme hattı: ad ve uzunluk...",
-  "Make it a supply line (arrows by themselves)...": "Besleme hattı yap (oklar kendiliğinden)..."
+  "Make it a supply line (arrows by themselves)...": "Besleme hattı yap (oklar kendiliğinden)...",
+  "Number, description, cable...": "Numara, açıklama, kablo...",
+  "{0} wires": "{0} tel",
+  "No number needed": "Numara gerekmez",
+  "Core": "Damar",
+  "The description stands along the wire, on the other side of its number.": "Açıklama tel boyunca, numaranın karşı tarafında durur.",
+  "shown under the tag": "etiketin altında görünür",
+  "Value:": "Değer:",
+  "What each placed one can say under its tag, e.g. Rated current (10A) or Power (1.5kW). Empty: it has no value.": "Yerleştirilen her birinin etiketinin altında gösterebileceği bilgi, örn. Anma akımı (10A) veya Güç (1.5kW). Boş: değeri yok.",
+  "{0} notes (cable colours, settings) are now tables": "{0} not (kablo renkleri, ayarlar) artık tablo",
+  "Make a table of these notes": "Bu notları tablo yap",
+  "What this one is set or made for, e.g. 10A, 1.5kW, 24VDC 10A. It is shown under the tag and can be another one at each place.": "Bunun ayarı veya yapıldığı değer, örn. 10A, 1.5kW, 24VDC 10A. Etiketin altında görünür ve her yerde farklı olabilir.",
+  "A text along the wire, on the other side of its number: shown when something is entered.": "Tel boyunca, numaranın karşı tarafında bir yazı: bir şey girilince görünür."
 }

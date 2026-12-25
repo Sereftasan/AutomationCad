@@ -18,7 +18,7 @@ namespace AutomationCad.Forms
         private readonly Project project;
         private readonly CopyGrid grid = new CopyGrid();
         private readonly TextBox tag = new TextBox(), description = new TextBox();
-        private readonly ComboBox part = new ComboBox(), option = new ComboBox();
+        private readonly ComboBox part = new ComboBox(), option = new ComboBox(), value = new ComboBox();
         private readonly CheckBox others = new CheckBox();
         private readonly Label partInfo = new Label();
         private readonly List<Device> devices;
@@ -118,7 +118,7 @@ namespace AutomationCad.Forms
                 grid.BringToFront();
                 grid.CurrentCell = grid[fields.Count > 0 ? 2 : 1, 0];
             }
-            Shown += delegate { if (rows > 0) grid.Focus(); else { tag.Focus(); tag.SelectAll(); } };
+            Shown += delegate { if (symbol.HasValue && fields.Count == 0) { value.Focus(); value.SelectAll(); } else if (rows > 0) grid.Focus(); else { tag.Focus(); tag.SelectAll(); } };
         }
 
         /// <summary>A row of the table: a text, a connection point, or both (a card's terminal).</summary>
@@ -179,6 +179,20 @@ namespace AutomationCad.Forms
             top.Controls.Add(others);
             y += 36;
 
+            if (symbol.HasValue)
+            {
+                // what stands under the tag; the ones this kind of component has elsewhere in the project are offered
+                top.Controls.Add(new Label { Text = symbol.Def.ValueName.Get(L.Lang), AutoSize = false, Bounds = new Rectangle(2, y, left - 6, 26), TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.SubText, AutoEllipsis = true });
+                value.SetBounds(left, y, 260, 26);
+                value.DropDownStyle = ComboBoxStyle.DropDown;
+                value.Items.AddRange(project.Pages.SelectMany(p => p.Entities.OfType<SymbolEntity>()).Where(s => string.Equals(s.Symbol, symbol.Symbol, StringComparison.OrdinalIgnoreCase) && s.Value != "")
+                    .GroupBy(s => OneLine(s.Value)).OrderByDescending(g => g.Count()).Take(20).Select(g => (object)g.Key).ToArray());
+                value.Text = OneLine(symbol.Value);
+                top.Controls.Add(value);
+                top.Controls.Add(new Label { Text = L.T("shown under the tag"), AutoSize = true, Location = new Point(left + 270, y + 4), ForeColor = Theme.SubText });
+                y += 36;
+            }
+
             caption("Part number");
             part.SetBounds(left, y, 260, 26);
             List<string> numbers = App.Lib.Components.Where(c => string.Equals(c.Symbol, symbol.Symbol, StringComparison.OrdinalIgnoreCase)).Select(c => c.PartNo).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
@@ -221,6 +235,9 @@ namespace AutomationCad.Forms
             top.Height = y + 6;
             return top;
         }
+
+        /// <summary>A value of two lines in a box of one: 60 ohm / 400W.</summary>
+        private static string OneLine(string v) { return (v ?? "").Replace("\r", "").Replace("\n", " / "); }
 
         private static string Places(IEnumerable<Xref.Place> parts)
         {
@@ -285,6 +302,7 @@ namespace AutomationCad.Forms
             string was0 = symbol.Tag, now0 = tag.Text.Trim();
             if (now0 != was0 && others.Visible && others.Checked && was0 != "" && now0 != "") DeviceTools.Rename(project, was0, now0);
             symbol.Tag = now0;
+            if (symbol.HasValue && value.Text.Trim() != OneLine(symbol.Value)) symbol.Value = value.Text.Trim().Replace(" / ", "\n");
             symbol.Component = part.Text.Trim();
             symbol.Description = description.Text.Replace("\r", "").Trim();
             symbol.Opt = option.Text.Trim();
@@ -303,6 +321,129 @@ namespace AutomationCad.Forms
                 TextFor(project, langs, now, out first, out key);
                 if (first == "" && was.OwnPlace) symbol.Fields.Remove(was);          // emptied: it is gone
                 else symbol.SetField(field, first, key);
+            }
+            DialogResult = DialogResult.OK;
+        }
+    }
+
+    /// <summary>
+    /// The window of a wire (double-click): its number, a description along it in every language of the project, the cable and core.
+    /// Several wires at once: what they have in common; only what is changed is written.
+    /// </summary>
+    public class WireForm : Form
+    {
+        private readonly Project project;
+        private readonly List<WireEntity> wires;
+        private readonly List<string> langs;
+        private readonly TextBox number = new TextBox(), core = new TextBox();
+        private readonly ComboBox cable = new ComboBox();
+        private readonly CheckBox none = new CheckBox();
+        private readonly List<TextBox> notes = new List<TextBox>();
+        private readonly Label used = new Label();
+        private readonly string number0, cable0, core0;
+        private readonly List<string> notes0;
+
+        private static string Common(IEnumerable<string> v) { List<string> l = v.Distinct().ToList(); return l.Count == 1 ? l[0] : ""; }
+
+        public WireForm(Project p, List<WireEntity> list)
+        {
+            project = p;
+            wires = list;
+            langs = p.Languages.Count > 0 ? p.Languages.ToList() : new List<string> { App.Lang };
+            Theme.Apply(this);
+            Text = list.Count == 1 ? L.T("Wire") : string.Format(L.T("{0} wires"), list.Count);
+            StartPosition = FormStartPosition.CenterParent;
+            MinimizeBox = MaximizeBox = ShowInTaskbar = false;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            Padding = new Padding(14, 10, 14, 10);
+            const int left = 124;
+            Panel body = new Panel();
+            int y = 8;
+            Action<string> caption = t => body.Controls.Add(new Label { Text = t, AutoSize = true, Location = new Point(2, y + 4), ForeColor = Theme.SubText });
+
+            number0 = Common(list.Select(w => w.Label ?? ""));
+            caption(L.T("Wire number:").TrimEnd(':'));
+            number.SetBounds(left, y, 140, 26);
+            number.Text = number0;
+            used.SetBounds(left + 150, y, 320, 26);
+            used.TextAlign = ContentAlignment.MiddleLeft;
+            used.UseMnemonic = false;
+            used.AutoEllipsis = true;
+            body.Controls.AddRange(new Control[] { number, used });
+            NumberSet set = Numbers.Of(p).First(s => s.Strip == "");
+            Action tell = delegate
+            {
+                string now = number.Text.Trim();
+                int n;
+                List<NumberUse> there = now == "" ? new List<NumberUse>() : int.TryParse(now, out n) && set.Used.ContainsKey(n) ? set.Used[n] : set.Names.ContainsKey(now) ? set.Names[now] : new List<NumberUse>();
+                there = there.Where(u => !u.Wires.All(wires.Contains)).ToList();
+                string next = string.Format(L.T("next free: {0}"), set.NextFree(set.Highest + 1));
+                used.Text = there.Count > 0 ? string.Format(L.T("also at {0}"), string.Join(", ", there.Take(4).Select(u => u.Label)) + (there.Count > 4 ? " ... (" + there.Count + ")" : "")) + "   " + next : next;
+                used.ForeColor = there.Count > 0 ? Theme.WarningText : Theme.SubText;
+            };
+            number.TextChanged += delegate { tell(); if (number.Text.Trim() != "") none.Checked = false; };
+            tell();
+            y += 32;
+            none.Text = L.T("No number needed");
+            none.AutoSize = true;
+            none.Location = new Point(left, y);
+            none.Checked = list.All(w => w.NoNumber);
+            body.Controls.Add(none);
+            y += 32;
+
+            notes0 = langs.Select((l, i) => Common(list.Select(w => { LocText tr = App.FindTranslationIn(p, App.Lib, w.Note.Key); return tr != null ? tr.GetExact(l) : i == 0 ? w.Note.Text : ""; }))).ToList();
+            for (int i = 0; i < langs.Count; i++)
+            {
+                caption(L.T("Description") + (langs.Count > 1 ? " (" + langs[i].ToUpperInvariant() + ")" : ""));
+                TextBox b = new TextBox { Bounds = new Rectangle(left, y, 440, 26), Text = notes0[i] };
+                notes.Add(b);
+                body.Controls.Add(b);
+                y += 32;
+            }
+            body.Controls.Add(new Label { Text = L.T("The description stands along the wire, on the other side of its number."), AutoSize = true, Location = new Point(left, y), ForeColor = Theme.SubText });
+            y += 30;
+
+            cable0 = Common(list.Select(w => w.Cable));
+            core0 = Common(list.Select(w => w.Core));
+            caption(L.T("Cable"));
+            cable.SetBounds(left, y, 140, 26);
+            cable.DropDownStyle = ComboBoxStyle.DropDown;
+            cable.Items.AddRange(p.Cables.Select(c => (object)c.Tag).ToArray());
+            cable.Text = cable0;
+            body.Controls.Add(new Label { Text = L.T("Core"), AutoSize = true, Location = new Point(left + 160, y + 4), ForeColor = Theme.SubText });
+            core.SetBounds(left + 220, y, 90, 26);
+            core.Text = core0;
+            body.Controls.AddRange(new Control[] { cable, core });
+            y += 36;
+
+            Button ok = Ui.Btn(L.T("OK"), delegate { Apply(); }, 100);
+            Theme.Style(ok, true);
+            Button cancel = Ui.Btn(L.T("Cancel"), null, 100);
+            cancel.DialogResult = DialogResult.Cancel;
+            CancelButton = cancel;
+            AcceptButton = ok;
+            FlowLayoutPanel buttons = Ui.Row(DockStyle.Bottom, cancel, ok);
+            buttons.FlowDirection = FlowDirection.RightToLeft;
+            Ui.Add(this, body, DockStyle.Fill);
+            Ui.Add(this, buttons, DockStyle.Bottom);
+            body.BringToFront();
+            ClientSize = new Size(610, 20 + y + 54);
+            Shown += delegate { number.Focus(); number.SelectAll(); };
+        }
+
+        private void Apply()
+        {
+            string no = number.Text.Trim(), cb = cable.Text.Trim(), cr = core.Text.Trim(), first = "", key = "";
+            List<string> now = notes.Select(b => b.Text.Trim()).ToList();
+            bool noted = !now.SequenceEqual(notes0);
+            if (noted) FieldsForm.TextFor(project, langs, now, out first, out key);
+            foreach (WireEntity w in wires)
+            {
+                if (no != number0) w.Label = no;
+                if (none.Checked != w.NoNumber) w.NoNumber = none.Checked && w.Label == "";
+                if (noted) { w.Note.Text = first; w.Note.Key = key; }
+                if (cb != cable0) w.Cable = cb;
+                if (cr != core0) w.Core = cr;
             }
             DialogResult = DialogResult.OK;
         }

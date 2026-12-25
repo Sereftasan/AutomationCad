@@ -25,8 +25,10 @@ namespace AutomationCad.Drawing
         private readonly List<PointF> draft = new List<PointF>();
         private PointF cursor;                         // snapped cursor position (page mm)
 
-        private enum Drag { None, Move, Grip, Segment, Box, Pan, Label, Own, Link }
+        private enum Drag { None, Move, Grip, Segment, Box, Pan, Label, Own, Link, WireText }
         private bool railDrag;
+        private WireEntity dragWire;                   // its number is pulled along it, or to its other side
+        private WireText.Keeper texts;                 // the wires as they were before the drag: their numbers go along
         private TextEntity dragOwn;                    // a component's own text that is pulled to another place
         private SymbolEntity dragOwnOf;
         private Drag drag = Drag.None;
@@ -407,6 +409,19 @@ namespace AutomationCad.Drawing
             // a wire shaped by hand: only what hangs on it is stretched; moved, turned or mirrored parts: their wires find the best way
             if (drag == Drag.Grip || drag == Drag.Segment || selection.All(e => e is WireEntity)) WireStretch.Apply(list, f, page.Entities.OfType<WireEntity>().Where(Shown));
             else WireRoute.Apply(list, page, selection, f, Shown);
+            if (texts != null) texts.Apply(turning ? selection : null);
+        }
+
+        private bool turning;
+
+        /// <summary>The wire whose number or description stands there.</summary>
+        private WireEntity NumberAt(PointF p)
+        {
+            return page.Entities.OfType<WireEntity>().Where(Pickable).LastOrDefault(w =>
+            {
+                TextEntity a = WireText.Number(w), b = WireText.Note(w);
+                return a != null && Labels.TextBox(a).Contains(p) || b != null && Labels.TextBox(b).Contains(p);
+            });
         }
 
         // ---------------------------------------------------------------- tools
@@ -660,9 +675,12 @@ namespace AutomationCad.Drawing
             PointF c = SelectionPivot();
             int turns = clockwise ? 1 : 3;
             List<WireStretch.Attachment> attached = AttachedWires();
+            texts = new WireText.Keeper(page);
+            turning = true;
             foreach (Entity e in selection)
                 for (int k = 0; k < turns; k++) e.RotateAround(c.X, c.Y);
             ApplyRubber(attached, q => { for (int k = 0; k < turns; k++) q = Geo.Rot90(q, c.X, c.Y); return q; });
+            turning = false;
             OnSelectionChanged();
             CommitChange();
         }
@@ -674,8 +692,11 @@ namespace AutomationCad.Drawing
             if (!Editable || selection.Count == 0) return;
             PointF c = SelectionPivot();
             List<WireStretch.Attachment> attached = AttachedWires();
+            texts = new WireText.Keeper(page);
+            turning = true;
             foreach (Entity e in selection) e.MirrorAround(c.X);
             ApplyRubber(attached, q => new PointF(2 * c.X - q.X, q.Y));
+            turning = false;
             OnSelectionChanged();
             CommitChange();
         }
@@ -687,8 +708,11 @@ namespace AutomationCad.Drawing
             if (!Editable || selection.Count == 0) return;
             PointF c = SelectionPivot();
             List<WireStretch.Attachment> attached = AttachedWires();
+            texts = new WireText.Keeper(page);
+            turning = true;
             foreach (Entity e in selection) e.FlipAround(c.X, c.Y);
             ApplyRubber(attached, q => new PointF(q.X, 2 * c.Y - q.Y));
+            turning = false;
             OnSelectionChanged();
             CommitChange();
         }
@@ -883,7 +907,7 @@ namespace AutomationCad.Drawing
                 if (!(page.Entities[i] is SymbolEntity) && Pickable(page.Entities[i]) && page.Entities[i].Hit(p, tol)) return page.Entities[i];
             for (int i = page.Entities.Count - 1; i >= 0; i--)
                 if (page.Entities[i] is SymbolEntity && Pickable(page.Entities[i]) && page.Entities[i].Hit(p, 0.5f)) return page.Entities[i];
-            return null;
+            return NumberAt(p);
         }
 
         private bool IsPin(PointF p)
@@ -1165,6 +1189,22 @@ namespace AutomationCad.Drawing
                 Invalidate();
                 return;
             }
+            WireEntity numbered = hit == null || hit is WireEntity || hit is SymbolEntity ? NumberAt(raw) : null;
+            if (numbered != null && !shift && !ReadOnly && Editable)
+            {
+                // a wire's number: it slides along its wire and to the other side, it does not leave it
+                selection.Clear();
+                selection.Add(numbered);
+                OnSelectionChanged();
+                drag = Drag.WireText;
+                dragWire = numbered;
+                dragMoved = false;
+                dragStart = raw;
+                TextEntity now = WireText.Number(numbered);
+                dragLabelFrom = new PointF(now.X, now.Y);
+                Invalidate();
+                return;
+            }
             if (hit != null)
             {
                 if (shift)
@@ -1194,6 +1234,7 @@ namespace AutomationCad.Drawing
                     holds = HoldsOf(selection.OfType<WireEntity>());
                 }
                 rubber = AttachedWires();
+                texts = new WireText.Keeper(page);
                 along = drag == Drag.Move ? Along(rubber) : new List<Entity>();
                 if (railDrag)
                 {
@@ -1327,6 +1368,17 @@ namespace AutomationCad.Drawing
                     Invalidate();
                     break;
 
+                case Drag.WireText:
+                    if (!dragMoved && Geo.Dist(raw, dragStart) * zoom < 4) break;
+                    dragMoved = true;
+                    TextEntity at = WireText.Number(dragWire);
+                    at.X = dragLabelFrom.X + raw.X - dragStart.X;
+                    at.Y = dragLabelFrom.Y + raw.Y - dragStart.Y;
+                    at.Text = "";
+                    dragWire.LabelAt = at;
+                    Invalidate();
+                    break;
+
                 case Drag.Link:
                     break;
 
@@ -1360,6 +1412,14 @@ namespace AutomationCad.Drawing
                 case Drag.Own:
                 case Drag.Label:
                     if (dragMoved) CommitChange();
+                    break;
+
+                case Drag.WireText:
+                    if (!dragMoved) break;
+                    TextEntity put = WireText.Number(dragWire);
+                    put.Text = "";
+                    dragWire.LabelAt = put;
+                    CommitChange();
                     break;
 
                 case Drag.Pan:
@@ -1539,6 +1599,7 @@ namespace AutomationCad.Drawing
             if (!Editable || selection.Count == 0) return;
             List<WireStretch.Attachment> attached = AttachedWires();
             List<WireHold> held = HoldsOf(selection.OfType<WireEntity>()).Where(h => h.Start || h.End).ToList();
+            texts = new WireText.Keeper(page);
             foreach (Entity ent in Along(attached)) ent.Move(dx, dy);
             foreach (Entity ent in selection)
             {

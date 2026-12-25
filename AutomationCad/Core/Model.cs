@@ -99,6 +99,17 @@ namespace AutomationCad.Core
             }
         }
 
+        private bool? valueAtTag;
+        /// <summary>What the value under the tag is called (Rated current, Power); null: this component has none, or a place of its own for it.</summary>
+        public LocText ValueName
+        {
+            get
+            {
+                if (valueAtTag == null) valueAtTag = FieldNames.ContainsKey(SymbolEntity.ValueField) && !Graphics.OfType<TextEntity>().Any(t => t.Field == SymbolEntity.ValueField);
+                return valueAtTag.Value ? FieldNames[SymbolEntity.ValueField] : null;
+            }
+        }
+
         public static SymbolDef FromJson(JsonObject o)
         {
             SymbolDef d = new SymbolDef();

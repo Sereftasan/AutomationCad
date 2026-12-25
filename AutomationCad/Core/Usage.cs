@@ -150,19 +150,48 @@ namespace AutomationCad.Core
             return d != null && d.Retired && d.ReplacedBy != null && string.Equals(d.ReplacedBy.Symbol, id, StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>Where a symbol is placed in this project (Text = device tag).</summary>
-        public static List<KeyUsage> SymbolInProject(Project p, string symbolId)
+        /// <summary>The row of the list a placed component belongs to: the present component with the direction it stands in (Placing.Key).
+        /// An old drawing counts as the component that replaced it, turned as that one would be.</summary>
+        public static string RowOf(string placed, int rot, bool mirror)
+        {
+            SymbolDef d = App.Lib.FindSymbol(placed);
+            if (d == null) return placed ?? "";
+            if (d.Retired && d.ReplacedBy != null && App.Lib.FindSymbol(d.ReplacedBy.Symbol) != null)
+            {
+                rot += mirror ? -d.ReplacedBy.Rot : d.ReplacedBy.Rot;
+                mirror ^= d.ReplacedBy.Mirror;
+                d = App.Lib.FindSymbol(d.ReplacedBy.Symbol);
+            }
+            rot = (rot % 360 + 360) % 360;
+            if (d.Placings.Count == 0) return d.Id;
+            Placing way = d.Placings.FirstOrDefault(x => x.Rot == rot && x.Mirror == mirror);
+            // another turn that looks the same: its connection points stand at the same places
+            if (way == null) { string form = Form(d, rot, mirror); way = d.Placings.FirstOrDefault(x => Form(d, x.Rot, x.Mirror) == form); }
+            if (way == null) way = d.Placings[0];
+            return Placing.Key(d.Id, way.Rot, way.Mirror);
+        }
+
+        private static string Form(SymbolDef d, int rot, bool mirror)
+        {
+            List<System.Drawing.PointF> p = d.Pins.Select(x => Geo.Rotate(mirror ? -x.X : x.X, x.Y, rot)).ToList();
+            if (p.Count == 0) return "";
+            float x0 = p.Min(q => q.X), y0 = p.Min(q => q.Y);
+            return string.Join(" ", p.Select(q => Math.Round(q.X - x0, 1) + "," + Math.Round(q.Y - y0, 1)).OrderBy(x => x, StringComparer.Ordinal));
+        }
+
+        /// <summary>Where a symbol is placed in this project (Text = device tag). row: only in this direction (Placing.Key).</summary>
+        public static List<KeyUsage> SymbolInProject(Project p, string symbolId, string row = null)
         {
             List<KeyUsage> list = new List<KeyUsage>();
             foreach (Page pg in p.Pages)
                 foreach (SymbolEntity s in pg.Entities.OfType<SymbolEntity>())
-                    if (Is(s.Symbol, symbolId))
+                    if (Is(s.Symbol, symbolId) && (row == null || RowOf(s.Symbol, s.Rot, s.Mirror) == row))
                         list.Add(new KeyUsage { ProjectName = p.Name, ProjectFolder = p.Folder, PageId = pg.Id, EntityId = s.Id, Text = s.Tag });
             return list;
         }
 
         /// <summary>Where a symbol is placed in other projects (from their files on the disk).</summary>
-        public static List<KeyUsage> SymbolInOtherProjects(string symbolId, IEnumerable<string> folders, IEnumerable<string> except, Func<bool> stop = null)
+        public static List<KeyUsage> SymbolInOtherProjects(string symbolId, IEnumerable<string> folders, IEnumerable<string> except, Func<bool> stop = null, string row = null)
         {
             HashSet<string> skip = new HashSet<string>(except.Select(f => Path.GetFullPath(f).TrimEnd('\\', '/')), StringComparer.OrdinalIgnoreCase);
             List<KeyUsage> list = new List<KeyUsage>();
@@ -187,7 +216,7 @@ namespace AutomationCad.Core
                     if (ents == null) continue;
                     foreach (JsonObject e in ents.OfType<JsonObject>())
                     {
-                        if (e.Str("type") != "symbol" || !Is(e.Str("symbol"), symbolId)) continue;
+                        if (e.Str("type") != "symbol" || !Is(e.Str("symbol"), symbolId) || row != null && RowOf(e.Str("symbol"), (int)e.Num("rot"), e.Bool("mirror")) != row) continue;
                         if (name == null) name = NameOf(folder);
                         list.Add(new KeyUsage { ProjectName = name, ProjectFolder = folder, PageId = o.Str("id", Path.GetFileNameWithoutExtension(file)), EntityId = e.Str("id"), Text = e.Str("tag") });
                     }

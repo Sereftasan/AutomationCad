@@ -57,6 +57,25 @@ namespace AutomationCad.Core
         /// <summary>How it is written on the drawing.</summary>
         public static string Text(string kept, string lang) { WireColor c = Find(kept); return c != null ? c.Word(lang) : kept ?? ""; }
 
+        /// <summary>The words of a code in a table: BN = BROWN, BN-WH = BROWN-WHITE (a core with two colours). Null: it is no colour code.</summary>
+        public static string Shown(string code, string lang)
+        {
+            if (string.IsNullOrEmpty(code) || code.Length > 9) return null;
+            List<WireColor> c = code.Split('-').Select(x => All.FirstOrDefault(k => k.Code == x)).ToList();
+            return c.Count > 2 || c.Contains(null) ? null : string.Join("-", c.Select(k => k.Word(lang)));
+        }
+
+        /// <summary>A table's word as it is kept: Kahve-Beyaz = BN-WH. What is no colour's name stays.</summary>
+        public static string KeepWord(string typed)
+        {
+            string t = (typed ?? "").Trim();
+            if (t.Length < 3) return t;
+            WireColor one = Find(t);
+            if (one != null) return one.Code;
+            List<WireColor> c = t.Replace(" ", "").Split('-', '/').Select(x => x.Length < 2 ? null : Find(x)).ToList();
+            return c.Count != 2 || c.Contains(null) ? t : c[0].Code + "-" + c[1].Code;
+        }
+
         /// <summary>A small piece of core in the colour, for lists and menus.</summary>
         public void Paint(Graphics g, Rectangle r)
         {

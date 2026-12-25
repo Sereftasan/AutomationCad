@@ -4,21 +4,21 @@
  "category": "Kaban/Loads",
  "tagPrefix": "-Y",
  "tagPos": [-1.8, 1.9],
- "fieldNames": {"function": {"en": "Function", "tr": "Görev"}},
+ "tagAlign": "right",
+ "fieldNames": {"function": {"en": "Function", "tr": "Görev"}, "rating": {"en": "Coil voltage", "tr": "Bobin gerilimi"}},
  "pins": [
   {"name": "A1", "x": 0, "y": 0, "lx": 0.2, "ly": 2.3},
   {"name": "A2", "x": 0, "y": 10.5, "lx": 0.2, "ly": 11.6}
  ],
  "graphics": [
-  {"type": "line", "points": [ [5, 7.5], [5, 2.5], [-5, 2.5], [-5, 7.5] ], "closed": true},
-  {"type": "line", "points": [ [0, 2.5], [0, 0] ]},
-  {"type": "line", "points": [ [0, 7.5], [0, 10.5] ]},
-  {"type": "line", "points": [ [8, 1.5], [12, 1.5], [8, 8.5] ]},
-  {"type": "line", "points": [ [12, 8.5], [8, 1.5] ]},
-  {"type": "line", "points": [ [8, 8.5], [12, 8.5] ]},
-  {"type": "line", "points": [ [5, 5], [6.5, 5] ]},
-  {"type": "line", "points": [ [7.5, 5], [9, 5] ]},
+  {"type": "line", "points": [[5, 7.5], [5, 2.5], [-5, 2.5], [-5, 7.5]], "closed": true},
+  {"type": "line", "points": [[0, 2.5], [0, 0]]},
+  {"type": "line", "points": [[0, 7.5], [0, 10.5]]},
+  {"type": "line", "points": [[8, 1.5], [12, 1.5], [8, 8.5]]},
+  {"type": "line", "points": [[12, 8.5], [8, 1.5]]},
+  {"type": "line", "points": [[8, 8.5], [12, 8.5]]},
+  {"type": "line", "points": [[5, 5], [6.5, 5]]},
+  {"type": "line", "points": [[7.5, 5], [9, 5]]},
   {"type": "text", "x": 5, "y": 92, "text": "", "size": 4, "align": "center", "field": "function", "rot": 90}
- ],
- "tagAlign": "right"
+ ]
 }

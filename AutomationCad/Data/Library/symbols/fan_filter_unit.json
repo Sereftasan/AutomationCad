@@ -5,6 +5,7 @@
  "tagPrefix": "-M",
  "tagPos": [-2.5, -10],
  "showPinNames": false,
+ "fieldNames": {"rating": {"en": "Power", "tr": "Güç"}},
  "pins": [
   {"name": "N", "x": 1.34, "y": -5},
   {"name": "PE", "x": 10.0, "y": -20.0},

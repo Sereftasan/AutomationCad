@@ -40,6 +40,9 @@ namespace AutomationCad.Core
             if (string.IsNullOrEmpty(value)) Map.Remove(lang); else Map[lang] = value;
         }
 
+        /// <summary>Whether one of its languages says exactly this.</summary>
+        public bool Has(string text) { return Map.ContainsValue(text); }
+
         public LocText Clone()
         {
             LocText t = new LocText();
@@ -312,7 +315,7 @@ namespace AutomationCad.Core
     /// <summary>Electrical wire or pneumatic hose: an orthogonal polyline that connects pins.</summary>
     public class WireEntity : PolyEntity
     {
-        public WireEntity() { Label = ""; }
+        public WireEntity() { Label = ""; Note = new TextEntity { Size = 2.5f }; }
         public override string TypeName { get { return "wire"; } }
 
         [Category("Wire"), Description("Wire number / hose label shown next to the wire.")]
@@ -324,27 +327,16 @@ namespace AutomationCad.Core
         public TextEntity LabelAt { get; set; }
 
         /// <summary>The number as a text on the page, null when the wire has none.</summary>
-        public TextEntity LabelText()
-        {
-            if (string.IsNullOrEmpty(Label) || Points.Count < 2) return null;
-            if (LabelAt != null && Points.Count >= 2)
-            {
-                RectangleF b = Geo.BoundsOf(Points);
-                if (Hit(new PointF(LabelAt.X, LabelAt.Y), 12)) return new TextEntity { X = LabelAt.X, Y = LabelAt.Y, Size = LabelAt.Size, Rot = LabelAt.Rot, Align = LabelAt.Align, VAlign = LabelAt.VAlign, Text = Label };
-            }
-            int best = 0;
-            float len = -1;
-            for (int i = 0; i + 1 < Points.Count; i++)
-            {
-                float d = Geo.Dist(Points[i], Points[i + 1]);
-                if (d > len) { len = d; best = i; }
-            }
-            PointF p = Points[best], q = Points[best + 1];
-            float mx = (p.X + q.X) / 2, my = (p.Y + q.Y) / 2;
-            bool vertical = Math.Abs(q.X - p.X) < Math.Abs(q.Y - p.Y);
-            return vertical ? new TextEntity { X = mx + 1, Y = my, Size = 2.5f, Align = HAlign.Left, VAlign = VAlign.Middle, Text = Label }
-                            : new TextEntity { X = mx, Y = my - 0.5f, Size = 2.5f, Align = HAlign.Center, VAlign = VAlign.Bottom, Text = Label };
-        }
+        public TextEntity LabelText() { return WireText.Number(this); }
+
+        /// <summary>What is written along the wire beside its number (its Text and translation Key), e.g. "2.5 mm\u00b2 blue".</summary>
+        [Browsable(false)] public TextEntity Note { get; private set; }
+
+        [Category("Wire"), DisplayName("Description"), Description("A text along the wire, on the other side of its number: shown when something is entered.")]
+        public string Description { get { return Note.DisplayText; } set { if ((value ?? "") == Note.DisplayText) return; Note.Text = value ?? ""; Note.Key = ""; } }
+
+        [Browsable(false)]
+        public override IEnumerable<TextEntity> OwnTexts { get { if (Note.Text != "" || Note.Key != "") { Note.Id = Id; yield return Note; } } }
 
         public override void Move(float dx, float dy) { base.Move(dx, dy); if (LabelAt != null) LabelAt.Move(dx, dy); }
         public override void RotateAround(float cx, float cy) { base.RotateAround(cx, cy); LabelAt = null; }
@@ -367,8 +359,8 @@ namespace AutomationCad.Core
         public string Core { get { return core ?? ""; } set { core = value ?? ""; } }
         private string core = "";
 
-        protected override void Write(JsonObject o) { base.Write(o); o.SetIf("label", Label); WriteLabelAt(o); o.SetIf("nonum", NoNumber); o.SetIf("cable", Cable); o.SetIf("core", Core); o.SetIf("rail", Rail); }
-        protected override void Read(JsonObject o) { base.Read(o); Label = o.Str("label"); NoNumber = o.Bool("nonum"); Cable = o.Str("cable"); Core = o.Str("core"); Rail = o.Str("rail"); ReadLabelAt(o); }
+        protected override void Write(JsonObject o) { base.Write(o); o.SetIf("label", Label); WriteLabelAt(o); o.SetIf("note", Note.Text); o.SetIf("noteKey", Note.Key); o.SetIf("nonum", NoNumber); o.SetIf("cable", Cable); o.SetIf("core", Core); o.SetIf("rail", Rail); }
+        protected override void Read(JsonObject o) { base.Read(o); Label = o.Str("label"); NoNumber = o.Bool("nonum"); Cable = o.Str("cable"); Core = o.Str("core"); Rail = o.Str("rail"); Note.Text = o.Str("note"); Note.Key = o.Str("noteKey"); ReadLabelAt(o); }
 
         private void WriteLabelAt(JsonObject o)
         {
@@ -701,6 +693,24 @@ namespace AutomationCad.Core
             f.Key = key ?? "";
         }
 
+        /// <summary>The field of the value that stands under the tag (a breaker's 10A, a motor's 1.5kW).</summary>
+        public const string ValueField = "rating";
+
+        /// <summary>Whether the value stands under the tag: for components whose drawing has no place of its own for it.</summary>
+        public bool HasValue { get { SymbolDef d = Def; return d != null && d.ValueName != null; } }
+
+        [Category("Symbol"), DisplayName("Value"), Description("What this one is set or made for, e.g. 10A, 1.5kW, 24VDC 10A. It is shown under the tag and can be another one at each place.")]
+        public string Value
+        {
+            get { TextEntity f = FieldText(ValueField); return f == null ? "" : f.DisplayText; }
+            set
+            {
+                string v = (value ?? "").Replace("\r", "").Trim();
+                if (v == Value) return;
+                if (v == "" && HasValue) Fields.RemoveAll(f => f.Field == ValueField); else SetField(ValueField, v, "");
+            }
+        }
+
         /// <summary>The symbol's texts as they stand on the page: its fixed ones and its fields filled in.</summary>
         public List<TextEntity> PageTexts()
         {
@@ -909,7 +919,20 @@ namespace AutomationCad.Core
         /// <summary>The title (its Text and translation Key; its place is the table's).</summary>
         [Browsable(false)] public TextEntity Title { get; private set; }
         [Browsable(false)] public List<ParamItem> Items { get; private set; }
-        [Browsable(false)] public override IEnumerable<TextEntity> OwnTexts { get { Title.Id = Id; yield return Title; } }
+        [Browsable(false)] public override IEnumerable<TextEntity> OwnTexts
+        {
+            get
+            {
+                Title.Id = Id;
+                yield return Title;
+                // the words that are translated: so nobody takes their translations for unused
+                foreach (string w in Items.SelectMany(i => new[] { i.Name, i.Value, i.Note }))
+                {
+                    string key = KeyOf(w);
+                    if (key != "") yield return new TextEntity { Id = Id, Text = w, Key = key };
+                }
+            }
+        }
 
         [Category("Table"), Description("The device the parameters belong to, e.g. E7 (shown before the title).")]
         public string Device { get; set; }
@@ -927,7 +950,23 @@ namespace AutomationCad.Core
         public int Rows { get { return Math.Max(1, (Items.Count + Cols - 1) / Cols); } }
         public float RowHeight { get { return (float)Math.Round(Size * 2f, 2); } }
 
-        private IEnumerable<ParamItem> InColumn(int c) { return Items.Skip(c * Rows).Take(Rows); }
+        private IEnumerable<ParamItem> InColumn(int c)
+        {
+            return Items.Skip(c * Rows).Take(Rows).Select(i => new ParamItem { Name = Shown(i.Name), Value = WireColor.Shown(i.Value, App.Lang) ?? Shown(i.Value), Note = WireColor.Shown(i.Note, App.Lang) ?? Shown(i.Note) });
+        }
+
+        /// <summary>A word of the table in the language of the drawing, when the project's translations have it.</summary>
+        private static string Shown(string word)
+        {
+            string key = KeyOf(word);
+            return key == "" ? word : App.FindTranslation(key).Get(App.Lang);
+        }
+
+        private static string KeyOf(string word)
+        {
+            if (App.Project == null || word.IndexOf('%') < 0 && (word.Length < 4 || !word.Any(char.IsLetter))) return "";
+            return App.Project.Translations.Where(kv => kv.Value.Has(word)).Select(kv => kv.Key).OrderBy(k => k, StringComparer.Ordinal).FirstOrDefault() ?? "";
+        }
 
         private float WidthOf(IEnumerable<string> texts, float least)
         {

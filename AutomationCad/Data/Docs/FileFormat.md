@@ -94,7 +94,7 @@
 ```
 
   A field is a plain text, or an object with `text`, `key` (translation), `dx`/`dy` (moved from its place, in the symbol's own direction) and `size`. The names of the fields are the `field` names in the symbol file. With `"own": true` it is a text the symbol has no place for: `dx`/`dy` are then its place from the symbol's origin, and `align`, `valign`, `rot` are as for a text.
-- **What speaks of a component belongs to it**, never into a loose text beside it: the function of a valve or sensor (`function`), a breaker's rating (`rating`), a model (`model`), a cable's type (`cable`) go into `fields`; the colours of a device's own cable go into `"colors": ["GN", "YE", "BN", "WH"]`, one for each pin in the order of the symbol's `pins` (`""`: none). Codes of IEC 60757: BN WH BU BK GN YE GY PK RD OG VT GNYE; the drawing writes them as words beside the wires.
+- **What speaks of a component belongs to it**, never into a loose text beside it: the function of a valve or sensor (`function`), a breaker's rating (`rating`), a model (`model`), a cable's type (`cable`) go into `fields`; the colours of a device's own cable go into `"colors": ["GN", "YE", "BN", "WH"]`, one for each pin in the order of the symbol's `pins` (`""`: none). Codes of IEC 60757: BN WH BU BK GN YE GY PK RD OG VT GNYE; the drawing writes them as words beside the wires. The value (`rating`: 10A, 1.5kW, 24VDC 10A, `\n` between two lines) is shown under the tag by itself for every symbol whose `fieldNames` has `rating` and whose drawing has no text with that field: give only its `text`, no `dx`/`dy`.
 - Every entity has a `type` and an `id` that is unique inside the page (`e1`, `e2`, ...). Write one entity per line.
 - Optional on every entity: `"color"` (a name such as `"red"` or `"#RRGGBB"`; default black).
 - Optional on every entity and on the page itself: `"opt"`, the option expression (see "Options").
@@ -118,7 +118,7 @@
 
 Pin position on the page = symbol `x`,`y` + pin offset. With `mirror` the pin offset x is negated first; then with `rot` 90 the offset (px,py) becomes (-py,px), with 180 (-px,-py), with 270 (py,-px).
 
-**params** - a table of parameters (an inverter's, a drive's). Never draw such a table from lines and texts.
+**params** - a table of parameters (an inverter's, a drive's). Never draw such a table from lines and texts. A list of cable colours is one too: write the colour as its code (`["SG", "BN-WH"]`), the sheet shows the word in its language. Other words are translated when `translations.json` has an entry with exactly that text.
 
 | Field | Meaning |
 |---|---|
@@ -140,7 +140,8 @@ Pin position on the page = symbol `x`,`y` + pin offset. With `mirror` the pin of
 |---|---|
 | `points` | list of [x,y] corner points (required, at least 2). Use only horizontal and vertical segments |
 | `label` | wire number / potential name shown at the wire, e.g. `"24V"`, `"L1"`. Always write the number here, never as a separate text |
-| `labelAt` | optional: where the number stands when not at the middle of the longest part: `{"x": 56, "y": 137, "size": 4, "rot": 90, "align": "center"}` (page position; it moves with the wire) |
+| `labelAt` | optional: near which part of the wire and on which side the number stands: `{"x": 56, "y": 137, "size": 4, "rot": 90, "align": "center"}` (page position). The program draws it close beside the wire and takes it along when the wire changes |
+| `note`, `noteKey` | optional: a description along the wire, on the other side of its number (`"2.5 mm²"`), and its translation key |
 | `rail` | name of the potential (`"20"`, `"L+"`) for a supply line across the sheet: one straight wire, usually from x 25 to 395, with `"nonum": true`. The program puts and removes its reference arrows itself; do not write them |
 | `nonum` | `true` = this (short) wire does not need a number; the wire numbering tool leaves it out |
 | `cable` | tag of the cable the wire runs in (defined in the `cables` list of project.json), e.g. `"-W1"` |

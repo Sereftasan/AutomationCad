@@ -8,6 +8,8 @@
  "tagBold": false,
  "tagSize": 2.57,
  "showPinNames": false,
+ "rev": 2,
+ "fieldNames": {"connection": {"en": "Connection (Δ / Y)", "tr": "Bağlantı (Δ / Y)"}, "rating": {"en": "Power", "tr": "Güç"}},
  "pins": [
   {"name": "U", "x": 0, "y": 0},
   {"name": "V", "x": 8, "y": 0},
@@ -15,19 +17,15 @@
   {"name": "PE", "x": 20, "y": 10}
  ],
  "graphics": [
-  {"type": "line", "points": [ [0, 0], [0, 2], [2.8, 4.3] ]},
-  {"type": "line", "points": [ [8, 0], [8, 1.2] ]},
-  {"type": "line", "points": [ [16, 0], [16, 2], [13.2, 4.2] ]},
+  {"type": "line", "points": [[0, 0], [0, 2], [2.8, 4.3]]},
+  {"type": "line", "points": [[8, 0], [8, 1.2]]},
+  {"type": "line", "points": [[16, 0], [16, 2], [13.2, 4.2]]},
   {"type": "circle", "x": 8, "y": 7.2, "r": 6},
   {"type": "text", "x": 8, "y": 8, "text": "M", "size": 5, "align": "center"},
   {"type": "text", "x": 3.61, "y": 11.71, "text": "3", "size": 3.57},
   {"type": "text", "x": 7.95, "y": 13.8, "text": "~", "size": 5},
-  {"type": "line", "points": [ [13.3, 10], [20, 10] ]},
+  {"type": "line", "points": [[13.3, 10], [20, 10]]},
   {"type": "text", "x": 15.2, "y": 9.2, "text": "PE", "size": 2.57},
   {"type": "text", "x": 8, "y": 17.6, "text": "Δ", "size": 3.4, "align": "center", "field": "connection"}
- ],
- "fieldNames": {
-  "connection": {"en": "Connection (Δ / Y)", "tr": "Bağlantı (Δ / Y)"}
- },
- "rev": 2
+ ]
 }

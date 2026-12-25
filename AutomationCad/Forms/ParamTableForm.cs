@@ -55,7 +55,7 @@ namespace AutomationCad.Forms
             columns.SetBounds(340, y, 60, 26);
             columns.Value = Math.Max(1, Math.Min(12, t.Columns));
             Caption(top, L.T("Text height (mm)"), 430, y);
-            size.SetBounds(550, y, 60, 26);
+            size.SetBounds(590, y, 60, 26);
             size.Value = Math.Max(1.5m, Math.Min(8, (decimal)t.Size));
             top.Controls.AddRange(new Control[] { device, columns, size });
             device.TextChanged += delegate { ShowPreview(); };
@@ -79,7 +79,8 @@ namespace AutomationCad.Forms
             grid.SelectionMode = DataGridViewSelectionMode.RowHeaderSelect;
             foreach (string h in new[] { "Parameter", "Value", "Note" })
                 grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = L.T(h), FillWeight = h == "Note" ? 160 : 100, SortMode = DataGridViewColumnSortMode.NotSortable });
-            foreach (ParamItem i in t.Items) grid.Rows.Add(i.Name, i.Value, i.Note);
+            // a colour code (BN-WH) as the word it is
+            foreach (ParamItem i in t.Items) grid.Rows.Add(i.Name, WireColor.Shown(i.Value, L.Lang) ?? i.Value, WireColor.Shown(i.Note, L.Lang) ?? i.Note);
             grid.CellValueChanged += delegate { ShowPreview(); };
             grid.RowsRemoved += delegate { ShowPreview(); };
             grid.OwnPaste = Paste;
@@ -110,6 +111,7 @@ namespace AutomationCad.Forms
             Ui.Add(this, grid, DockStyle.Fill);
             grid.BringToFront();
             ShowPreview();
+            Shown += delegate { ShowPreview(); };
         }
 
         private static void Caption(Control on, string text, int x, int y)
@@ -128,7 +130,7 @@ namespace AutomationCad.Forms
             foreach (DataGridViewRow r in grid.Rows)
             {
                 if (r.IsNewRow) continue;
-                ParamItem i = new ParamItem { Name = Value(r, 0), Value = Value(r, 1), Note = Value(r, 2) };
+                ParamItem i = new ParamItem { Name = Value(r, 0), Value = WireColor.KeepWord(Value(r, 1)), Note = WireColor.KeepWord(Value(r, 2)) };
                 if (i.Name != "" || i.Value != "" || i.Note != "") t.Items.Add(i);
             }
         }

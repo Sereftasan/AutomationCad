@@ -16,6 +16,8 @@ namespace AutomationCad.Drawing
         public VAlign VAlign;
         public float Rot;
         public bool Bold;
+        /// <summary>The component's value under the tag.</summary>
+        public bool Value;
         public RectangleF Box;
         /// <summary>A reference: the place it leads to. "+3" (more than fit): null, and More is set.</summary>
         public Xref.Place Link;
@@ -41,7 +43,7 @@ namespace AutomationCad.Drawing
     /// </summary>
     public static class Labels
     {
-        public const float RefSize = 2.8f, DescSize = 2.2f;
+        public const float RefSize = 2.8f, DescSize = 2.2f, ValueSize = 3f;
         public const int MaxRefs = 4;
         private const float Gap = 1f, CellSize = 12f;
 
@@ -184,7 +186,12 @@ namespace AutomationCad.Drawing
                     if (refs.TryGetValue(s, out l)) foreach (Xref.Place p in l) t(p.Label);
                 }
                 PolyEntity w = e as PolyEntity;
-                if (w != null) { foreach (PointF p in w.Points) { f(p.X); f(p.Y); } if (w is WireEntity) t(((WireEntity)w).Label + ((WireEntity)w).Cable); }
+                if (w != null) { foreach (PointF p in w.Points) { f(p.X); f(p.Y); } if (w is WireEntity) 
+                {
+                    WireEntity x = (WireEntity)w;
+                    t(x.Label + x.Cable);
+                    if (x.LabelAt != null) { f(x.LabelAt.X); f(x.LabelAt.Y); f(x.LabelAt.Size); }
+                }  }
                 else if (s == null) { RectangleF b = e.Bounds(); f(b.X); f(b.Y); f(b.Width); f(b.Height); }
                 foreach (TextEntity x in e.OwnTexts) { t(x.DisplayText); f(x.X); f(x.Y); f(x.Size); }
             }
@@ -263,11 +270,11 @@ namespace AutomationCad.Drawing
                 if (text != null) { if (text.DisplayText != "") map.Box(TextBox(text), e); continue; }
                 Lines(map, e, e, p => p);
                 WireEntity w = e as WireEntity;
-                if (w != null && !string.IsNullOrEmpty(w.Label)) map.Box(WireLabelBox(w), e);
+                if (w != null) foreach (TextEntity t in new[] { WireText.Number(w), WireText.Note(w) }) if (t != null) map.Box(TextBox(t), e);
             }
 
             Dictionary<SymbolEntity, SymbolLabel> labels = new Dictionary<SymbolEntity, SymbolLabel>();
-            List<SymbolEntity> symbols = shown.OfType<SymbolEntity>().Where(s => s.Def != null && (!string.IsNullOrEmpty(s.Tag) || !string.IsNullOrEmpty(s.Description) || refs.ContainsKey(s))).ToList();
+            List<SymbolEntity> symbols = shown.OfType<SymbolEntity>().Where(s => s.Def != null && (!string.IsNullOrEmpty(s.Tag) || !string.IsNullOrEmpty(s.Description) || s.HasValue && s.Value != "" || refs.ContainsKey(s))).ToList();
             RectangleF sheet = Renderer.DrawingArea(prj);
             // those put by hand first, then the terminals and arrows (they have few places), then the rest
             foreach (SymbolEntity s in symbols.OrderBy(s => s.TagAt != null ? 0 : IsTerminal(s) || Xref.IsReference(s) ? 1 : 2))
@@ -372,7 +379,9 @@ namespace AutomationCad.Drawing
             float size = def.TagSize, tagW = TextSize.Width(s.Tag, size, def.TagBold), tagH = string.IsNullOrEmpty(s.Tag) ? 0 : size * 1.15f;
             int descLines = string.IsNullOrEmpty(s.Description) || Xref.IsTypedPlace(s) ? 0 : s.Description.Split('\n').Length;
             float descW = descLines == 0 ? 0 : TextSize.Width(s.Description, DescSize, false), descH = descLines == 0 ? 0 : 0.4f + descLines * DescSize * 1.15f;
-            float w = Math.Max(tagW, descW), h = tagH + descH;
+            string value = s.HasValue ? s.Value : "";
+            float valueH = value == "" ? 0 : 0.5f + value.Split('\n').Length * ValueSize * 1.15f;
+            float w = Math.Max(Math.Max(tagW, value == "" ? 0 : TextSize.Width(value, ValueSize, false)), descW), h = tagH + valueH + descH;
             RectangleF at;
             HAlign align = HAlign.Left;
             if (s.TagAt != null) at = new RectangleF(s.X + s.TagAt.Value.X, s.Y + s.TagAt.Value.Y - tagH, w, h);
@@ -427,7 +436,13 @@ namespace AutomationCad.Drawing
             }
             float ax = align == HAlign.Left ? at.Left : align == HAlign.Center ? at.Left + w / 2 : at.Right;
             if (tagH > 0) l.Texts.Add(Text(s.Tag, ax, at.Top + tagH, size, def.TagBold, align, VAlign.Bottom));
-            if (descLines > 0) l.Texts.Add(Text(s.Description, ax, at.Top + tagH + 0.4f, DescSize, false, align, VAlign.Top));
+            if (valueH > 0)
+            {
+                LabelText x = Text(value, ax, at.Top + tagH + 0.5f, ValueSize, false, align, VAlign.Top);
+                x.Value = true;
+                l.Texts.Add(x);
+            }
+            if (descLines > 0) l.Texts.Add(Text(s.Description, ax, at.Top + tagH + valueH + 0.4f, DescSize, false, align, VAlign.Top));
             l.TagBox = l.Texts.Count > 0 ? l.Texts[0].Box : new RectangleF(at.Left, at.Top, 0, 0);
             l.Anchor = new PointF(l.TagBox.Left - s.X, l.TagBox.Bottom - s.Y);
             return l;
@@ -562,10 +577,5 @@ namespace AutomationCad.Drawing
             return r;
         }
 
-        private static RectangleF WireLabelBox(WireEntity wire)
-        {
-            TextEntity t = wire.LabelText();
-            return t == null ? RectangleF.Empty : TextBox(t);
-        }
     }
 }

@@ -5,17 +5,16 @@
  "tagPrefix": "-F",
  "tagPos": [-2.8, 6.9],
  "showPinNames": false,
- "fieldNames": {"rating": {"en": "Rating", "tr": "Akım değeri"}},
+ "tagAlign": "right",
+ "fieldNames": {"rating": {"en": "Rated current", "tr": "Anma akımı"}},
  "pins": [
   {"name": "", "x": 0, "y": 0},
   {"name": "", "x": 0, "y": 10}
  ],
  "graphics": [
-  {"type": "line", "points": [ [-1, 8.5], [-1, 1.5] ]},
-  {"type": "line", "points": [ [1, 8.5], [1, 1.5], [-1, 1.5] ]},
-  {"type": "line", "points": [ [0, 10], [0, 0] ]},
-  {"type": "line", "points": [ [1, 8.5], [-1, 8.5] ]},
-  {"type": "text", "x": -5, "y": 9, "text": "", "size": 3, "align": "center", "field": "rating"}
- ],
- "tagAlign": "right"
+  {"type": "line", "points": [[-1, 8.5], [-1, 1.5]]},
+  {"type": "line", "points": [[1, 8.5], [1, 1.5], [-1, 1.5]]},
+  {"type": "line", "points": [[0, 10], [0, 0]]},
+  {"type": "line", "points": [[1, 8.5], [-1, 8.5]]}
+ ]
 }

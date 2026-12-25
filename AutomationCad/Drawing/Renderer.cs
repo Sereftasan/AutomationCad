@@ -214,7 +214,7 @@ namespace AutomationCad.Drawing
                 else g.DrawLines(pen, pts);
 
                 WireEntity wire = e as WireEntity;
-                if (wire != null && !string.IsNullOrEmpty(wire.Label)) DrawWireLabel(g, wire, color);
+                if (wire != null) { DrawWireText(g, WireText.Number(wire), color); DrawWireText(g, WireText.Note(wire), color); }
                 if (wire != null && wire.Cable != "") DrawCableMark(g, wire, color);
                 return;
             }
@@ -240,9 +240,8 @@ namespace AutomationCad.Drawing
                 g.DrawArc(pen, a.X - a.R, a.Y - a.R, 2 * a.R, 2 * a.R, a.Start, a.Sweep);
         }
 
-        private static void DrawWireLabel(Surface g, WireEntity wire, Color color)
+        private static void DrawWireText(Surface g, TextEntity t, Color color)
         {
-            TextEntity t = wire.LabelText();
             if (t != null) DrawText(g, t.Text, t.X, t.Y, t.Size, t.Align, t.VAlign, t.Rot, false, color);
         }
 

@@ -23,6 +23,7 @@ namespace AutomationCad.Forms
         private readonly CadCanvas canvas = new CadCanvas { Bare = true, ShowGrid = true, ShowPins = false };
         private readonly TextBox nameBox = new TextBox(), prefixBox = new TextBox();
         private readonly ComboBox groupBox = new ComboBox();
+        private readonly TextBox valueBox = new TextBox();                // what the value under the tag is called; empty: none
         private readonly CheckBox namesBox = new CheckBox();
         private readonly DataGridView pinGrid = new CopyGrid();
         private readonly Dictionary<CadTool, ToolStripButton> tools = new Dictionary<CadTool, ToolStripButton>();
@@ -114,6 +115,9 @@ namespace AutomationCad.Forms
             Field(fields, L.T("Name:"), nameBox);
             Field(fields, L.T("Category:"), groupBox);
             Field(fields, L.T("Tag prefix:"), prefixBox);
+            Field(fields, L.T("Value:"), valueBox);
+            new ToolTip().SetToolTip(valueBox, L.T("What each placed one can say under its tag, e.g. Rated current (10A) or Power (1.5kW). Empty: it has no value."));
+            valueBox.Text = d.ValueName != null ? d.ValueName.Get(L.Lang) : "";
             foreach (string c in App.Lib.Listed.Select(s => s.Category).Where(c => c != "").Distinct().OrderBy(c => c)) groupBox.Items.Add(c);
             nameBox.Text = d.Name.Get(L.Lang);
             groupBox.Text = d.Category;
@@ -333,6 +337,12 @@ namespace AutomationCad.Forms
         /// <summary>The component as it is drawn now. map: which of its pins each of the present ones is, -1: it was deleted.</summary>
         public SymbolDraft Draft(out List<int> map)
         {
+            string value = valueBox.Text.Trim(), had = def.ValueName != null ? def.ValueName.Get(L.Lang) : "";
+            if (value != had)
+            {
+                LocText n = had != "" && value != "" ? def.ValueName.Clone() : new LocText();
+                if (value == "") fieldNames.Remove(SymbolEntity.ValueField); else { n.Set(L.Lang, value); fieldNames[SymbolEntity.ValueField] = n; }
+            }
             SymbolDraft d = new SymbolDraft
             {
                 Id = def.Id, Name = nameBox.Text.Trim(), ExistingName = def.Name.Clone(), Category = groupBox.Text.Trim(), TagPrefix = prefixBox.Text.Trim(), ShowPinNames = namesBox.Checked,

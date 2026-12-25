@@ -41,6 +41,7 @@ namespace AutomationCad.Core
         public static Result Run(Page page, bool numbers)
         {
             Result r = new Result { WiresBefore = page.Entities.OfType<WireEntity>().Count() };
+            WireText.Keeper texts = new WireText.Keeper(page);
             Boxes(page);
             LinesToWires(page, r);
             ToPins(page, r);
@@ -52,6 +53,7 @@ namespace AutomationCad.Core
                 if (page.Entities.Contains(w)) WireEdit.Join(page, w, e => true);
             ToPins(page, r);
             foreach (WireEntity w in page.Entities.OfType<WireEntity>().ToList()) while (Straighten(page, w)) r.Steps++;
+            texts.Apply();
             if (numbers) Numbers(page, r);
             r.WiresAfter = page.Entities.OfType<WireEntity>().Count();
             return r;
@@ -71,8 +73,13 @@ namespace AutomationCad.Core
                 foreach (bool after in new[] { true, false })
                 {
                     int j = after ? i + 2 : i - 1, k = after ? i + 1 : i;
-                    if (after ? j + 1 >= p.Count : j < 1) continue;
+                    if (after ? j >= p.Count : j < 0) continue;
                     PointF far = p[j], near = p[k], line = after ? a : b;
+                    if (after ? j + 1 >= p.Count : j < 1)
+                    {
+                        if (Slide(page, w, i, j, k, near, far, line)) return true;
+                        continue;
+                    }
                     bool upright = Math.Abs(far.X - near.X) < Tol;
                     if (Geo.Dist(far, near) < 1.3f || upright != Math.Abs(a.Y - b.Y) < Tol) continue;
                     Func<PointF, bool> held = q => Geo.Dist(q, one) > Tol && Geo.Dist(q, two) > Tol && (Geo.DistToSegment(q, near, far) < Tol || Geo.DistToSegment(q, a, b) < Tol);
@@ -92,6 +99,29 @@ namespace AutomationCad.Core
                 }
             }
             return false;
+        }
+
+        /// <summary>The same for a wire that ends on another one: its end slides along that wire, so the step is gone.</summary>
+        private static bool Slide(Page page, WireEntity w, int i, int j, int k, PointF near, PointF far, PointF line)
+        {
+            bool upright = Math.Abs(far.X - near.X) < Tol;
+            if (Geo.Dist(far, near) < 1.3f || (upright ? Math.Abs(w.Points[i].Y - w.Points[i + 1].Y) : Math.Abs(w.Points[i].X - w.Points[i + 1].X)) > Tol) return false;
+            PointF to = upright ? new PointF(line.X, far.Y) : new PointF(far.X, line.Y);
+            List<WireEntity> others = page.Entities.OfType<WireEntity>().Where(o => o != w && o.Points.Count >= 2).ToList();
+            // only a wire across, running through both places, and nothing else at the end or on the way
+            Func<WireEntity, bool> across = o => Enumerable.Range(0, o.Points.Count - 1).Any(n => (upright ? Math.Abs(o.Points[n].Y - o.Points[n + 1].Y) : Math.Abs(o.Points[n].X - o.Points[n + 1].X)) < Tol
+                && Geo.DistToSegment(far, o.Points[n], o.Points[n + 1]) < Tol && Geo.DistToSegment(to, o.Points[n], o.Points[n + 1]) < Tol);
+            if (others.Count(o => o.Hit(far, Tol)) != 1 || others.Count(o => o.Hit(to, Tol)) != 1 || !others.Any(across)) return false;
+            PointF start = w.Points[i], end = w.Points[i + 1];
+            if (Pins(page).Any(q => Geo.Dist(q, line) > Tol && (Geo.DistToSegment(q, near, far) < Tol || Geo.DistToSegment(q, line, to) < Tol || Geo.DistToSegment(q, start, end) < Tol))) return false;
+            if (others.Any(o => new[] { o.Points[0], o.Points[o.Points.Count - 1] }.Any(q => Geo.Dist(q, line) > Tol && (Geo.DistToSegment(q, near, far) < Tol || Geo.DistToSegment(q, line, to) < Tol)))) return false;
+            List<PointF> n2 = new List<PointF>(w.Points);
+            n2[j] = to;
+            n2[k] = line;
+            n2 = WireStretch.Normalize(n2);
+            w.Points.Clear();
+            w.Points.AddRange(n2);
+            return true;
         }
 
         /// <summary>The pin an open end belongs to: straight on within 3 mm, or up to 5 mm back on the end's own piece (the line runs on

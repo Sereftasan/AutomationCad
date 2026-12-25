@@ -149,7 +149,7 @@ namespace AutomationCad.Forms
             canvas.ContextMenuRequested += ShowCanvasMenu;
             canvas.EditFields = EditFields;
             canvas.EditTable = EditTable;
-            canvas.EditWire = w => AskWireNumber(new List<WireEntity> { w });
+            canvas.EditWire = w => EditWires(new List<WireEntity> { w });
             canvas.FollowLink = place => GoToUsage(project.Folder, place.Page.Id, place.Symbol != null ? place.Symbol.Id : place.EntityId);
             canvas.ShowAllLinks = ShowAllLinks;
             canvas.Travel = Travel;
@@ -160,7 +160,7 @@ namespace AutomationCad.Forms
             SlowLog.Where = () => (project == null ? "" : ShortName(project)) + " \u00b7 " + view;
             canvas.AutoBreakWires = App.Settings.Bool("autoBreakWires", true);
             optionsPanel.GoToPage = delegate(Page pg) { if (pg != canvas.Page) RefreshPages(pg); };
-            canvas.SelectionChanged += delegate { UpdateProperties(); };
+            canvas.SelectionChanged += delegate { UpdateProperties(); if (canvas.Selection.Count == 1) symbolsPanel.Mark(canvas.Selection[0] as SymbolEntity); };
             canvas.PageChanged += delegate { KeepRails(); UpdateTitle(); pageTabs.Invalidate(); };
             canvas.ViewMoved += delegate { UpdateZoom(); };
             canvas.ToolChanged += delegate { UpdateToolButtons(); };
@@ -2553,25 +2553,17 @@ namespace AutomationCad.Forms
             if (!useView.ShowUse(u, symbol, open)) { useView.Hide(); Ui.Info(this, L.T("This page cannot be read.")); }
         }
 
-        private void AskWireNumber(List<WireEntity> wires)
+        /// <summary>A wire's window: number, description, cable. Several wires: what they have in common.</summary>
+        private void EditWires(List<WireEntity> wires)
         {
-            string common = wires.Select(w => w.Label).Distinct().Count() == 1 ? wires[0].Label : "";
-            string label = InputBox.Show(this, L.T("Wire Number..."), L.T("Wire number:"), common);
-            if (label == null) return;
-            label = label.Trim();
-            // the same number on other pages: meant, or given twice by mistake?
-            if (label != "" && label != common)
-            {
-                NumberSet set = Numbers.Of(project).First(s => s.Strip == "");
-                int n;
-                List<NumberUse> there = int.TryParse(label, out n) && set.Used.ContainsKey(n) ? set.Used[n] : set.Names.ContainsKey(label) ? set.Names[label] : new List<NumberUse>();
-                there = there.Where(u => !u.Wires.All(wires.Contains)).ToList();
-                if (there.Count > 0 && !Ui.Confirm(this, string.Format(L.T("{0} is used already: {1}."), label, string.Join(", ", there.Take(6).Select(u => u.Label))) + "\n" + string.Format(L.T("The next free number is {0}."), set.NextFree(set.Highest + 1))
-                    + "\n\n" + L.T("Is it the same potential? Yes gives this number."))) return;
-            }
-            foreach (WireEntity w in wires) { w.Label = label; w.NoNumber = false; }
+            project.BeginChanges();
+            using (WireForm f = new WireForm(project, wires))
+                if (f.ShowDialog(this) != DialogResult.OK) { canvas.Focus(); return; }
+            project.EndChanges();
             canvas.CommitChange();
+            translationsPanel.ReloadIfClean();
             UpdateProperties();
+            canvas.Focus();
         }
 
         /// <summary>A text's window: what it says in every language, its size, option ...</summary>
@@ -2667,7 +2659,9 @@ namespace AutomationCad.Forms
         {
             if (project == null) return;
             WireClean.Result all = new WireClean.Result();
-            int own = 0, left = 0;
+            int own = 0, left = 0, tables = 0;
+            Dictionary<string, LocText> words = project.Translations.ToDictionary(x => x.Key, x => x.Value);
+            bool wordsModified = project.TranslationsModified;
             List<KeyValuePair<Page, string>> before = new List<KeyValuePair<Page, string>>();
             foreach (Page pg in project.Pages.Where(p => p.LoadError == null && p.Generated == "" && p.Type != "pneumatic"))
             {
@@ -2675,12 +2669,15 @@ namespace AutomationCad.Forms
                 WireClean.Result r = WireClean.Run(pg, true);
                 foreach (Entity e in LooseTexts.Leftovers(pg)) { pg.Entities.Remove(e); left++; }
                 foreach (LooseTexts.Match x in LooseTexts.Find(pg)) { LooseTexts.Attach(x); own++; }
+                own += LooseTexts.Descriptions(pg, true);
+                foreach (LooseTexts.Notes x in LooseTexts.FindNotes(pg)) { LooseTexts.MakeTable(project, pg, x); tables++; }
                 if (Json.WriteCompact(pg.ToJson()) != was) before.Add(new KeyValuePair<Page, string>(pg, was));
                 all.Add(r);
             }
             if (before.Count == 0) { Ui.Info(this, L.T("The drawing is tidy already.")); return; }
             List<string> did = new List<string>();
             if (own > 0) did.Add(string.Format(L.T("{0} texts (cable colours, functions, ratings) now belong to their component and move with it"), own));
+            if (tables > 0) did.Add(string.Format(L.T("{0} notes (cable colours, settings) are now tables"), tables));
             if (left > 0) did.Add(string.Format(L.T("{0} leftover lines and texts are gone"), left));
             if (all.WiresAfter != all.WiresBefore || all.LinesToWires > 0) did.Add(string.Format(L.T("{0} pieces of wire are now {1} whole wires"), all.WiresBefore, all.WiresAfter));
             if (all.Numbers > 0) did.Add(string.Format(L.T("{0} wire numbers now belong to their wire"), all.Numbers));
@@ -2697,6 +2694,13 @@ namespace AutomationCad.Forms
                 b.Key.Snapshot = Json.WriteCompact(b.Key.ToJson());
                 b.Key.Modified = true;
             }
+            if (!keep && tables > 0)
+            {
+                project.Translations.Clear();
+                foreach (KeyValuePair<string, LocText> x in words) project.Translations[x.Key] = x.Value;
+                project.TranslationsModified = wordsModified;
+            }
+            if (tables > 0) translationsPanel.ReloadIfClean();
             RefreshPages(canvas.Page);
             UpdateTitle();
             canvas.Invalidate();
@@ -2882,6 +2886,8 @@ namespace AutomationCad.Forms
                         canvas.SelectById(to.Symbol.Id);
                         canvas.CommitChange();
                     }, "make_symbol"));
+                LooseTexts.Notes notes = LooseTexts.FindNotes(canvas.Page).FirstOrDefault(x => x.Texts.Contains(text));
+                if (notes != null) m.Items.Add(Item("Make a table of these notes", delegate { ParamTableEntity made = LooseTexts.MakeTable(project, canvas.Page, notes); canvas.CommitChange(); canvas.SelectById(made.Id); translationsPanel.ReloadIfClean(); }, "table"));
                 m.Items.Add(Item("Edit this text...", delegate { EditText(text); }, "edit", Keys.None, L.T("Double-click")));
                 if (text.Key != "")
                 {
@@ -2896,7 +2902,7 @@ namespace AutomationCad.Forms
             if (wires.Count > 0)
             {
                 m.Items.Add(new ToolStripSeparator());
-                m.Items.Add(Item("Wire Number...", delegate { AskWireNumber(wires); }, "wire_numbers"));
+                m.Items.Add(Item("Number, description, cable...", delegate { EditWires(wires); }, "wire_numbers", Keys.None, wires.Count == 1 ? L.T("Double-click") : null));
                 ToolStripMenuItem nonum = Item("No Number Needed", delegate
                 {
                     bool set = !wires.All(w => w.NoNumber);
@@ -2958,9 +2964,9 @@ namespace AutomationCad.Forms
             m.Items.Add(en(Item("Save Selection as Macro...", delegate { SaveMacro(); }, "macro_save"), any));
             if (sel.Count == 1 && sel[0] is SymbolEntity && ((SymbolEntity)sel[0]).Def != null)
             {
-                string component = ((SymbolEntity)sel[0]).Symbol;
+                string component = ((SymbolEntity)sel[0]).Symbol, row = Usage.RowOf(component, ((SymbolEntity)sel[0]).Rot, ((SymbolEntity)sel[0]).Mirror);
                 m.Items.Add(Item("Change its drawing in the library...", delegate { EditComponent(component); }, "edit"));
-                m.Items.Add(Item("Where else is it used?", delegate { dock.Activate("symbols"); symbolsPanel.ShowUses(component); }, "find"));
+                m.Items.Add(Item("Where else is it used?", delegate { dock.Activate("symbols"); symbolsPanel.Mark(sel[0] as SymbolEntity); symbolsPanel.ShowUses(row); }, "find"));
             }
             if (sel.OfType<SymbolEntity>().Any()) m.Items.Add(Item("Explode Symbol (to change it)", delegate { ExplodeSymbol(); }, "explode"));
             m.Items.Add(Item("Trim (cut away parts of lines and wires)", delegate { canvas.SetTool(CadTool.Trim); canvas.Focus(); }, "trim", Keys.None, "T"));

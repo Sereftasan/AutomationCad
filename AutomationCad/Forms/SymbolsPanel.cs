@@ -103,7 +103,7 @@ namespace AutomationCad.Forms
             preview.DoubleClick += delegate { PlaceNode(Tree.SelectedNode); };
             preview.UsesClicked += delegate { FindUses(); };
             oldStrip.Click += delegate { if (UpdateOld != null) UpdateOld(); };
-            Tree.AfterSelect += delegate { if (usesPanel.Visible && SelectedId() != "" && SelectedId() != usesOf) FindUses(); };
+            Tree.AfterSelect += delegate { if (usesPanel.Visible && SelectedId() != "" && SelectedKey() != usesOf) FindUses(); };
             // a click on a group row folds or opens it; the double-click of Windows would toggle it a second time
             Tree.MouseDown += delegate(object s, MouseEventArgs e)
             {
@@ -522,22 +522,36 @@ namespace AutomationCad.Forms
         /// <summary>Shows where the selected symbol is used: this project first, then the earlier ones.</summary>
         public void FindUses()
         {
-            string id = SelectedId();
-            if (id == "") { Ui.Info(this, L.T("Select a symbol first.")); return; }
-            ShowUses(id);
+            if (SelectedId() == "") { Ui.Info(this, L.T("Select a symbol first.")); return; }
+            ShowUses(SelectedKey());
+        }
+
+        /// <summary>A component was picked on the sheet: its row - in the direction it stands in - is the marked one. A folded group stays folded, unless its uses are shown.</summary>
+        public void Mark(SymbolEntity s)
+        {
+            if (s == null || !Visible) return;
+            string key = Usage.RowOf(s.Symbol, s.Rot, s.Mirror);
+            if (key == SelectedKey()) return;
+            TreeNode n = Find(Tree.Nodes, key);
+            if (n == null || !usesPanel.Visible && n.Parent != null && !n.Parent.IsExpanded) return;
+            Tree.SelectedNode = n;
         }
 
         private int search_;                    // counts the searches: an answer that comes late is for an older one
 
-        public void ShowUses(string id)
+        /// <summary>key: the component in one of its directions (Placing.Key); only those places are listed.</summary>
+        public void ShowUses(string key)
         {
+            string id = Placing.IdOf(key);
+            SymbolDef d = App.Lib.FindSymbol(id);
+            Placing way = d == null ? null : d.Placings.FirstOrDefault(x => Placing.Key(d.Id, x.Rot, x.Mirror) == key);
+            string row = way != null ? key : null;
             Project p = GetProject != null ? GetProject() : null;
-            List<KeyUsage> list = p != null ? Usage.SymbolInProject(p, id) : new List<KeyUsage>();
-            usesOf = id;
+            List<KeyUsage> list = p != null ? Usage.SymbolInProject(p, id, row) : new List<KeyUsage>();
+            usesOf = key;
             uses.Grid.Rows.Clear();
             AddUses(list, true);
-            SymbolDef d = App.Lib.FindSymbol(id);
-            string name = d != null && d.Name.Get(L.Lang) != "" ? d.Name.Get(L.Lang) : id;
+            string name = way != null ? way.Name.Get(L.Lang) : d != null && d.Name.Get(L.Lang) != "" ? d.Name.Get(L.Lang) : id;
             Action<int> title = others => usesTitle.Text = string.Format(L.T("{1} here, {2} in earlier projects  \u00b7  {0}"), name, list.Count, others < 0 ? "..." : others.ToString());
             title(-1);
             // the list of places takes the picture's room
@@ -552,7 +566,7 @@ namespace AutomationCad.Forms
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 List<KeyUsage> more;
-                try { more = Usage.SymbolInOtherProjects(id, Usage.ProjectFolders(extra), own != null ? new[] { own } : new string[0], () => mine != search_); }
+                try { more = Usage.SymbolInOtherProjects(id, Usage.ProjectFolders(extra), own != null ? new[] { own } : new string[0], () => mine != search_, row); }
                 catch (Exception) { more = new List<KeyUsage>(); }
                 if (mine != search_ || IsDisposed || !IsHandleCreated) return;
                 try
@@ -587,7 +601,7 @@ namespace AutomationCad.Forms
             if (u == null) return;
             Project p = GetProject != null ? GetProject() : null;
             if (p != null && string.Equals(p.Folder, u.ProjectFolder, StringComparison.OrdinalIgnoreCase) || LookAt == null) GoTo(u.ProjectFolder, u.PageId, u.EntityId);
-            else LookAt(u, usesOf);
+            else LookAt(u, Placing.IdOf(usesOf));
         }
     }
 }

@@ -1,16 +1,20 @@
 {
-  "id": "cylinder_double",
-  "name": {"en": "Double-acting cylinder", "tr": "Çift etkili silindir"},
-  "category": "Pneumatic/Actuators",
-  "tagPrefix": "-MM",
-  "tagPos": [-20, -9],
-  "pins": [{"name": "", "x": -15, "y": 10}, {"name": "", "x": 15, "y": 10}],
-  "graphics": [
-    {"type": "rect", "x": -20, "y": -5, "w": 40, "h": 10},
-    {"type": "line", "points": [[-10, -5], [-10, 5]]},
-    {"type": "line", "points": [[-8, -5], [-8, 5]]},
-    {"type": "line", "points": [[-8, 0], [30, 0]], "width": 0.7},
-    {"type": "line", "points": [[-15, 5], [-15, 10]]},
-    {"type": "line", "points": [[15, 5], [15, 10]]}
-  ]
+ "id": "cylinder_double",
+ "name": {"en": "Double-acting cylinder", "tr": "Çift etkili silindir"},
+ "category": "Pneumatic/Actuators",
+ "tagPrefix": "-MM",
+ "tagPos": [-20, -9],
+ "fieldNames": {"rating": {"en": "Bore x stroke", "tr": "Çap x strok"}},
+ "pins": [
+  {"name": "", "x": -15, "y": 10},
+  {"name": "", "x": 15, "y": 10}
+ ],
+ "graphics": [
+  {"type": "rect", "x": -20, "y": -5, "w": 40, "h": 10},
+  {"type": "line", "points": [[-10, -5], [-10, 5]]},
+  {"type": "line", "points": [[-8, -5], [-8, 5]]},
+  {"type": "line", "points": [[-8, 0], [30, 0]], "width": 0.7},
+  {"type": "line", "points": [[-15, 5], [-15, 10]]},
+  {"type": "line", "points": [[15, 5], [15, 10]]}
+ ]
 }

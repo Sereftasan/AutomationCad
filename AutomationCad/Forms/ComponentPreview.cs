@@ -43,7 +43,7 @@ namespace AutomationCad.Forms
             List<string> parts = new List<string>();
             if (p != null)
             {
-                int n = UseCount = Usage.SymbolInProject(p, d.Id).Count;
+                int n = UseCount = Usage.SymbolInProject(p, d.Id, way != null ? key : null).Count;
                 link = n == 0 ? L.T("not in this project - look in the others") : n == 1 ? L.T("once in this project - show it") : string.Format(L.T("{0} times in this project - show them"), n);
             }
             else link = "";

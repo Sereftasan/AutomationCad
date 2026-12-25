@@ -379,7 +379,7 @@ namespace AutomationCad.Core
                     issue.Fixes.Add(Fix(L.T("Take them to the connection points"), delegate { WireClean.NearPins(page, prj.Together(), true); page.Modified = true; }, true));
                 }
 
-                int own = LooseTexts.Find(pg).Count, left = LooseTexts.Leftovers(pg).Count;
+                int own = LooseTexts.Find(pg).Count + LooseTexts.Descriptions(pg, false) + LooseTexts.FindNotes(pg).Count, left = LooseTexts.Leftovers(pg).Count;
                 if (own + left > 0) { ownTexts += own; leftovers += left; untidy.Add(pg); }
 
                 int loose = WireClean.LoosePieces(pg);
