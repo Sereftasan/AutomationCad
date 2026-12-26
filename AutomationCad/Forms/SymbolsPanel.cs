@@ -10,7 +10,7 @@ namespace AutomationCad.Forms
 {
     /// <summary>
     /// The symbol library as a side panel (the toolbox): a search box, the symbols by category (double-click or drag onto the
-    /// page to place), Favorites and Recent at the bottom, and "Find uses": where the selected symbol is placed in this
+    /// page to place), Favorites at the top and Recent at the bottom, and "Find uses": where the selected symbol is placed in this
     /// project and in other projects (click a use to open its page). The favorites can be put into groups (FavoriteList): dragged there,
     /// or by the menu of the right button.
     /// </summary>
@@ -32,7 +32,7 @@ namespace AutomationCad.Forms
         private TreeNode hoverNode;
         private bool doubleClicking;
 
-        /// <summary>The groups at the bottom of the list (they are not library categories).</summary>
+        /// <summary>The groups before and after the library's own (they are not library categories).</summary>
         private sealed class SpecialGroup
         {
             public readonly string Kind;
@@ -519,6 +519,10 @@ namespace AutomationCad.Forms
             Tree.BeginUpdate();
             Tree.Nodes.Clear();
             TreeNode select = null;
+            // the favorites first: they are what is reached for most (at the bottom while there are none)
+            FavoriteList favorites = FavoriteList.Load();
+            bool any = favorites.Count > 0 || favorites.Named.Any();
+            if (any) AddFavorites(q, keep, keepParent, ref select);
             foreach (SymbolDef d in App.Lib.Listed.Where(s => s.ProjectFolder == "").OrderBy(GroupOrder).ThenBy(s => s.Category).ThenBy(s => s.Name.Get(L.Lang)))
             {
                 List<TreeNode> rows = Rows(d, q);
@@ -537,7 +541,6 @@ namespace AutomationCad.Forms
                     if ((string)node.Tag == keep && select == null && keepParent == null) select = node;
                 }
             }
-            // Favorites and Recent at the bottom
             int old = GetProject == null || GetProject() == null ? 0 : SymbolUpdate.Find(GetProject()).Count;
             oldStrip.Visible = old > 0;
             oldStrip.BackColor = Theme.WarningBack;
@@ -546,7 +549,7 @@ namespace AutomationCad.Forms
             List<string> own = OwnOnes();
             if (own.Count > 0) AddSpecial("own", L.T("Only in this drawing"), own, q, keep, keepParent, ref select);
             if (showRetired) AddSpecial("retired", L.T("Taken off the list"), App.Lib.Symbols.Values.Where(d => d.Retired && d.ProjectFolder == "" && d.Id != ComponentStore.PinId && d.Id.IndexOf('@') < 0).OrderBy(d => d.Name.Get(L.Lang)).Select(d => d.Id).ToList(), q, keep, keepParent, ref select);
-            AddFavorites(q, keep, keepParent, ref select);
+            if (!any) AddFavorites(q, keep, keepParent, ref select);
             AddSpecial("recent", L.T("Recent"), Recent, q, keep, keepParent, ref select);
             if (!first || q != "") ExpandAll(Tree.Nodes, "", folded, q != "");
             if (select == null && keep != "") select = Find(Tree.Nodes, keep);
