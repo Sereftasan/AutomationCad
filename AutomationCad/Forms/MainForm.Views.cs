@@ -212,7 +212,6 @@ namespace AutomationCad.Forms
                 DisplayStyle = ToolStripItemDisplayStyle.Image, ImageScaling = ToolStripItemImageScaling.None, AutoSize = false, Size = new Size(40, 40),
                 ShowDropDownArrow = false, ToolTipText = L.T("Program paths and settings")
             };
-            gear.DropDownItems.Add(ThemeItem());
             ToolStripMenuItem uiEn = new ToolStripMenuItem("English", null, delegate { SetUiLanguage("en"); }) { Checked = L.Lang == "en" };
             ToolStripMenuItem uiTr = new ToolStripMenuItem("T\u00fcrk\u00e7e", null, delegate { SetUiLanguage("tr"); }) { Checked = L.Lang == "tr" };
             gear.DropDownItems.Add(Sub("Program Language", uiEn, uiTr));
@@ -265,7 +264,7 @@ namespace AutomationCad.Forms
             AddNav("wirenumbers", "wire_numbers", "Wire Numbers");
             AddNav("translations", "translate", "Translations");
             AddNav("verify", "warning", "Problems");
-            AddNav("ai", "ai_request", "AI request");
+            AddNav("ai", "ai_request", "AI Request");
             nav.Height = navButtons.Count * 40 + 4;
             nav.ResumeLayout();
             foreach (KeyValuePair<string, KeyValuePair<string, bool>> b in badges) ShowBadge(b.Key);
@@ -405,13 +404,15 @@ namespace AutomationCad.Forms
                 if (!toolPages.TryGetValue(key, out p))
                 {
                     p = new ToolPage(key == "verify" ? "Problems" : w.Title) { Dock = DockStyle.Fill };
-                    p.Beside.Click += delegate { ShowView("drawing"); w.Show(); };
+                    p.Beside.Click += delegate { ShowView("drawing"); w.Show(); if (w.DockedAt == DockSpot.Bottom) dock.EnsureBottomHeight(320); };
                     w.Closed += delegate { if (view == key) ShowView("drawing"); };
+                    w.LeavesPage += delegate { p.GiveKeys(); };
                     toolPages[key] = p;
                     views.Controls.Add(p);
                 }
                 Hold(true);
                 w.AsPage(p.Body);
+                p.TakeKeys(w.Content);
                 show = p;
             }
             bool changed = view != key;
@@ -511,8 +512,12 @@ namespace AutomationCad.Forms
         }
     }
 
-    /// <summary>A page that holds one of the program's tables whole: its title (a line about it is in the footnote) and the button that puts the
-    /// table beside the drawing instead.</summary>
+    /// <summary>A table with keys of its own: they stand beside the title when it is a page, as on the Automation Suite's pages, and under the
+    /// table when it is beside the drawing.</summary>
+    public interface IPageKeys { FlowLayoutPanel Keys { get; } }
+
+    /// <summary>A page that holds one of the program's tables whole: its title (a line about it is in the footnote), its keys and the button that
+    /// puts the table beside the drawing instead.</summary>
     public class ToolPage : Panel
     {
         public readonly Panel Body = new Panel { Padding = new Padding(4, 0, 0, 0) };
@@ -528,7 +533,7 @@ namespace AutomationCad.Forms
             Body.BackColor = Theme.Window;
             Beside = Ui.IconBtn("dock_bottom", L.T("Beside the drawing"), null, 170);
             head.Controls.Add(Beside);
-            head.Resize += delegate { Beside.Location = new Point(Math.Max(300, head.Width - Beside.Width - 12), 7); head.Invalidate(); };
+            head.Resize += delegate { Arrange(); };
             head.Paint += delegate(object s, PaintEventArgs e)
             {
                 using (SolidBrush b = new SolidBrush(Theme.Window)) e.Graphics.FillRectangle(b, head.ClientRectangle);
@@ -543,8 +548,60 @@ namespace AutomationCad.Forms
             Beside.Text = L.T("Beside the drawing");
             Beside.Image = Icons.Get("dock_bottom", 20);
             Beside.Width = TextRenderer.MeasureText(Beside.Text, Theme.FontBold).Width + 64;
-            Beside.Left = Math.Max(300, head.Width - Beside.Width - 12);
-            head.Invalidate();
+            Arrange();
+        }
+
+        private const int Row = 48;
+        private FlowLayoutPanel keys;
+        private Control owner;
+        private bool arranging;
+
+        public void TakeKeys(Control table)
+        {
+            IPageKeys k = table as IPageKeys;
+            if (k == null || keys != null) { Arrange(); return; }
+            owner = table;
+            keys = k.Keys;
+            keys.AutoSize = false;
+            keys.Dock = DockStyle.None;
+            head.Controls.Add(keys);
+            keys.Layout += KeysChanged;
+            Arrange();
+        }
+
+        public void GiveKeys()
+        {
+            if (keys == null) return;
+            FlowLayoutPanel k = keys;
+            keys = null;
+            k.Layout -= KeysChanged;
+            k.Dock = DockStyle.Bottom;
+            k.WrapContents = true;
+            k.AutoSize = true;
+            owner.Controls.Add(k);                   // the last one is placed first: at the very bottom
+            Arrange();
+        }
+
+        private void KeysChanged(object s, LayoutEventArgs e) { Arrange(); }
+
+        /// <summary>The keys between the title and "Beside the drawing"; when the window is too narrow for them, in a second row.</summary>
+        private void Arrange()
+        {
+            if (arranging) return;
+            arranging = true;
+            try
+            {
+                Beside.Location = new Point(Math.Max(300, head.Width - Beside.Width - 12), 7);
+                if (keys == null) { head.Height = Row; return; }
+                int x = TextRenderer.MeasureText(L.T(title), Theme.PageTitle).Width + 30, room = Beside.Left - x - 8;
+                keys.WrapContents = false;
+                bool one = keys.GetPreferredSize(new Size(20000, 0)).Width <= room;
+                keys.WrapContents = !one;
+                int h = one ? Row - 4 : keys.GetPreferredSize(new Size(Math.Max(200, head.Width - 12), 0)).Height;
+                keys.Bounds = one ? new Rectangle(x, 0, room, h) : new Rectangle(4, Row - 2, Math.Max(200, head.Width - 12), h);
+                head.Height = one ? Row : Row + h;
+            }
+            finally { arranging = false; head.Invalidate(); }
         }
     }
 }

@@ -278,7 +278,7 @@ namespace AutomationCad.Core
                     {
                         if (lib.FindSymbol(s.Symbol) == null)
                         {
-                            Issue issue = add(true, pg, e, string.Format(L.T("Symbol '{0}' is not in the library."), s.Symbol));
+                            Issue issue = add(true, pg, e, string.Format(L.T("Component '{0}' is not in the library."), s.Symbol));
                             issue.Fixes.Add(Fix(L.T("Delete this part"), delegate { page.Entities.Remove(ent); page.Modified = true; }, false));
                         }
                         if (s.Component != "" && lib.FindComponent(s.Component) == null && Stock.Find(s.Component) == null)

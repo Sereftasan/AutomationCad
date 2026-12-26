@@ -699,7 +699,7 @@ namespace AutomationCad.Core
         /// <summary>Whether the value stands under the tag: for components whose drawing has no place of its own for it.</summary>
         public bool HasValue { get { SymbolDef d = Def; return d != null && d.ValueName != null; } }
 
-        [Category("Symbol"), DisplayName("Value"), Description("What this one is set or made for, e.g. 10A, 1.5kW, 24VDC 10A. It is shown under the tag and can be another one at each place.")]
+        [Category("Component"), DisplayName("Value"), Description("What this one is set or made for, e.g. 10A, 1.5kW, 24VDC 10A. It is shown under the tag and can be another one at each place.")]
         public string Value
         {
             get { TextEntity f = FieldText(ValueField); return f == null ? "" : f.DisplayText; }
@@ -748,22 +748,34 @@ namespace AutomationCad.Core
 
         public override string TypeName { get { return "symbol"; } }
 
-        [Category("Symbol"), Description("Id of the symbol in the library.")]
+        [Category("Component"), DisplayName("Component"), Description("Id of the component in the library.")]
         [TypeConverter(typeof(SymbolIdConverter))]
         public string Symbol { get; set; }
 
-        [Category("Symbol"), Description("Device tag, e.g. -K1, -Q2, -Y3.")]
+        [Category("Component"), Description("Device tag, e.g. -K1, -Q2, -Y3.")]
         public string Tag { get; set; }
 
-        [Category("Symbol"), Description("Part number from the component database (used for the bill of materials).")]
+        [Category("Component"), DisplayName("Part number"), Description("Part number from the component database (used for the bill of materials).")]
         [TypeConverter(typeof(ComponentConverter))]
         public string Component { get; set; }
 
-        [Category("Symbol"), Description("Short function text shown under the tag.")]
+        [Category("Component"), Description("Short function text shown under the tag.")]
         public string Description { get; set; }
 
-        [Category("Symbol"), DisplayName("Terminal numbers"), Description("This device's own terminal numbers in the order of the connection points, with a blank between them, e.g. 23 24. Empty: those of the component.")]
+        [Category("Component"), DisplayName("Terminal numbers"), Description("This device's own terminal numbers in the order of the connection points, with a blank between them, e.g. 23 24. Empty: those of the component.")]
         public string Terminals { get; set; }
+
+        /// <summary>Its tag, or its name in the library when it has none.</summary>
+        [Browsable(false)]
+        public string Called
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(Tag)) return Tag;
+                string n = Def == null ? "" : Def.Name.Get(L.Lang);
+                return n != "" ? n : Symbol;
+            }
+        }
 
         /// <summary>The number or name of a connection point: this device's own one, otherwise the component's.</summary>
         public string PinName(int i)

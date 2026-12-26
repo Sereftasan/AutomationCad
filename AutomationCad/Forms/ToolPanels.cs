@@ -175,8 +175,10 @@ namespace AutomationCad.Forms
     /// Every device of the project with its parts. Tag, description and part number are changed right in the table: a new
     /// tag goes to all parts of the device. Selecting a line shows the device; Renumber gives new tags in drawing order.
     /// </summary>
-    public class DevicesPanel : UserControl
+    public class DevicesPanel : UserControl, IPageKeys
     {
+        public FlowLayoutPanel Keys { get; private set; }
+
         private readonly SmartGrid table = new SmartGrid();
         private readonly CheckBox showTerminals = new CheckBox();
         private List<Device> devices = new List<Device>();
@@ -239,12 +241,11 @@ namespace AutomationCad.Forms
             showTerminals.AutoSize = true;
             showTerminals.Margin = new Padding(12, 10, 3, 3);
             showTerminals.CheckedChanged += delegate { Fill(); };
-            Button refresh = Ui.Btn(L.T("Refresh"), delegate { Fill(); }, 100);
-            Button renumber = Ui.Btn(L.T("Renumber Devices..."), delegate { if (Renumber != null) Renumber(); }, 240);
-            FlowLayoutPanel buttons = Ui.Row(DockStyle.Bottom, refresh, renumber, showTerminals);
-            buttons.AutoSize = true;
-            buttons.WrapContents = true;
-            Ui.Add(this, buttons, DockStyle.Bottom);
+            Button renumber = Ui.IconBtn("renumber", L.T("Renumber Devices..."), delegate { if (Renumber != null) Renumber(); }, 0);
+            Keys = Ui.Row(DockStyle.Bottom, renumber, showTerminals);
+            Keys.AutoSize = true;
+            Keys.WrapContents = true;
+            Ui.Add(this, Keys, DockStyle.Bottom);
             Ui.Add(this, table, DockStyle.Fill);
             table.BringToFront();
             VisibleChanged += delegate { if (Visible && !Held) Fill(); };
@@ -449,7 +450,7 @@ namespace AutomationCad.Forms
             ClientSize = new Size(520, 300);
             Label intro = new Label
             {
-                Text = string.Format(L.T("The {0} selected part(s) are saved in the library and can be inserted on any page of any project (Library > Insert Macro). Inserted symbols get new tags."), parts),
+                Text = string.Format(L.T("The {0} selected part(s) are saved in the library and can be inserted on any page of any project (Library > Insert Macro). Inserted components get new tags."), parts),
                 ForeColor = Theme.SubText
             };
             intro.SetBounds(14, 10, 490, 50);
@@ -628,7 +629,7 @@ namespace AutomationCad.Forms
 
             Label intro = new Label
             {
-                Text = L.T("Paste the I/O list from Excel into the table (Ctrl+V or the button), or load a CSV file. Columns: address (X0, Y0, I0.0 ...), description, tag (-B1, -S2, -Y3 ...), symbol (optional). An empty address continues from the line above. One page per 8 (or 16) addresses; inputs and outputs get their own pages."),
+                Text = L.T("Paste the I/O list from Excel into the table (Ctrl+V or the button), or load a CSV file. Columns: address (X0, Y0, I0.0 ...), description, tag (-B1, -S2, -Y3 ...), component (optional). An empty address continues from the line above. One page per 8 (or 16) addresses; inputs and outputs get their own pages."),
                 Dock = DockStyle.Top, Height = 56, Padding = new Padding(12, 10, 12, 0), ForeColor = Theme.SubText
             };
 
@@ -640,7 +641,7 @@ namespace AutomationCad.Forms
             grid.Columns.Add("addr", L.T("Address"));
             grid.Columns.Add("desc", L.T("Description"));
             grid.Columns.Add("tag", L.T("Tag"));
-            grid.Columns.Add("sym", L.T("Symbol (optional)"));
+            grid.Columns.Add("sym", L.T("Component (optional)"));
             grid.Columns[0].FillWeight = 14; grid.Columns[1].FillWeight = 50; grid.Columns[2].FillWeight = 14; grid.Columns[3].FillWeight = 22;
             grid.KeyDown += delegate(object s, KeyEventArgs e)
             {
@@ -696,13 +697,13 @@ namespace AutomationCad.Forms
             Row(set, L.T("Terminal strip (empty = none):"), strip);
             Row(set, L.T("Supply (+):"), plus);
             Row(set, L.T("Supply (0V):"), minus);
-            Row(set, L.T("Input symbol:"), inSym);
-            Row(set, L.T("Output symbol:"), outSym);
+            Row(set, L.T("Input component:"), inSym);
+            Row(set, L.T("Output component:"), outSym);
             set.Controls.Add(octal); set.SetColumnSpan(octal, 2);
             set.Controls.Add(wireNo); set.SetColumnSpan(wireNo, 2);
             Label symHint = new Label
             {
-                Text = L.T("Without a symbol column the tag letter chooses: -B sensor, -S push button, -K contact; outputs -Y valve coil, -H lamp, -K / -Q contactor coil."),
+                Text = L.T("Without a component column the tag letter chooses: -B sensor, -S push button, -K contact; outputs -Y valve coil, -H lamp, -K / -Q contactor coil."),
                 AutoSize = true, MaximumSize = new Size(300, 0), ForeColor = Theme.SubText, Margin = new Padding(3, 10, 3, 3)
             };
             set.Controls.Add(symHint); set.SetColumnSpan(symHint, 2);

@@ -12,8 +12,10 @@ namespace AutomationCad.Forms
     /// part, the wire number, the function text in every language), a device typed at a free terminal is drawn there. Beside
     /// it what the PLC program and the HMI have, and what changed there since the drawing was last compared with them.
     /// </summary>
-    public class IoPanel : UserControl
+    public class IoPanel : UserControl, IPageKeys
     {
+        public FlowLayoutPanel Keys { get; private set; }
+
         private readonly SmartGrid table = new SmartGrid();
         private readonly Label status = new Label { AutoSize = true, Margin = new Padding(12, 10, 3, 3) };
         private readonly Label machineLine = new Label { Dock = DockStyle.Top, Height = 30, Padding = new Padding(10, 7, 10, 0), AutoEllipsis = true };
@@ -61,14 +63,13 @@ namespace AutomationCad.Forms
             freeToo.CheckedChanged += delegate { Fill(); };
             take = Ui.IconBtn("check", L.T("Draw the changes"), delegate { Take(true); }, 190, true);
             right = Ui.Btn(L.T("The drawing is right"), delegate { Take(false); }, 180);
-            Button refresh = Ui.Btn(L.T("Refresh"), delegate { Fill(); }, 100);
-            FlowLayoutPanel buttons = Ui.Row(DockStyle.Bottom, take, right, refresh, onlyChanged, freeToo, status);
-            buttons.AutoSize = true;
-            buttons.WrapContents = true;
+            Keys = Ui.Row(DockStyle.Bottom, take, right, onlyChanged, freeToo, status);
+            Keys.AutoSize = true;
+            Keys.WrapContents = true;
             status.ForeColor = machineLine.ForeColor = Theme.SubText;
             machineLine.BackColor = Theme.Window;
             Ui.Add(this, machineLine, DockStyle.Top);
-            Ui.Add(this, buttons, DockStyle.Bottom);
+            Ui.Add(this, Keys, DockStyle.Bottom);
             Ui.Add(this, table, DockStyle.Fill);
             table.BringToFront();
             VisibleChanged += delegate { if (Visible && !Held) Fill(); };
@@ -171,10 +172,10 @@ namespace AutomationCad.Forms
             if (other && keep >= 0 && keep < g.Rows.Count && g.Rows[keep].Visible) g.CurrentCell = g.Rows[keep].Cells[Math.Min(col, g.Columns.Count - 1)];
             if (other && first >= 0 && first < g.Rows.Count && g.Rows[first].Visible) try { g.FirstDisplayedScrollingRowIndex = first; } catch (InvalidOperationException) { }
             filling = false;
-            machineLine.Text = p == null ? "" : machine == null
-                ? L.T("To see the PLC and the HMI here too, open the machine with this drawing in the Automation Suite once.")
-                : string.Format(L.T("Machine {0}, read by the Automation Suite {1}"), machine.Name, machine.Synced);
-            status.Text = string.Format(L.T("{0} terminals, {1} used, {2} free"), lines.Count, lines.Count(l => !l.Free), lines.Count(l => l.Free)) + (changes.Count > 0 ? "  \u00b7  " + string.Format(L.T("{0} changes"), changes.Count) : "");
+            machineLine.Visible = p != null && machine == null;
+            machineLine.Text = L.T("To see the PLC and the HMI here too, open the machine with this drawing in the Automation Suite once.");
+            status.Text = string.Format(L.T("{0} terminals, {1} used, {2} free"), lines.Count, lines.Count(l => !l.Free), lines.Count(l => l.Free)) + (changes.Count > 0 ? "  \u00b7  " + string.Format(L.T("{0} changes"), changes.Count) : "")
+                + (machine != null ? "  \u00b7  " + string.Format(L.T("Machine {0}, {1}"), machine.Name, machine.Synced) : "");
             Buttons();
         }
 

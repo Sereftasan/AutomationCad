@@ -13,8 +13,10 @@ namespace AutomationCad.Forms
     /// that get a number; unticked ones can be marked "no number needed" so they are not offered again.
     /// Shown in a tool window (floating over the drawing or docked); selecting a line shows its wires on the page.
     /// </summary>
-    public class WireNumbersPanel : UserControl
+    public class WireNumbersPanel : UserControl, IPageKeys
     {
+        public FlowLayoutPanel Keys { get; private set; }
+
         private class Net
         {
             public Page Page;
@@ -65,9 +67,8 @@ namespace AutomationCad.Forms
             minLength.Margin = new Padding(3, 5, 18, 3);
             minLength.Maximum = 1000;
             minLength.Value = (decimal)App.Settings.Num("wireNumberMinLength", 10);
-            Button propose = Ui.Btn(L.T("Propose again"), delegate { Propose(); }, 140);
-            Button refresh = Ui.Btn(L.T("Refresh list"), delegate { Fill(); }, 120);
-            foreach (Control c in new Control[] { sequential, start, pageBased, lMin, minLength, propose, refresh }) top.Controls.Add(c);
+            Button propose = Ui.IconBtn("reload", L.T("Propose again"), delegate { Fill(); }, 0);
+            foreach (Control c in new Control[] { sequential, start, pageBased, lMin, minLength }) top.Controls.Add(c);
             sequential.CheckedChanged += delegate { if (!filling) Propose(); };
             start.ValueChanged += delegate { if (!filling) Propose(); };
             minLength.ValueChanged += delegate { if (!filling) Propose(); };
@@ -91,24 +92,23 @@ namespace AutomationCad.Forms
                 Net n = g.CurrentRow != null ? g.CurrentRow.Tag as Net : null;
                 if (n != null && ShowWires != null) ShowWires(n.Page, n.Open.Cast<Entity>().ToList());
             };
-            g.CurrentCellDirtyStateChanged += delegate { if (g.IsCurrentCellDirty) g.CommitEdit(DataGridViewDataErrorContexts.Commit); };
+            g.CurrentCellDirtyStateChanged += delegate { if (g.IsCurrentCellDirty) { typed = true; g.CommitEdit(DataGridViewDataErrorContexts.Commit); } };
 
-            markRest.Text = L.T("Mark the unticked wires as 'no number needed' (they are not offered again)");
+            markRest.Text = L.T("The unticked need no number");
             markRest.Checked = true;
             markRest.AutoSize = true;
             markRest.Margin = new Padding(12, 10, 3, 3);
-            showMarked.Text = L.T("Also show wires marked 'no number needed'");
+            showMarked.Text = L.T("Show those that need none");
             showMarked.AutoSize = true;
             showMarked.Margin = new Padding(12, 10, 3, 3);
             showMarked.CheckedChanged += delegate { Fill(); };
 
-            Button apply = Ui.Btn(L.T("Apply"), delegate { if (Apply()) { if (Changed != null) Changed(); Fill(); } }, 110);
-            Theme.Style(apply, true);
-            FlowLayoutPanel buttons = Ui.Row(DockStyle.Bottom, apply, markRest, showMarked);
-            buttons.AutoSize = true;
-            buttons.WrapContents = true;
+            Button apply = Ui.IconBtn("check", L.T("Number them"), delegate { if (Apply()) { if (Changed != null) Changed(); Fill(); } }, 0, true);
+            Keys = Ui.Row(DockStyle.Bottom, apply, propose, markRest, showMarked);
+            Keys.AutoSize = true;
+            Keys.WrapContents = true;
             Ui.Add(this, top, DockStyle.Top);
-            Ui.Add(this, buttons, DockStyle.Bottom);
+            Ui.Add(this, Keys, DockStyle.Bottom);
             Ui.Add(this, table, DockStyle.Fill);
             table.BringToFront();
             // the pages may have changed while the window was hidden
@@ -125,8 +125,14 @@ namespace AutomationCad.Forms
         /// <summary>The main window shows the page first and fills it then: not a second time by itself.</summary>
         public bool Held;
 
+        private bool typed;                      // numbers or ticks changed by hand and not given to the wires yet
+
+        /// <summary>The drawing was changed: the list follows, unless something in it was changed by hand.</summary>
+        public void Follow() { if (!typed) Fill(); }
+
         public void Fill()
         {
+            typed = false;
             nets.Clear();
             if (project == null) { table.Grid.Rows.Clear(); return; }
             Func<string, string, bool> together = project.Together();
@@ -163,7 +169,7 @@ namespace AutomationCad.Forms
                 if (n.Page != of) { of = n.Page; pins = WireTools.PinsOf(of, e => true); }
                 List<string> ends = WireTools.Ends(pins, n.Wires);
                 string note = n.Existing != "" ? L.T("same potential as") + " " + n.Existing : n.Open.Any(w => w.NoNumber) ? L.T("marked: no number needed") : "";
-                data.Add(new object[] { n.Use, n.Page.Id, ends.Count > 0 ? string.Join("  –  ", ends) : L.T("(not connected to a symbol)"),
+                data.Add(new object[] { n.Use, n.Page.Id, ends.Count > 0 ? string.Join("  –  ", ends) : L.T("(not connected to a component)"),
                     n.Open.Count == n.Wires.Count ? n.Wires.Count.ToString() : n.Open.Count + " / " + n.Wires.Count,
                     Math.Round(n.Length).ToString(CultureInfo.InvariantCulture), n.Number, note });
             }
@@ -274,7 +280,7 @@ namespace AutomationCad.Forms
             for (int i = 0; i < pieces.Count; i++)
             {
                 List<string> ends = WireTools.Ends(page, new[] { pieces[i] }, e => true);
-                string desc = ends.Count > 0 ? string.Join("  –  ", ends) : L.T("(not connected to a symbol)");
+                string desc = ends.Count > 0 ? string.Join("  –  ", ends) : L.T("(not connected to a component)");
                 t.Controls.Add(new Label { Text = (i + 1) + ".  " + desc, AutoSize = false, Height = 28, Width = 330, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true });
                 string proposal = i == 0 ? originalLabel : WireTools.NextLabel(originalLabel, used.Contains);
                 if (proposal != "") used.Add(proposal);

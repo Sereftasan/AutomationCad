@@ -82,10 +82,10 @@ namespace AutomationCad.Forms
             Label pagesHint = new Label { Text = L.T("empty = all, or 1-5, 12"), ForeColor = Theme.SubText, TextAlign = ContentAlignment.TopLeft };
             pagesHint.SetBounds(196, 118, 186, 20);
             incMachine.SetBounds(12, 140, 370, 22);
-            Label lSym = new Label { Text = L.T("Symbol library:"), TextAlign = ContentAlignment.MiddleLeft };
+            Label lSym = new Label { Text = L.T("Component library:"), TextAlign = ContentAlignment.MiddleLeft };
             lSym.SetBounds(12, 172, 130, 24);
             symbolDetail.DropDownStyle = ComboBoxStyle.DropDownList;
-            symbolDetail.Items.AddRange(new object[] { L.T("Not included"), L.T("Summary (ids and pins)"), L.T("Full symbol files") });
+            symbolDetail.Items.AddRange(new object[] { L.T("Not included"), L.T("Summary (ids and pins)"), L.T("Full component files") });
             symbolDetail.SelectedIndex = 1;
             symbolDetail.SetBounds(146, 172, 236, 24);
             gInc.Controls.AddRange(new Control[] { incFormat, incComponents, incTranslations, incProject, pagesBox, pagesHint, incMachine, lSym, symbolDetail });

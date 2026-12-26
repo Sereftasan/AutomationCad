@@ -151,7 +151,7 @@ namespace AutomationCad.Forms
         {
             this.draft = draft;
             Theme.Apply(this);
-            Text = draft.FromExplode != null ? L.T("Save Symbol") + " - " + draft.Id : L.T("Create Symbol");
+            Text = draft.FromExplode != null ? L.T("Save Component") + " - " + draft.Id : L.T("Create Component");
             StartPosition = FormStartPosition.CenterParent;
             ShowInTaskbar = false;
             MinimizeBox = false;
@@ -163,7 +163,7 @@ namespace AutomationCad.Forms
             TableLayoutPanel fields = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Dock = DockStyle.Top, Padding = new Padding(0, 0, 0, 6) };
             fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
             fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            AddField(fields, L.T("Symbol id:"), idBox);
+            AddField(fields, L.T("Component id:"), idBox);
             AddField(fields, L.T("Name:"), nameBox);
             AddField(fields, L.T("Category:"), categoryBox);
             AddField(fields, L.T("Tag prefix:"), prefixBox);
@@ -179,7 +179,7 @@ namespace AutomationCad.Forms
 
             pinNamesBox.Text = L.T("Show the names of the connection points");
             uniqueBox.Text = L.T("Terminal / connector: the tag may exist only once");
-            replaceBox.Text = L.T("Replace the selected parts on the page with the new symbol");
+            replaceBox.Text = L.T("Replace the selected parts on the page with the new component");
             pinNamesBox.Checked = draft.ShowPinNames;
             uniqueBox.Checked = draft.Unique;
             replaceBox.Checked = true;
@@ -252,7 +252,7 @@ namespace AutomationCad.Forms
             Panel left = new Panel { Padding = new Padding(10), BackColor = Theme.Window };
             Label hint = new Label
             {
-                Text = L.T("The blue cross is the point the symbol is placed with. Red rings are connection points: wires connect there."),
+                Text = L.T("The blue cross is the point the component is placed with. Red rings are connection points: wires connect there."),
                 Height = 26, ForeColor = Theme.SubText, TextAlign = ContentAlignment.MiddleLeft
             };
             coords.Height = 22;
@@ -291,7 +291,7 @@ namespace AutomationCad.Forms
             string id = idBox.Text.Trim();
             if (id == "" || !id.All(c => char.IsLetterOrDigit(c) || c == '_' || c == '-'))
             {
-                Ui.Error(this, L.T("The symbol id may contain only letters, digits, _ and -."));
+                Ui.Error(this, L.T("The component id may contain only letters, digits, _ and -."));
                 return;
             }
             List<string> names = draft.Pins.Select(p => p.Name).Where(n => n != "").ToList();
@@ -309,7 +309,7 @@ namespace AutomationCad.Forms
             if (existing != null)
             {
                 int uses = App.Project != null ? App.Project.Pages.Sum(pg => pg.Entities.OfType<SymbolEntity>().Count(s => string.Equals(s.Symbol, id, StringComparison.OrdinalIgnoreCase))) : 0;
-                if (!Ui.Confirm(this, string.Format(L.T("Symbol '{0}' already exists in the library. Replace it? It is used {1} times in this project. Where wires end on connection points that moved, the drawings keep the earlier one."), id, uses)))
+                if (!Ui.Confirm(this, string.Format(L.T("Component '{0}' already exists in the library. Replace it? It is used {1} times in this project. Where wires end on connection points that moved, the drawings keep the earlier one."), id, uses)))
                     return;
             }
             draft.Id = id;

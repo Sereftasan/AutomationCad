@@ -165,7 +165,8 @@ namespace AutomationCad.Forms
             canvas.FollowWire = FollowWire;
             canvas.SelectionChanged += delegate { if (follow != null && follow.Visible && canvas.Selection.Count > 0) FollowNow(); };
             canvas.SelectionChanged += delegate { UpdateProperties(); if (canvas.Selection.Count == 1) symbolsPanel.Mark(canvas.Selection[0] as SymbolEntity); };
-            canvas.PageChanged += delegate { KeepRails(); UpdateTitle(); pageTabs.Invalidate(); };
+            canvas.PageChanged += delegate { KeepRails(); UpdateTitle(); pageTabs.Invalidate(); besideTimer.Stop(); besideTimer.Start(); };
+            besideTimer.Tick += delegate { besideTimer.Stop(); FollowBeside(); };
             canvas.ViewMoved += delegate { UpdateZoom(); };
             canvas.ToolChanged += delegate { UpdateToolButtons(); };
             canvas.PasteOther = delegate
@@ -315,11 +316,6 @@ namespace AutomationCad.Forms
         {
             // ----- menu bar
             menu.Items.Clear();
-            ToolStripMenuItem uiEn = Item("English", delegate { SetUiLanguage("en"); });
-            uiEn.Checked = L.Lang == "en";
-            ToolStripMenuItem uiTr = new ToolStripMenuItem("Türkçe", null, delegate { SetUiLanguage("tr"); });
-            uiTr.Checked = L.Lang == "tr";
-
             ToolStripMenuItem recent = Sub("Recent Projects");
             foreach (string folder in App.GetList("recentProjects").Where(f => File.Exists(Path.Combine(f, "project.json"))).Take(12))
             {
@@ -337,16 +333,16 @@ namespace AutomationCad.Forms
                 Item("Close Project", delegate { if (project != null) CloseProject(project); }, "close"),
                 Item("Reload from Disk", delegate { Reload(true); }, "reload", Keys.F5),
                 new ToolStripSeparator(),
-                Item("Version History...", delegate { ShowHistory(); }, "history"),
-                new ToolStripSeparator(),
                 Item("Project Properties...", delegate { ProjectProperties(); }, "settings"),
                 Item("Open Project Folder", delegate { if (project != null) OpenFolder(project.Folder); }, "folder"),
+                Item("Version History...", delegate { ShowHistory(); }, "history"),
                 new ToolStripSeparator(),
                 Item("Print...", delegate { Print(false); }, "print", Keys.Control | Keys.P),
                 Item("Save as PDF...", delegate { Print(true); }, "export", Keys.Control | Keys.Alt | Keys.P),
                 Item("Export Bill of Materials (CSV)...", delegate { ExportBom(); }, "table"),
                 Item("Export Page as DXF (AutoCAD)...", delegate { ExportDxf(false); }, "dxf"),
                 Item("Export All Pages as DXF...", delegate { ExportDxf(true); }, "dxf"),
+                Item("Export Shown Combination as Project...", delegate { ExportCombination(); }, "export"),
                 new ToolStripSeparator(),
                 Item("Exit", delegate { Close(); })));
 
@@ -368,11 +364,13 @@ namespace AutomationCad.Forms
                 Item("Mirror Left / Right", delegate { canvas.MirrorSelection(); }, "mirror", Keys.None, "M"),
                 Item("Flip Upside Down", delegate { canvas.FlipSelection(); }, "flip_v", Keys.None, "Shift+M"),
                 new ToolStripSeparator(),
-                Item("Create Symbol from Selection...", delegate { CreateSymbol(); }, "make_symbol"),
-                Item("Explode Symbol (to change it)", delegate { ExplodeSymbol(); }, "explode"),
+                Item("Create Component from Selection...", delegate { CreateSymbol(); }, "make_symbol"),
+                Item("Explode Component (to change it)", delegate { ExplodeSymbol(); }, "explode"),
                 Item("Save Selection as Macro...", delegate { SaveMacro(); }, "macro_save"),
+                Item("Insert Macro...", delegate { InsertMacro(); }, "macro", Keys.Control | Keys.M),
                 new ToolStripSeparator(),
-                Item("Trim (cut away parts of lines and wires)", delegate { canvas.SetTool(CadTool.Trim); canvas.Focus(); }, "trim", Keys.None, "T")));
+                Item("Trim (cut away parts of lines and wires)", delegate { canvas.SetTool(CadTool.Trim); canvas.Focus(); }, "trim", Keys.None, "T"),
+                AutoBreakItem()));
 
             menu.Items.Add(Sub("&Page",
                 Item("Add Page...", delegate { AddPage(); }, "add"),
@@ -387,71 +385,62 @@ namespace AutomationCad.Forms
                 Item("Renumber Pages", delegate { RenumberPages(); }, "renumber")));
 
             menu.Items.Add(Sub("&View",
-                Item("Home", delegate { ShowView("home"); }, "cube", Keys.Alt | Keys.Home),
-                Item("Drawing", delegate { ShowView("drawing"); }, "pages", Keys.Alt | Keys.D1),
+                Item("Home", delegate { ShowView("home"); }, "cube", Keys.None, "Ctrl+1"),
+                Item("Drawing", delegate { ShowView("drawing"); }, "pages", Keys.None, "Ctrl+2"),
+                Item("Devices", delegate { ShowView("devices"); }, "devices", Keys.None, "Ctrl+3"),
+                Item("Inputs / Outputs", delegate { ShowView("io"); }, "plc", Keys.None, "Ctrl+4"),
+                Item("Wire Numbers", delegate { ShowView("wirenumbers"); }, "wire_numbers", Keys.None, "Ctrl+5"),
+                Item("Translations", delegate { ShowView("translations"); }, "translate", Keys.None, "Ctrl+6"),
+                Item("Problems", delegate { ShowView("verify"); }, "warning", Keys.None, "Ctrl+7"),
                 new ToolStripSeparator(),
                 sideListItem = Item("Side List", delegate { ToggleSideList(); }, "dock_left", Keys.Control | Keys.B),
+                Sub("Side Panels",
+                    Item("Components", delegate { dock.Activate("symbols"); }, "symbols", Keys.None, "7"),
+                    Item("Properties", delegate { dock.Activate("properties"); }, "properties", Keys.None, "F4"),
+                    Item("Options", delegate { dock.Activate("options"); }, "options")),
                 focusItem = Item("Full Screen", delegate { SetFocusMode(!focusMode); }, "float", Keys.F11),
                 new ToolStripSeparator(),
                 Item("Zoom to Fit", delegate { canvas.ZoomFit(); }, "zoom_fit", Keys.None, "F"),
-                Item("Zoom In", delegate { canvas.ZoomBy(1.2f); }, null, Keys.None, "+"),
-                Item("Zoom Out", delegate { canvas.ZoomBy(1 / 1.2f); }, null, Keys.None, "-"),
                 Item("Fit the Width", delegate { canvas.ZoomWidth(); }, "zoom_width", Keys.None, "W"),
                 Item("Whole Sheet / Back to the Working Zoom", delegate { canvas.ToggleZoom(); }, null, Keys.None, "Z"),
+                Item("Zoom In", delegate { canvas.ZoomBy(1.2f); }, null, Keys.None, "+"),
+                Item("Zoom Out", delegate { canvas.ZoomBy(1 / 1.2f); }, null, Keys.None, "-"),
+                WheelItem(),
+                new ToolStripSeparator(),
                 Item("Follow the Wire", delegate { FollowWire(); }, "potential", Keys.None, "G"),
                 Item("Page Before", delegate { StepPage(-1); }, "page_before", Keys.None, "PageUp"),
                 Item("Next Page", delegate { StepPage(1); }, "page_next", Keys.None, "PageDown"),
-                WheelItem(),
+                new ToolStripSeparator(),
                 Item("Show Grid", delegate { ToggleGrid(); }, "grid"),
                 Item("Snap to Grid (2.5 mm)", delegate { ToggleSnap(); }, "snap"),
                 pinsItem = Item("Show Connection Points", delegate { TogglePins(); }, "pins"),
                 Item("Show Open Wire Ends", delegate { ToggleOpenEnds(); }, "open_ends"),
                 XrefItem(),
-                AutoBreakItem(),
                 Item("Show Page Names", delegate { TogglePageNames(); }, "names"),
                 new ToolStripSeparator(),
-                Sub("Side Panels",
-                    Item("Toolbox", delegate { dock.Activate("symbols"); }, "symbols"),
-                    Item("Properties", delegate { dock.Activate("properties"); }, "properties", Keys.None, "F4"),
-                    Item("Options", delegate { dock.Activate("options"); }, "options"),
-                    Item("Translations", delegate { EditTranslations(null); }, "translate")),
-                new ToolStripSeparator(),
-                ThemeItem(),
-                Sub("Program Language", uiEn, uiTr)));
+                ThemeItem()));
 
             menu.Items.Add(Sub("&Tools",
-                Item("Verify Project", delegate { ShowVerify(); }, "verify", Keys.F8),
-                Item("Export Shown Combination as Project...", delegate { ExportCombination(); }, "export"),
-                new ToolStripSeparator(),
-                Item("Wire Numbers...", delegate { ShowWireNumbers(); }, "wire_numbers"),
-                Item("Tidy up the Drawing...", delegate { TidyWires(); }, "potential"),
-                Item("Connection numbers (used, free, twice)...", delegate { ShowNumbers(); }, "table", Keys.Control | Keys.T),
-                Item("Devices...", delegate { ShowDevices(); }, "devices", Keys.Control | Keys.D),
+                Item("Check the Project", delegate { ShowVerify(); }, "verify", Keys.F8),
+                Item("Tidy up the Drawing...", delegate { TidyWires(); }, "check"),
+                Item("Connection Numbers (used, free, twice)...", delegate { ShowNumbers(); }, "table", Keys.Control | Keys.T),
                 Item("Renumber Devices...", delegate { RenumberDevices(); }, "renumber"),
                 Item("Cables...", delegate { EditCables(); }, "cable"),
                 new ToolStripSeparator(),
                 Item("PLC Inputs / Outputs from a List...", delegate { PlcIoPages(); }, "plc"),
-                Item("Insert Macro...", delegate { InsertMacro(); }, "macro", Keys.Control | Keys.M),
-                Item("Parameter table...", delegate { NewTable(); }, "table"),
+                Item("Parameter Table...", delegate { NewTable(); }, "table"),
                 new ToolStripSeparator(),
                 Item("Generate Lists (parts, terminals, wires, contents)...", delegate { GenerateLists(); }, "lists"),
-                Item("Update Lists", delegate { UpdateLists(); }, "reload", Keys.F9),
-                new ToolStripSeparator(),
-                Item("Translations...", delegate { EditTranslations(null); }, "translate"),
-                Item("Version History...", delegate { ShowHistory(); }, "history")));
+                Item("Update Lists", delegate { UpdateLists(); }, "reload", Keys.F9)));
 
             menu.Items.Add(Sub("&Library",
                 Item("Component Database...", delegate { EditComponents(); }, "database"),
-                Item("Import Components (JSON / CSV)...", delegate { ImportComponents(); }, "ai_import"),
-                Item("Translations...", delegate { EditTranslations(null); }, "translate"),
-                new ToolStripSeparator(),
-                Item("Create Symbol from Selection...", delegate { CreateSymbol(); }, "make_symbol"),
-                Item("Insert Macro...", delegate { InsertMacro(); }, "macro"),
-                Item("Save Selection as Macro...", delegate { SaveMacro(); }, "macro_save"),
                 Item("Stock List...", delegate { using (StockForm f = new StockForm(false, "")) f.ShowDialog(this); }, "lists"),
-                Item("Open Library Folder", delegate { OpenFolder(App.LibraryPath); }, "folder"),
+                Item("Import Components (JSON / CSV)...", delegate { ImportComponents(); }, "ai_import"),
+                new ToolStripSeparator(),
                 Item("Update Components of this Drawing...", delegate { UpdateComponents(); }, "reload"),
-                Item("Reload Library", delegate { ReloadLibrary(); }, "reload")));
+                Item("Reload Library", delegate { ReloadLibrary(); }, "reload"),
+                Item("Open Library Folder", delegate { OpenFolder(App.LibraryPath); }, "folder")));
 
             menu.Items.Add(Sub("&AI",
                 Item("New AI Request...", delegate { AiRequest(); }, "ai_request", Keys.Control | Keys.R),
@@ -488,7 +477,7 @@ namespace AutomationCad.Forms
             Tool("wire_numbers", "Wire Numbers...", "Wire numbers", delegate { ShowWireNumbers(); }, null, "Number the wires that have no number yet.");
             Tool("translate", "Translations...", "Translations", delegate { EditTranslations(null); }, null, "Open the translations of the drawing texts.");
             Tool("lists", "Generate Lists (parts, terminals, wires, contents)...", "Lists", delegate { GenerateLists(); }, null, "Make the parts list, the terminal, wire and cable lists and the table of contents as pages of the project.");
-            Tool("verify", "Verify Project", "Verify", delegate { ShowVerify(); }, "F8", "Check the project for problems, with suggested corrections.");
+            Tool("verify", "Check the Project", "Check", delegate { ShowVerify(); }, "F8", "Check the project for problems, with suggested corrections.");
             Group();
             Tool("ai_request", "AI Request", "Ask AI", delegate { AiRequest(); }, "Ctrl+R", "Make a prompt for an AI chat from your request and the project files.");
             Tool("ai_import", "Import AI Response", "AI import", delegate { AiImport(); }, "Ctrl+I", "Paste the answer of the AI and write the files it contains.");
@@ -529,7 +518,7 @@ namespace AutomationCad.Forms
             AddToolButton(CadTool.Rect, "rect", "Rectangle", "Rectangle", "4", "Click two opposite corners.");
             AddToolButton(CadTool.Circle, "circle", "Circle", "Circle", "5", "Click the centre, then a point on the circle.");
             AddToolButton(CadTool.Text, "text", "Text", "Text", "6", "Click where the text goes, then type it.");
-            Tool("symbols", "Symbol", "Symbol", delegate { ShowComponents(); }, "7", "Open the components: double-click one or drag it onto the page. In full screen a second click puts them away.");
+            Tool("symbols", "Component", "Component", delegate { ShowComponents(); }, "7", "Open the components: double-click one or drag it onto the page. In full screen a second click puts them away.");
             Tool("table", "Parameter table...", "Parameters", delegate { NewTable(); }, null, "A table of parameters (an inverter's, a drive's) in one or more columns. Select the device first to put its tag in the title.");
             AddToolButton(CadTool.Trim, "trim", "Trim (cut away parts of lines and wires)", "Trim", "T", "Click the part of a line or wire to cut away, up to the next crossing.");
             Group();
@@ -537,8 +526,8 @@ namespace AutomationCad.Forms
             Tool("mirror", "Mirror Left / Right", "Mirror", delegate { canvas.MirrorSelection(); canvas.Focus(); }, "M", "Mirror the selected parts left and right.");
             Tool("delete", "Delete", "Delete", delegate { canvas.DeleteSelection(); canvas.Focus(); }, "Del", "Delete the selected parts.");
             Group();
-            Tool("make_symbol", "Create Symbol from Selection...", "Make symbol", delegate { CreateSymbol(); }, null, "Save the selected lines, wires and texts as a new library symbol.");
-            Tool("explode", "Explode Symbol (to change it)", "Explode", delegate { ExplodeSymbol(); }, null, "Turn a placed symbol into lines and texts so it can be changed.");
+            Tool("make_symbol", "Create Component from Selection...", "Make component", delegate { CreateSymbol(); }, null, "Save the selected lines, wires and texts as a new library component.");
+            Tool("explode", "Explode Component (to change it)", "Explode", delegate { ExplodeSymbol(); }, null, "Turn a placed component into lines and texts so it can be changed.");
             Group();
             Tool("zoom_fit", "Zoom to Fit", "Fit", delegate { canvas.ZoomFit(); }, "F", "Show the whole sheet. Z goes from the whole sheet to the zoom you worked with, at the mouse, and back.");
             Tool("zoom_width", "Fit the Width", "Width", delegate { canvas.ZoomWidth(); canvas.Focus(); }, "W", "The sheet as wide as the window: larger, the rest with the wheel (Ctrl) or the scroll bar.");
@@ -546,7 +535,7 @@ namespace AutomationCad.Forms
             snapButton = Tool("snap", "Snap to Grid (2.5 mm)", "Snap", delegate { ToggleSnap(); }, null, "Points jump to the 2.5 mm grid while you draw.");
             pinsButton = Tool("pins", "Show Connection Points", "Connections", delegate { TogglePins(); }, null, "The connection points of the components: a dot where a wire holds, a ring where nothing is connected. Stay on one with the mouse: it says where its wire leads.");
             openEndsButton = Tool("open_ends", "Show Open Wire Ends", "Open ends", delegate { ToggleOpenEnds(); }, null, "A red ring on wire ends that are not connected, an orange circle where a wire only looks connected.");
-            xrefButton = Tool("xref", "Show Cross-references", "Cross-refs", delegate { ToggleXrefs(); }, null, "Show under each symbol where the other parts of its device are.");
+            xrefButton = Tool("xref", "Show Cross-references", "Cross-refs", delegate { ToggleXrefs(); }, null, "Show under each component where the other parts of its device are.");
             BuildDrawBarEnd();
             SetChecked(gridButton, canvas.ShowGrid);
             SetChecked(snapButton, canvas.SnapEnabled);
@@ -593,7 +582,7 @@ namespace AutomationCad.Forms
         // =================================================================
         private ToolStripMenuItem ThemeItem()
         {
-            ToolStripMenuItem item = new ToolStripMenuItem(L.T("Dark Theme"), null, delegate { ToggleTheme(); }) { Checked = Theme.IsDark };
+            ToolStripMenuItem item = new ToolStripMenuItem(L.T("Dark Colours"), Icons.Get("moon", 16), delegate { ToggleTheme(); }) { Checked = Theme.IsDark };
             return item;
         }
 
@@ -1058,7 +1047,7 @@ namespace AutomationCad.Forms
             SymbolDraft draft = canvas.CreateSymbolDraft();
             if (draft == null)
             {
-                Ui.Info(this, L.T("First select the parts the symbol is made of (lines, wires, texts, symbols) on the drawing."));
+                Ui.Info(this, L.T("First select the parts the component is made of (lines, wires, texts, components) on the drawing."));
                 return;
             }
             if (draft.FromExplode == null)
@@ -1125,7 +1114,7 @@ namespace AutomationCad.Forms
         private void ExplodeSymbol()
         {
             if (!canvas.ExplodeSelection())
-                Ui.Info(this, L.T("Select a placed symbol first. It is turned into lines and texts; change them, select them and use Create Symbol to save it again."));
+                Ui.Info(this, L.T("Select a placed component first. It is turned into lines and texts; change them, select them and use Create Component to save it again."));
         }
 
         private void ToggleGrid()
@@ -1224,7 +1213,7 @@ namespace AutomationCad.Forms
                 case CadTool.Rect: hint = L.T("Click two opposite corners. Esc: cancel."); break;
                 case CadTool.Circle: hint = L.T("Click the center, then a point on the circle. Esc: cancel."); break;
                 case CadTool.Text: hint = canvas.PlacingKey ? L.T("Click to place the text (it shows the translation of the drawing language). Esc or right-click: stop.") : L.T("Click where the text should be placed."); break;
-                case CadTool.Symbol: hint = L.T("Click to place the symbol (a wire under it is cut at its pins). R: rotate, M: mirror, Esc or right-click: stop."); break;
+                case CadTool.Symbol: hint = L.T("Click to place the component (a wire under it is cut at its pins). R: rotate, M: mirror, Esc or right-click: stop."); break;
                 case CadTool.Table: hint = L.T("Click where the table goes. Esc or right-click: cancel."); break;
                 case CadTool.Trim: hint = L.T("Click the part of a line or wire to cut away (up to the next crossing on both sides). Esc or right-click: stop."); break;
                 default: hint = L.T("Click: select. Drag: move (connected wires follow). Right/middle drag: pan. W: fit the width, Z: whole sheet and back, F11: full screen, PageUp / PageDown: other page."); break;
@@ -1994,6 +1983,8 @@ namespace AutomationCad.Forms
                     // on a page with a table: its filter first
                     SmartGrid table = drawing || view == "home" ? null : TableOf(views);
                     return table != null && table.FocusFilter();
+                case Keys.Control | Keys.D: ShowDevices(); return true;          // beside the drawing
+                case Keys.Alt | Keys.Home: ShowView("home"); return true;
                 case Keys.Control | Keys.H: ShowFind(); if (findPanel != null) findPanel.StartReplace(); return true;
                 case Keys.F3:
                 case Keys.Shift | Keys.F3:
@@ -2375,7 +2366,7 @@ namespace AutomationCad.Forms
                     canvas.Invalidate();
                 };
                 verifyPanel.RunCommand = delegate(string cmd) { if (cmd == "wire-numbers") ShowWireNumbers(); else if (cmd == "tidy") { TidyWires(); verifyPanel.Run(); } };
-                verifyWindow = new ToolWindow(dock, this, "verify", "Verification", "verify", verifyPanel) { FloatSize = new Size(980, 460), DefaultSpot = DockSpot.Bottom };
+                verifyWindow = new ToolWindow(dock, this, "verify", "Problems", "verify", verifyPanel) { FloatSize = new Size(980, 460), DefaultSpot = DockSpot.Bottom };
                 verifyPanel.CloseRequested = verifyWindow.Close;
                 verifyPanel.Ran = delegate(int count) { verifyWindow.SetBadge(count > 0 ? count.ToString() : null); SetBadge("verify", count, true); };
             }
@@ -2922,7 +2913,7 @@ namespace AutomationCad.Forms
 
         private ToolStripMenuItem AutoBreakItem()
         {
-            ToolStripMenuItem item = Item("Cut Wires under Placed Symbols", null, "trim");
+            ToolStripMenuItem item = Item("Cut Wires under Placed Components", null, "trim");
             item.Checked = canvas.AutoBreakWires;
             item.Click += delegate
             {
@@ -3015,7 +3006,7 @@ namespace AutomationCad.Forms
             ParamTableEntity table = sel.Count == 1 ? sel[0] as ParamTableEntity : null;
             if (table != null) m.Items.Add(Item("Parameters of this table...", delegate { EditTable(table); }, "table", Keys.None, L.T("Double-click")));
             List<SymbolEntity> moved = sel.OfType<SymbolEntity>().Where(x => x.TagAt != null).ToList();
-            if (moved.Count > 0) m.Items.Add(Item("Put the tag back beside the symbol", delegate { foreach (SymbolEntity x in moved) x.TagAt = null; canvas.CommitChange(); }, "tag"));
+            if (moved.Count > 0) m.Items.Add(Item("Put the tag back beside the component", delegate { foreach (SymbolEntity x in moved) x.TagAt = null; canvas.CommitChange(); }, "tag"));
 
             // texts: translation keys
             TextEntity text = sel.Count == 1 ? sel[0] as TextEntity : null;
@@ -3104,7 +3095,7 @@ namespace AutomationCad.Forms
                 }
             }
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(en(Item("Create Symbol from Selection...", delegate { CreateSymbol(); }, "make_symbol"), any));
+            m.Items.Add(en(Item("Create Component from Selection...", delegate { CreateSymbol(); }, "make_symbol"), any));
             m.Items.Add(en(Item("Save Selection as Macro...", delegate { SaveMacro(); }, "macro_save"), any));
             if (sel.Count == 1 && sel[0] is SymbolEntity && ((SymbolEntity)sel[0]).Def != null)
             {
@@ -3112,7 +3103,7 @@ namespace AutomationCad.Forms
                 m.Items.Add(Item("Change its drawing in the library...", delegate { EditComponent(component); }, "edit"));
                 m.Items.Add(Item("Where else is it used?", delegate { dock.Activate("symbols"); symbolsPanel.Mark(sel[0] as SymbolEntity); symbolsPanel.ShowUses(row); }, "find"));
             }
-            if (sel.OfType<SymbolEntity>().Any()) m.Items.Add(Item("Explode Symbol (to change it)", delegate { ExplodeSymbol(); }, "explode"));
+            if (sel.OfType<SymbolEntity>().Any()) m.Items.Add(Item("Explode Component (to change it)", delegate { ExplodeSymbol(); }, "explode"));
             m.Items.Add(Item("Trim (cut away parts of lines and wires)", delegate { canvas.SetTool(CadTool.Trim); canvas.Focus(); }, "trim", Keys.None, "T"));
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(en(Item("Properties", delegate { dock.Activate("properties"); }, "properties", Keys.None, "F4"), any));
@@ -3200,6 +3191,20 @@ namespace AutomationCad.Forms
             ShowView("drawing");
             if (pg != canvas.Page) RefreshPages(pg);
             canvas.SelectEntities(parts);
+        }
+
+        // the tables beside the drawing follow it, as soon as it is left alone for a moment
+        private readonly Timer besideTimer = new Timer { Interval = 700 };
+
+        private void FollowBeside()
+        {
+            if (project == null || view != "drawing" || IsDisposed) return;
+            if (MouseButtons != MouseButtons.None) { besideTimer.Start(); return; }
+            Func<ToolWindow, Control, bool> seen = (w, c) => w != null && w.IsOpen && !w.IsPage && c.Visible;
+            if (seen(devicesWindow, devicesPanel)) devicesPanel.Fill();
+            if (seen(ioWindow, ioPanel)) ioPanel.Fill();
+            if (seen(wireWindow, wirePanel)) wirePanel.Follow();
+            if (seen(verifyWindow, verifyPanel)) verifyPanel.Run();
         }
 
         private void AfterToolChange()
@@ -3293,7 +3298,7 @@ namespace AutomationCad.Forms
                 try { n = DeviceTools.Apply(project, f.Plan); }
                 finally { project.EndChanges(); }
                 AfterToolChange();
-                SetStatus(string.Format(L.T("{0} devices got new tags ({1} symbols). Ctrl+Z on a page undoes it there."), f.Plan.Count, n));
+                SetStatus(string.Format(L.T("{0} devices got new tags ({1} components). Ctrl+Z on a page undoes it there."), f.Plan.Count, n));
             }
         }
 
@@ -3329,7 +3334,7 @@ namespace AutomationCad.Forms
                 List<Entity> parts = MacroTools.Instantiate(f.Selected);
                 List<string> missing = parts.OfType<SymbolEntity>().Where(x => x.Def == null).Select(x => x.Symbol).Distinct().ToList();
                 canvas.InsertParts(parts, L.T("Macro inserted ({0} parts) at the mouse position with new tags. Drag it to its place."));
-                if (missing.Count > 0) SetStatus(L.T("Symbols missing in the library: ") + string.Join(", ", missing));
+                if (missing.Count > 0) SetStatus(L.T("Components missing in the library: ") + string.Join(", ", missing));
                 canvas.Focus();
             }
         }
@@ -3476,7 +3481,7 @@ namespace AutomationCad.Forms
                 }
             if (groups.Count == 0)
             {
-                Ui.Info(this, L.T("No symbol has a component assigned yet (property 'Component')."));
+                Ui.Info(this, L.T("No component has a part number yet."));
                 return;
             }
             using (SaveFileDialog d = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = project.Name + " BOM.csv", InitialDirectory = project.Folder })

@@ -12,8 +12,10 @@ namespace AutomationCad.Forms
     /// "Apply all safe fixes" applies the first safe correction of every line. Double-click a line to go to the part.
     /// It is shown in a tool window (floating over the drawing or docked).
     /// </summary>
-    public class VerifyPanel : UserControl
+    public class VerifyPanel : UserControl, IPageKeys
     {
+        public FlowLayoutPanel Keys { get; private set; }
+
         private readonly SmartGrid table = new SmartGrid();
         private readonly Label summary = new Label();
         private readonly Label detail = new Label();
@@ -82,11 +84,12 @@ namespace AutomationCad.Forms
 
             summary.AutoSize = true;
             summary.Margin = new Padding(12, 10, 3, 3);
-            Button again = Ui.Btn(L.T("Check again"), delegate { Run(); }, 130);
-            applyAll = Ui.Btn(L.T("Apply all safe fixes"), delegate { ApplyAllSafe(); }, 190);
-            Theme.Style(applyAll, true);
+            applyAll = Ui.IconBtn("check", L.T("Apply all safe fixes"), delegate { ApplyAllSafe(); }, 230, true);
             showAside.CheckedChanged += delegate { Run(); };
-            Ui.Add(this, Ui.Row(DockStyle.Bottom, again, applyAll, showAside, summary), DockStyle.Bottom);
+            Keys = Ui.Row(DockStyle.Bottom, applyAll, showAside, summary);
+            Keys.AutoSize = true;
+            Keys.WrapContents = true;
+            Ui.Add(this, Keys, DockStyle.Bottom);
             Ui.Add(this, bottom, DockStyle.Bottom);
             Ui.Add(this, table, DockStyle.Fill);
         }
@@ -129,9 +132,10 @@ namespace AutomationCad.Forms
             int errors = issues.Count(i => i.Error);
             int safe = issues.Count(i => i.Fixes.Any(f => f.Safe && f.Apply != null));
             summary.Text = issues.Count == 0 ? L.T("No problems found.")
-                : string.Format(L.T("{0} error(s), {1} warning(s). Select a line to see its corrections; double-click to go to the part."), errors, issues.Count - errors);
+                : string.Format(L.T("{0} error(s), {1} warning(s)"), errors, issues.Count - errors);
             summary.ForeColor = errors > 0 ? Theme.ErrorColor : Theme.SubText;
             applyAll.Text = string.Format(L.T("Apply all safe fixes ({0})"), safe);
+            applyAll.Width = TextRenderer.MeasureText(applyAll.Text, applyAll.Font).Width + 64;
             applyAll.Enabled = safe > 0;
             ShowFixes();
             if (Ran != null) Ran(issues.Count);

@@ -306,7 +306,7 @@ namespace AutomationCad.Core
             return Enumerable.Range(0, n).GroupBy(find).Select(g => g.Select(i => wires[i]).ToList()).ToList();
         }
 
-        /// <summary>Pins a group of wires holds at, e.g. "-F2:2" (symbols without a tag use their symbol id): at the wires' ends first, then those a wire runs over.</summary>
+        /// <summary>Pins a group of wires holds at, e.g. "-F2:2" (components without a tag by their name): at the wires' ends first, then those a wire runs over.</summary>
         public static List<string> Ends(Page page, IEnumerable<WireEntity> net, Func<Entity, bool> visible) { return Ends(PinsOf(page, visible), net); }
 
         /// <summary>The symbols of a page with their pins, for Ends of many wires of it.</summary>
@@ -320,7 +320,7 @@ namespace AutomationCad.Core
             List<string> list = new List<string>();
             Action<SymbolEntity, int> add = (s, i) =>
             {
-                string pin = s.PinName(i), name = (s.Tag != "" ? s.Tag : s.Symbol) + (pin != "" ? ":" + pin : "");
+                string pin = s.PinName(i), name = s.Called + (pin != "" ? ":" + pin : "");
                 if (!list.Contains(name)) list.Add(name);
             };
             List<WireEntity> wires = net.ToList();

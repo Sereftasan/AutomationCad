@@ -120,7 +120,7 @@ namespace AutomationCad.Forms
             Controls.Add(intro);
             string[] hints =
             {
-                "all pages with their titles", "parts with quantity and tags (from the Component field of the symbols)", "every device tag with its part and places",
+                "all pages with their titles", "parts with quantity and tags (from the components' part numbers)", "every device tag with its part and places",
                 "terminals with the wires and devices on both sides", "wire numbers with the device pins they connect",
                 "cables with their type and the device pins each core connects"
             };

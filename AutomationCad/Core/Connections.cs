@@ -22,8 +22,8 @@ namespace AutomationCad.Core
         {
             get
             {
-                string pin = Symbol.PinName(Index), who = !string.IsNullOrEmpty(Symbol.Tag) ? Symbol.Tag : Symbol.Def != null ? Symbol.Def.Name.Get(L.Lang) : Symbol.Symbol;
-                return who + (pin != "" ? ":" + pin : "");
+                string pin = Symbol.PinName(Index);
+                return Symbol.Called + (pin != "" ? ":" + pin : "");
             }
         }
     }

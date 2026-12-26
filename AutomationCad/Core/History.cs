@@ -276,7 +276,7 @@ namespace AutomationCad.Core
         public static string Describe(Entity e)
         {
             SymbolEntity s = e as SymbolEntity;
-            if (s != null) return L.T("Symbol") + " " + (s.Tag != "" ? s.Tag + " " : "") + "(" + s.Symbol + ")";
+            if (s != null) return L.T("Component") + " " + (s.Tag != "" ? s.Tag + " " : "") + "(" + s.Symbol + ")";
             WireEntity w = e as WireEntity;
             if (w != null) return L.T("Wire") + (w.Label != "" ? " " + w.Label : "");
             TextEntity t = e as TextEntity;

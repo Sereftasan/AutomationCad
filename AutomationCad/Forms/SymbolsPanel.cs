@@ -69,7 +69,7 @@ namespace AutomationCad.Forms
             // ----- search box and buttons
             Panel top = new Panel { Height = 42, BackColor = Theme.Surface, Padding = new Padding(8, 4, 8, 6) };
             searchBox.Dock = DockStyle.Fill;
-            searchBox.Placeholder = L.T("Search symbols…");
+            searchBox.Placeholder = L.T("Search components…");
             search.TextChanged += delegate { Fill(); };
             search.KeyDown += delegate(object s, KeyEventArgs e)
             {
@@ -80,14 +80,14 @@ namespace AutomationCad.Forms
             top.Controls.Add(searchBox);
             ToolStrip bar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, BackColor = Theme.Surface, Renderer = new ModernRenderer(), Padding = new Padding(4, 0, 4, 2) };
             bar.Items.Add(new ToolStripButton(L.T("Place"), Icons.Get("symbols", 16), delegate { PlaceNode(Tree.SelectedNode); })
-                { ToolTipText = L.T("Place the selected symbol on the page (or double-click it, or drag it onto the page)") });
+                { ToolTipText = L.T("Place the selected component on the page (or double-click it, or drag it onto the page)") });
             bar.Items.Add(new ToolStripButton(L.T("Edit..."), Icons.Get("edit", 16), delegate { EditSelected(); }) { ToolTipText = L.T("Change the selected component: its lines, texts and connection points") });
             bar.Items.Add(Theme.IconButton("find", L.T("Where is it used? This project first, then the earlier ones"), delegate { FindUses(); }, 16));
             ToolStripButton star = Theme.IconButton("star", L.T("Favorite: add the selected component, put it into a group"), null, 16);
             star.Text = "";
             star.Image = Glyphs.Get("star", 16, Theme.Star);
             star.DisplayStyle = ToolStripItemDisplayStyle.Image;
-            star.Click += delegate { if (SelectedKey() == "") { Ui.Info(this, L.T("Select a symbol first.")); return; } FavoriteMenu(SelectedKey()).Show(bar, new Point(star.Bounds.Left, star.Bounds.Bottom)); };
+            star.Click += delegate { if (SelectedKey() == "") { Ui.Info(this, L.T("Select a component first.")); return; } FavoriteMenu(SelectedKey()).Show(bar, new Point(star.Bounds.Left, star.Bounds.Bottom)); };
             bar.Items.Add(star);
 
             Tree.BorderStyle = BorderStyle.None;
@@ -194,7 +194,7 @@ namespace AutomationCad.Forms
         private void EditSelected()
         {
             string id = SelectedId();
-            if (id == "") { Ui.Info(this, L.T("Select a symbol first.")); return; }
+            if (id == "") { Ui.Info(this, L.T("Select a component first.")); return; }
             if (Edit != null) Edit(id);
         }
 
@@ -619,7 +619,7 @@ namespace AutomationCad.Forms
         {
             SpecialGroup g = new SpecialGroup(kind);
             TreeNode group = new TreeNode(title) { Tag = g };
-            group.ToolTipText = kind == "own" ? L.T("Components that came with this drawing and are not in the library") : kind == "favorites" ? L.T("Right-click a symbol > Add to favorites") : L.T("The last symbols placed");
+            group.ToolTipText = kind == "own" ? L.T("Components that came with this drawing and are not in the library") : kind == "favorites" ? L.T("Right-click a component > Add to favorites") : L.T("The last components placed");
             foreach (string id in ids)
             {
                 SymbolDef d = App.Lib.FindSymbol(Placing.IdOf(id));
@@ -769,7 +769,7 @@ namespace AutomationCad.Forms
         /// <summary>Shows where the selected symbol is used: this project first, then the earlier ones.</summary>
         public void FindUses()
         {
-            if (SelectedId() == "") { Ui.Info(this, L.T("Select a symbol first.")); return; }
+            if (SelectedId() == "") { Ui.Info(this, L.T("Select a component first.")); return; }
             ShowUses(SelectedKey());
         }
 

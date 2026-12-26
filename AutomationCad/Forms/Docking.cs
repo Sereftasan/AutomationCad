@@ -947,6 +947,8 @@ namespace AutomationCad.Forms
 
         /// <summary>Raised after the user closed the window (floating or docked).</summary>
         public event EventHandler Closed;
+        /// <summary>Raised before the content leaves a page of the main window (it goes beside the drawing).</summary>
+        public event EventHandler LeavesPage;
 
         public ToolWindow(DockManager dock, Form owner, string key, string title, string icon, Control content)
         {
@@ -1053,6 +1055,7 @@ namespace AutomationCad.Forms
         {
             if (page != null)
             {
+                if (LeavesPage != null) LeavesPage(this, EventArgs.Empty);
                 page.Controls.Remove(Content);
                 page = null;
             }

@@ -123,11 +123,6 @@ namespace AutomationCad.Core
                 List<KeyValuePair<SymbolEntity, List<PointF>>> pins = WireTools.PinsOf(at.Page, visible);
                 at.Parts = pins.Where(x => !Xref.IsReference(x.Key) && x.Value.Any(q => at.Wires.Any(w => w.Hit(q, 0.05f)))).Select(x => x.Key).ToList();
                 at.Ends = WireTools.Ends(pins.Where(x => !Xref.IsReference(x.Key)).ToList(), at.Wires);
-                // a component without a tag: its name instead of its file's
-                foreach (SymbolEntity s in at.Parts.Where(x => string.IsNullOrEmpty(x.Tag) && x.Def != null))
-                    for (int i = 0; i < at.Ends.Count; i++)
-                        if (at.Ends[i] == s.Symbol || at.Ends[i].StartsWith(s.Symbol + ":", StringComparison.Ordinal))
-                            at.Ends[i] = (s.Def.Name.Get(L.Lang) + "  " + at.Ends[i].Substring(s.Symbol.Length).TrimStart(':')).Trim();
             }
             // the picked page first, then in the project's order
             List<FollowPlace> order = f.Places.OrderBy(x => x.Page == page ? 0 : 1).ThenBy(x => p.Pages.IndexOf(x.Page)).ToList();
