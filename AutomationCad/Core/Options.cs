@@ -128,6 +128,34 @@ namespace AutomationCad.Core
         }
     }
 
+    /// <summary>The options a project is shown with, kept per project; one opened for the first time shows all of them (or its default ones).</summary>
+    public static class OptionView
+    {
+        public static void Restore(Project p)
+        {
+            if (p.Options.Count == 0) return;
+            JsonObject views = App.Settings.Obj("optionView");
+            string key = p.Folder.ToLowerInvariant();
+            string v = views != null && views.Has(key) ? views.Str(key) : p.Options.Any(o => o.Default) ? null : "*";
+            if (v == null) return;
+            p.ShowAllOptions = v == "*";
+            if (v == "*") return;
+            p.ActiveOptions.Clear();
+            foreach (string id in v.Split('+')) if (p.FindOption(id) != null) p.ActiveOptions.Add(id);
+        }
+
+        public static void Keep(Project p)
+        {
+            if (p == null || p.Options.Count == 0 || p.EditOption != "") return;
+            JsonObject views = App.Settings.Obj("optionView") ?? new JsonObject();
+            string v = p.ShowAllOptions ? "*" : string.Join("+", p.ActiveOptions.OrderBy(x => x)), key = p.Folder.ToLowerInvariant();
+            if (views.Has(key) && views.Str(key) == v) return;
+            views[key] = v;
+            App.Settings["optionView"] = views;
+            App.SaveSettings();
+        }
+    }
+
     /// <summary>A way to correct a problem. Safe fixes may be applied together with "Apply all safe fixes".</summary>
     public class IssueFix
     {

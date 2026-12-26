@@ -2074,7 +2074,7 @@ namespace AutomationCad.Drawing
             Brush paper = Renderer.GetBrush(Color.White);
             RectangleF seen = RectangleF.Inflate(new RectangleF(origin.X, origin.Y, ViewW / zoom, ViewH / zoom), 2, 2);
             bool wiring = Tool == CadTool.Wire;
-            float dot = Math.Max(2.3f * px, Math.Min(0.75f, 4f * px)), ring = wiring ? 4.5f * px : Math.Max(2.8f * px, Math.Min(0.95f, 5f * px));
+            float dot = Math.Max((wiring ? 2.3f : 1.7f) * px, Math.Min(0.75f, 4f * px)), ring = wiring ? 4.5f * px : Math.Max(2.8f * px, Math.Min(0.95f, 5f * px));
             Brush fill = Renderer.GetBrush(PinBlue);
             using (Pen edge = new Pen(PinBlue, (wiring ? 1.6f : 1.2f) * px))
                 foreach (PinPoint p in pinPoints)

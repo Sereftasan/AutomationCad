@@ -41,6 +41,7 @@ namespace AutomationCad.Core
             if (q.Str("lang") != "" && q.Str("lang") != L.Lang) L.Load(q.Str("lang"));
             Project p = Project.Load(q.Str("drawing"));
             App.Project = p;
+            OptionView.Restore(p);                              // with the options it is shown with, like in the window
             List<object> r = new List<object>();
             foreach (Issue i in Verifier.Run(p, App.Lib).Where(x => !x.Waits(p)))
             {

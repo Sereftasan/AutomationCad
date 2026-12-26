@@ -16,7 +16,7 @@ namespace AutomationCad.Forms
     /// in this and in other projects: click a use to open its page. Drag a key onto the drawing (or use "Place on the page")
     /// to put its text there.
     /// </summary>
-    public class TranslationsPanel : UserControl
+    public class TranslationsPanel : UserControl, IPageKeys
     {
         private class Row
         {
@@ -28,8 +28,10 @@ namespace AutomationCad.Forms
         private List<string> langs = new List<string> { "en" };
         private readonly SmartGrid table = new SmartGrid();
         private readonly SmartGrid uses = new SmartGrid();
-        private readonly ComboBox scopeFilter = new ComboBox();
-        private readonly CheckBox missingOnly = new CheckBox(), unusedOnly = new CheckBox(), sameOnly = new CheckBox();
+        private readonly ComboBox show = new ComboBox();             // all keys, or only those that need a look
+        private const int All = 0, Missing = 1, Unused = 2, Same = 3;
+        private readonly ToolTip tip = new ToolTip();
+        public FlowLayoutPanel Keys { get; private set; }
         private Dictionary<string, int> textCount;          // how many keys have each text (for "same text as another key")
         private readonly Label usesTitle = new Label();
         private Dictionary<string, int> usedHere = new Dictionary<string, int>();
@@ -38,7 +40,7 @@ namespace AutomationCad.Forms
         private readonly string shared, mine;
         private readonly Panel usesPanel = new Panel();
         private readonly Splitter split = new Splitter { BackColor = Theme.Window };
-        private readonly ToolStripButton saveButton, discardButton;
+        private readonly Button saveButton, discardButton;
         private bool dirty, loading, stale;
         private string dragKey;
         private Point dragFrom;
@@ -60,40 +62,26 @@ namespace AutomationCad.Forms
             shared = L.T("Shared");
             mine = L.T("This project");
 
-            // ----- toolbar
-            ToolStrip bar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, BackColor = Theme.Window, Renderer = new ModernRenderer(), Padding = new Padding(6, 2, 6, 2) };
-            bar.Items.Add(new ToolStripButton(L.T("Place on the page"), Icons.Get("text", 16), delegate { PlaceSelected(); })
-                { ToolTipText = L.T("Puts the selected key on the page with each click (you can also drag a key onto the page)") });
-            bar.Items.Add(new ToolStripSeparator());
-            bar.Items.Add(Theme.IconButton("add", L.T("Add a key"), delegate { AddKey(); }, 16));
-            bar.Items.Add(Theme.IconButton("delete", L.T("Delete the selected keys"), delegate { DeleteKeys(); }, 16));
-            bar.Items.Add(Theme.IconButton("database", L.T("Make shared: move the selected keys to the shared translations (all projects can use them)"), delegate { SetScope(true); }, 16));
-            bar.Items.Add(Theme.IconButton("folder", L.T("Only this project: move the selected keys to this project's own translations"), delegate { SetScope(false); }, 16));
-            bar.Items.Add(Theme.IconButton("language", L.T("Add language"), delegate { AddLanguage(); }, 16));
-            bar.Items.Add(Theme.IconButton("find", L.T("Search other projects: finds where the keys are used in the other projects on this computer"), delegate { SearchOthers(); }, 16));
-            bar.Items.Add(new ToolStripSeparator());
-            ToolStripControlHost scope = new ToolStripControlHost(scopeFilter) { AutoSize = false, Width = 130 };
-            scopeFilter.DropDownStyle = ComboBoxStyle.DropDownList;
-            scopeFilter.Items.AddRange(new object[] { L.T("All keys"), shared, mine });
-            scopeFilter.SelectedIndex = 0;
-            scopeFilter.SelectedIndexChanged += delegate { table.ApplyFilter(); };
-            bar.Items.Add(scope);
-            missingOnly.Text = L.T("Missing translations");
-            unusedOnly.Text = L.T("Not used in this project");
-            sameOnly.Text = L.T("Same text as another key");
-            foreach (CheckBox c in new[] { missingOnly, unusedOnly, sameOnly }) { c.AutoSize = true; c.BackColor = Theme.Window; }
-            missingOnly.CheckedChanged += delegate { table.ApplyFilter(); };
-            unusedOnly.CheckedChanged += delegate { table.ApplyFilter(); };
-            sameOnly.CheckedChanged += delegate { textCount = null; table.ApplyFilter(); };
-            bar.Items.Add(new ToolStripControlHost(missingOnly) { Margin = new Padding(8, 0, 0, 0) });
-            bar.Items.Add(new ToolStripControlHost(unusedOnly) { Margin = new Padding(6, 0, 0, 0) });
-            bar.Items.Add(new ToolStripControlHost(sameOnly) { Margin = new Padding(6, 0, 0, 0), ToolTipText = L.T("Keys whose text (in any language) is the same as the text of another key: candidates to merge, so a text is translated only once.") });
-            discardButton = new ToolStripButton(L.T("Discard"), Icons.Get("undo", 16), delegate { if (!dirty || Ui.Confirm(this, L.T("Discard the changes of the translations?"))) Reload(); })
-                { Alignment = ToolStripItemAlignment.Right, ToolTipText = L.T("Forget the changes that were not saved") };
-            saveButton = new ToolStripButton(L.T("Save"), Icons.Get("save", 16), delegate { SaveAll(); })
-                { Alignment = ToolStripItemAlignment.Right, ToolTipText = L.T("Save the translations (shared texts and this project's texts)") };
-            bar.Items.Add(discardButton);
-            bar.Items.Add(saveButton);
+            // ----- the keys of the page
+            Button place = Ui.IconBtn("text", L.T("Place on the page"), delegate { PlaceSelected(); }, 0);
+            tip.SetToolTip(place, L.T("Puts the selected key on the page with each click (you can also drag a key onto the page)"));
+            Button add = Ui.IconBtn("add", L.T("Add a key"), delegate { AddKey(); }, 0);
+            Button more = Ui.IconBtn("lists", L.T("More"), null, 0);
+            tip.SetToolTip(more, L.T("Shared or only this project, delete, a new language, uses in other projects (also: right click on a key)"));
+            more.Click += delegate { KeyMenu().Show(more, new Point(0, more.Height + 2)); };
+            show.DropDownStyle = ComboBoxStyle.DropDownList;
+            show.Items.AddRange(new object[] { L.T("All keys"), L.T("Missing translations"), L.T("Not used in this project"), L.T("Same text as another key") });
+            show.Width = show.Items.Cast<object>().Max(x => TextRenderer.MeasureText(x.ToString(), Theme.Font).Width) + 34;
+            show.Margin = new Padding(12, 6, 12, 3);
+            show.SelectedIndex = 0;
+            show.SelectedIndexChanged += delegate { textCount = null; table.ApplyFilter(); };
+            saveButton = Ui.IconBtn("save", L.T("Save"), delegate { SaveAll(); }, 0, true);
+            tip.SetToolTip(saveButton, L.T("Save the translations (shared texts and this project's texts)"));
+            discardButton = Ui.IconBtn("undo", L.T("Discard"), delegate { if (!dirty || Ui.Confirm(this, L.T("Discard the changes of the translations?"))) Reload(); }, 0);
+            tip.SetToolTip(discardButton, L.T("Forget the changes that were not saved"));
+            Keys = Ui.Row(DockStyle.Bottom, saveButton, discardButton, place, add, more, show);
+            Keys.AutoSize = true;
+            Keys.WrapContents = true;
 
             // ----- main table
             DataGridView g = table.Grid;
@@ -136,6 +124,12 @@ namespace AutomationCad.Forms
                 g.DoDragDrop(new DataObject(CadCanvas.DragKey, key + "\n" + DrawingText(row)), DragDropEffects.Copy);
             };
             g.CellMouseUp += delegate { dragKey = null; };
+            g.CellMouseClick += delegate(object s, DataGridViewCellMouseEventArgs e)
+            {
+                if (e.Button != MouseButtons.Right || e.RowIndex < 0) return;
+                if (!SelectedRows().Contains(g.Rows[e.RowIndex])) g.CurrentCell = g.Rows[e.RowIndex].Cells[Math.Max(0, e.ColumnIndex)];
+                KeyMenu().Show(g, g.PointToClient(Cursor.Position));
+            };
 
             // ----- uses of the selected key
             usesTitle.Dock = DockStyle.Top;
@@ -160,7 +154,7 @@ namespace AutomationCad.Forms
             Ui.Add(usesPanel, uses, DockStyle.Fill);
             uses.BringToFront();
 
-            Ui.Add(this, bar, DockStyle.Top);
+            Ui.Add(this, Keys, DockStyle.Bottom);
             Ui.Add(this, usesPanel, DockStyle.Right);
             Ui.Add(this, split, DockStyle.Right);
             Ui.Add(this, table, DockStyle.Fill);
@@ -198,8 +192,7 @@ namespace AutomationCad.Forms
 
         private void UpdateButtons()
         {
-            saveButton.Enabled = discardButton.Enabled = dirty;
-            saveButton.Font = dirty ? Theme.FontBold : Theme.Font;
+            saveButton.Visible = discardButton.Visible = dirty;          // only while there is something to save
         }
 
         /// <summary>Shows the texts for this project. Unsaved changes are saved or discarded first (asks).</summary>
@@ -225,7 +218,7 @@ namespace AutomationCad.Forms
         }
 
         /// <summary>Lists only the keys without a text in one of the languages.</summary>
-        public void ShowMissing() { missingOnly.Checked = true; }
+        public void ShowMissing() { show.SelectedIndex = Missing; }
 
         /// <summary>Reads the texts again (after a key was made on the drawing, an AI import ...) when nothing is being edited.</summary>
         public void ReloadIfClean()
@@ -262,7 +255,7 @@ namespace AutomationCad.Forms
                 DataGridView g = table.Grid;
                 table.ClearColumns();
                 table.AddColumn("key", L.T("Key"), 22);
-                DataGridViewComboBoxColumn sc = new DataGridViewComboBoxColumn { Name = "scope", HeaderText = L.T("Scope"), FillWeight = 12, FlatStyle = FlatStyle.Flat };
+                DataGridViewComboBoxColumn sc = new DataGridViewComboBoxColumn { Name = "scope", HeaderText = L.T("Scope"), FillWeight = 12, MinimumWidth = 112, FlatStyle = FlatStyle.Flat };
                 sc.Items.AddRange(shared, mine);
                 g.Columns.Add(sc);
                 foreach (string l in langs) table.AddColumn("lang_" + l, l, 30);
@@ -305,7 +298,7 @@ namespace AutomationCad.Forms
                 }
             }
             finally { loading = was; }
-            if (unusedOnly.Checked) table.ApplyFilter();
+            if (show.SelectedIndex == Unused) table.ApplyFilter();
             ShowUses();
         }
 
@@ -322,6 +315,23 @@ namespace AutomationCad.Forms
             string t = Convert.ToString(row.Cells["lang_" + l].Value).Trim();
             if (t == "" && l != "en") t = Convert.ToString(row.Cells["lang_en"].Value).Trim();
             return t;
+        }
+
+        /// <summary>What can be done with the selected keys (right click, or the key More): the rarer things.</summary>
+        private ContextMenuStrip KeyMenu()
+        {
+            int n = SelectedRows().Count;
+            ContextMenuStrip m = new ContextMenuStrip { Renderer = new ModernRenderer() };
+            Action<string, string, Action, bool> item = (icon, text, run, on) => m.Items.Add(new ToolStripMenuItem(text, Icons.Get(icon, 16), delegate { run(); }) { Enabled = on });
+            item("text", L.T("Place on the page"), PlaceSelected, n > 0);
+            m.Items.Add(new ToolStripSeparator());
+            item("make_common", L.T("Shared: every project can use it"), delegate { SetScope(true); }, n > 0);
+            item("project", L.T("Only for this project"), delegate { SetScope(false); }, n > 0 && project != null);
+            item("delete", n > 1 ? string.Format(L.T("Delete {0} keys"), n) : L.T("Delete the key"), DeleteKeys, n > 0);
+            m.Items.Add(new ToolStripSeparator());
+            item("language", L.T("Add language") + "...", AddLanguage, true);
+            item("find_all", L.T("Look for the keys in the other projects"), SearchOthers, true);
+            return m;
         }
 
         private void PlaceSelected()
@@ -379,12 +389,9 @@ namespace AutomationCad.Forms
 
         private bool RowFilter(DataGridViewRow row)
         {
-            bool isShared = Convert.ToString(row.Cells["scope"].Value) == shared;
-            if (scopeFilter.SelectedIndex == 1 && !isShared) return false;
-            if (scopeFilter.SelectedIndex == 2 && isShared) return false;
-            if (missingOnly.Checked && langs.All(l => Convert.ToString(row.Cells["lang_" + l].Value).Trim() != "")) return false;
-            if (unusedOnly.Checked && Convert.ToString(row.Cells["used"].Value) != "") return false;
-            if (sameOnly.Checked)
+            if (show.SelectedIndex == Missing && langs.All(l => Convert.ToString(row.Cells["lang_" + l].Value).Trim() != "")) return false;
+            if (show.SelectedIndex == Unused && Convert.ToString(row.Cells["used"].Value) != "") return false;
+            if (show.SelectedIndex == Same)
             {
                 if (textCount == null)
                 {
@@ -423,7 +430,7 @@ namespace AutomationCad.Forms
             foreach (DataGridViewRow row in table.Grid.Rows)
                 if (string.Equals(Convert.ToString(row.Cells["key"].Value), key, StringComparison.Ordinal))
                 {
-                    if (!row.Visible) { table.ClearFilters(); scopeFilter.SelectedIndex = 0; missingOnly.Checked = unusedOnly.Checked = false; table.ApplyFilter(); }
+                    if (!row.Visible) { table.ClearFilters(); show.SelectedIndex = All; table.ApplyFilter(); }
                     try
                     {
                         table.Grid.CurrentCell = row.Cells["lang_" + (langs.Contains(App.Lang) ? App.Lang : "en")];

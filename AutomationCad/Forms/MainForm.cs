@@ -1266,33 +1266,9 @@ namespace AutomationCad.Forms
         }
 
         /// <summary>Something about the options changed (active set, edit mode, definitions).</summary>
-        // ----- the options shown are kept per project; a project opened for the first time shows all of them
-        private void RestoreOptionView(Project p)
-        {
-            if (p.Options.Count == 0) return;
-            JsonObject views = App.Settings.Obj("optionView");
-            string v = views != null && views.Has(p.Folder.ToLowerInvariant()) ? views.Str(p.Folder.ToLowerInvariant()) : p.Options.Any(o => o.Default) ? null : "*";
-            if (v == null) return;
-            p.ShowAllOptions = v == "*";
-            if (v == "*") return;
-            p.ActiveOptions.Clear();
-            foreach (string id in v.Split('+')) if (p.FindOption(id) != null) p.ActiveOptions.Add(id);
-        }
-
-        private void KeepOptionView(Project p)
-        {
-            if (p == null || p.Options.Count == 0 || p.EditOption != "") return;
-            JsonObject views = App.Settings.Obj("optionView") ?? new JsonObject();
-            string v = p.ShowAllOptions ? "*" : string.Join("+", p.ActiveOptions.OrderBy(x => x)), key = p.Folder.ToLowerInvariant();
-            if (views.Has(key) && views.Str(key) == v) return;
-            views[key] = v;
-            App.Settings["optionView"] = views;
-            App.SaveSettings();
-        }
-
         private void OptionsChanged()
         {
-            KeepOptionView(project);
+            OptionView.Keep(project);
             pageList.Invalidate();
             pageTabs.Invalidate();
             canvas.Invalidate();
@@ -1560,7 +1536,7 @@ namespace AutomationCad.Forms
                 Project p = Project.Load(folder);
                 p.SeenFile = p.NewestFile();
                 ProjectLink.Ensure(p);
-                RestoreOptionView(p);
+                OptionView.Restore(p);
                 AddRecent(folder);
                 if (p.Warnings.Count > 0)
                     Ui.Error(this, L.T("The project was opened with warnings:") + "\n\n" + string.Join("\n", p.Warnings.Take(15)));

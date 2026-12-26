@@ -1,13 +1,13 @@
 ﻿# AutomationCad Kullanım Kılavuzu
 
-AutomationCad, makinelerin elektrik ve pnömatik şemalarını çizer. Her şey basit metin dosyaları (JSON) olarak saklanır; bu sayede bir yapay zekâ asistanı dosyaları okuyabilir, sizin için bütün bir proje oluşturabilir veya mevcut projeyi değiştirebilir. Elle çizebilir, yapay zekâya çizdirebilir veya ikisini birlikte kullanabilirsiniz.
+AutomationCad, makinelerin elektrik ve pnömatik şemalarını çizer. Her şey basit metin dosyaları (JSON) olarak saklanır; bu sayede bir AI asistanı dosyaları okuyabilir, sizin için bütün bir proje oluşturabilir veya mevcut projeyi değiştirebilir. Elle çizebilir, AI'a çizdirebilir veya ikisini birlikte kullanabilirsiniz.
 
 ## 1. Ekran
 
 Pencere Automation Suite ile aynı düzendedir: üstte tek satır, solda sayfa listesi, yanında sayfa.
 
 - **Üst satır**: menüler; sonra projenin komutları simge olarak (yeni, aç, kaydet, geri al, yinele, bul, cihazlar, tel numaraları, çeviriler, listeler, kontrol, AI, dışa aktar, yazdır, sürümler, kılavuz); sonra **komut arama** (`Ctrl+Q`: herhangi bir menü komutunun birkaç harfini yazıp Enter'a basın), **açık / koyu renkler** (ay) ve **ayarlar** (dişli). Fare bir simgenin üzerinde durunca adı, tuşu ve bir satırlık açıklaması görünür.
-- **Sayfa listesi** (solda): **Ana Sayfa**, **Çizim**, **Cihazlar**, **Tel Numaraları**, **Çeviriler**, **Sorunlar** ve **AI isteği**. Sorunlar ve Çeviriler'in yanındaki sayı kalan işlerdir. `Ctrl+B` listeyi yalnız simgelere daraltır.
+- **Sayfa listesi** (solda): **Ana Sayfa**, **Çizim**, **Cihazlar**, **Giriş / Çıkışlar**, **Tel Numaraları**, **Çeviriler**, **Sorunlar** (`Ctrl+1` ile `Ctrl+7` arası) ve **AI İsteği**. Sorunlar ve Çeviriler'in yanındaki sayı kalan işlerdir. `Ctrl+B` listeyi yalnız simgelere daraltır.
 - **Projeler** (listenin altında): açık projeler, her birinin **Opsiyonlar** satırı ve sayfaları. Çizmek için bir sayfaya tıklayın. Vurgulanan proje etkin projedir: menüler, opsiyonlar, çeviriler ve kontroller onun üzerinde çalışır.
 - **Ana Sayfa**: projenin özeti - sayıları (sayfa, cihaz, sorun, çevrilecek yazı, parça numarasız cihaz), sıradaki işler düğmeli kartlar olarak, son sürümler ve diğer projeleriniz.
 - **Çizim**: son gezdiğiniz sayfaların sekmeleri (× sekmeyi kaldırır, **+** bütün sayfaları listeler), altında **çizim araçları**, sağ uçta gösterilen **opsiyon kombinasyonu** ve **çizim dili**.
@@ -15,7 +15,7 @@ Pencere Automation Suite ile aynı düzendedir: üstte tek satır, solda sayfa l
 - **Özellikler** (sağda, altta): seçili parça küçük resmi, etiketi, yeri ve alanlarıyla. Hiçbir şey seçili değilse sayfayı gösterir. **Opsiyonlar** (Malzemeler'in yanındaki sekme): etkin projenin makine varyantları.
 - **Durum çubuğu** (altta): fare konumu, **Yapış** ve **Izgara** düğmeleri, seçili parça sayısı, araç için ipucu, çizim dili ve yakınlaştırma.
 
-Cihazlar, Tel Numaraları, Çeviriler ve Sorunlar tam sayfa açılır; sağ üstlerindeki **Çizimin yanında** aynı tabloyu çizimin altına koyar. Çizerken `F8`, `Ctrl+D` ve simgeler onları doğrudan orada açar. Bir satıra çift tıklamak parçayı sayfasında gösterir.
+Tablolar (Cihazlar, Giriş / Çıkışlar, Tel Numaraları, Çeviriler, Sorunlar) tam sayfa açılır, düğmeleri başlığın yanındadır; sağ üstlerindeki **Çizimin yanında** aynı tabloyu çizimin altına koyar, orada çizdiklerinizi kendiliğinden izler. Çizerken `F8`, `Ctrl+D` ve simgeler onları doğrudan orada açar. Bir satıra çift tıklamak parçayı sayfasında gösterir.
 
 Her panel sekmesi başka bir kenara veya çizimin altına sürüklenebilir; kenarındaki ok paneli katlar. 
 
@@ -98,7 +98,7 @@ Caddy++'tan dönüştürülen bir çizim kendi malzemelerini de getirir. Kütüp
 3. **Malzeme yerleştirme**: malzemeyi Malzemeler'de bulun (arama kutusuna yazın), sonra sayfaya sürükleyin; veya çift tıklayıp her kopya için sayfaya tıklayın. `R` döndürür, `M` aynalar, `Esc` yerleştirmeyi bitirir. Cihaz etiketi (`-K1`, `-Q2` ...) kendiliğinden artar; Özellikler'den değiştirebilirsiniz.
 4. **Tel çizme**: Tel aracını seçin ve pinden pine tıklayın. Her tıklama bir köşe oluşturur; bir pine tıklamak teli bitirir, çift tıklama veya `Enter` teli herhangi bir yerde (örneğin başka bir telin üzerinde) bitirir. Kırmızı halkalar hiçbir yere bağlı olmayan tel uçlarını gösterir.
 5. **Parça numaraları**: bir malzeme seçin ve Özellikler'de parça numarasını seçin. Parçalar **Kütüphane > Malzeme Veritabanı...** içinde tutulur. Numarayı cihaz başına tek bir malzemeye verin.
-6. **Yazılar**: Yazı aracı, tıklayın, yazın. Çevrilmesi gereken yazılar için bunun yerine Çeviriler panelinden bir anahtarı sayfaya sürükleyin (bölüm 5).
+6. **Yazılar**: Yazı aracı, tıklayın, yazın. Çevrilmesi gereken yazılar için bunun yerine Çeviriler'den bir anahtarı sayfaya sürükleyin (bölüm 5).
 7. **Tel numaraları**: **Tel Numaraları** sayfası (`Ctrl+5`) numarası olmayan tüm potansiyelleri listeler ve numara önerir. İstediklerinizi işaretleyip **Numaraları ver**'e basın.
 8. **Kontrol**: **Araçlar > Projeyi Kontrol Et** (`F8`) sorunları (açık tel uçları, çift etiketler, eksik çeviriler ...) düzeltme düğmeleriyle birlikte listeler.
 9. **Yazdırma ve PDF**: **Dosya > Yazdır...** (`Ctrl+P`) sayfaları yazdırılacakları gibi gösterir. Sağda sayfaları seçin (tümü, gösterilen ya da `1-5, 12`), sonra **PDF olarak kaydet...** veya **Yazdır**. PDF'i programın kendisi yazar, yazıcı gerekmez: gerçek sayfa boyutu, keskin çizgiler, aranabilir yazılar, yer imi olarak sayfalar ve tıklanabilen sayfa referansları. Yazdırmak için yazıcıyı, A3 veya A4'ü, kopya sayısını, siyah beyazı ve kağıda sığdırmayı ya da 1:1'i seçin. **Dosya > PDF olarak kaydet...** tüm sayfaları bir kerede yazar. Gösterilen opsiyon kombinasyonu yazdırılır. **Dosya > Malzeme Listesini Dışa Aktar (CSV)...** parça listesini yazar.
@@ -141,11 +141,12 @@ Antette makina kodu, sayfa adı, çizen ve kontrol eden, proje, revizyon ve çiz
 Çizimdeki bir yazının **anahtarı** olabilir. O zaman çizim, seçili çizim dilindeki metni gösterir (menü satırındaki dünya simgesi) ve her metni yalnızca bir kez çevirirsiniz.
 
 - **Ortak** anahtarlar kütüphanede saklanır ve tüm projelerce kullanılır. **Bu proje** anahtarları yalnızca bir projeye aittir.
-- Sayfaya yazı koyma: anahtarı Çeviriler panelinden sayfaya sürükleyin veya seçip **Sayfaya yerleştir**'e basın.
+- Sayfaya yazı koyma: anahtarı Çeviriler'den sayfaya sürükleyin veya seçip **Sayfaya yerleştir**'e basın.
 - Mevcut bir yazıyı anahtara çevirme: sayfadaki yazıya sağ tıklayın.
 - Nerede kullanıldığını görmek için bir anahtar seçin; o sayfayı açmak için bir kullanıma tıklayın.
-- Filtreler: Eksik çeviriler, Bu projede kullanılmayan, Başka bir anahtarla aynı metin. **Dil ekle** yeni bir sütun ekler.
-- Değişiklikler, paneldeki **Kaydet**'e basana kadar bekletilir.
+- Düğmelerin yanındaki liste anahtarların yalnız bir bölümünü gösterir: Eksik çeviriler, Bu projede kullanılmayan, Başka bir anahtarla aynı metin.
+- Bir anahtara sağ tıklayın (ya da **Diğer**): her proje için ortak ya da yalnızca bu proje, silme, sütun olarak yeni bir dil, diğer projelerdeki kullanımları.
+- Bir şey değişince **Kaydet** belirir; o zamana kadar hiçbir şey yazılmaz.
 
 ## 6. Opsiyonlar (makine varyantları)
 
@@ -155,24 +156,23 @@ Tek proje bir makinenin tüm varyantlarını içerir. Opsiyon, makinede olabilen
 2. Opsiyonu seçin ve kaleme (**Düzenle**) basın. Artık çizdiğiniz her şey bu opsiyona aittir ve Sil yalnızca ortak bir parçayı bu opsiyon için kapatır. Bitince kaleme yeniden basın.
 3. Veya: sayfada parçaları seçin, sağ tıklayın ve bir opsiyona atayın.
 4. Listedeki işaret neyin gösterilip yazdırılacağını belirler. Aynı gruptaki opsiyonlar birbirini dışlar.
-5. **Projeyi Doğrula** izin verilen her kombinasyonu kontrol eder. **Opsiyonlar > Gösterilen Kombinasyonu Proje Olarak Dışa Aktar...** bir varyantı opsiyonsuz düz proje olarak yazar.
+5. Kontrol (`F8`) izin verilen her kombinasyona bakar. **Dosya > Gösterilen Kombinasyonu Proje Olarak Dışa Aktar...** bir varyantı opsiyonsuz düz proje olarak yazar.
 
 ## 7. Araçlar
 
-- **Projeyi Doğrula** (`F8`): liste siz çalışırken açık kalır. Parçaya gitmek için satıra çift tıklayın. Her sorunun düzeltme düğmeleri vardır; "Tüm güvenli düzeltmeleri uygula" zararsız olanları uygular. Sayfadaki bir düzeltmeyi `Ctrl+Z` geri alır.
+- **Sorunlar** (`Ctrl+7`; `F8` ya da **Araçlar > Projeyi Kontrol Et** çizimin yanında açar): liste siz çalışırken açık kalır. Parçaya gitmek için satıra çift tıklayın. Her sorunun düzeltme düğmeleri vardır; **Tüm güvenli düzeltmeleri uygula** zararsız olanları uygular. Sayfadaki bir düzeltmeyi `Ctrl+Z` geri alır.
 - **Tel Numaraları**: numaralar projeyi sürdürür veya sayfa.sayaç (3.1, 3.2) biçimini kullanır. Kısa teller "numara gerekmez" olarak işaretlenebilir.
-- Bu araç pencereleri çizimin üzerinde durur. Sağ üstlerindeki düğmeler onları sola, çizimin altına veya sağa sabitler.
 - **Bul ve Değiştir** (`Ctrl+F`, Düzen menüsü): bir yazıyı, etiketi, açıklamayı, parça numarasını veya tel numarasını tüm sayfalarda (veya yalnızca bu sayfada) bulur. Bir satırı seçmek parçayı gösterir. **Değiştir** seçili satırları veya tümünü değiştirir; `Ctrl+Z` sayfa sayfa geri alır. Çevrilmiş bir yazı projenin çevirilerinde değiştirilir.
-- **Cihazlar** (`Ctrl+D`, Araçlar menüsü): her cihaz açıklaması, parça numarası, üreticisi ve yerleriyle (sayfa.sütun). Etiketi, açıklamayı veya parça numarasını doğrudan tabloda değiştirin: yeni etiket cihazın tüm parçalarına (bobin ve kontaklar) verilir. Bir parçasına gitmek için satıra sağ tıklayın.
+- **Cihazlar** (`Ctrl+3`; `Ctrl+D` çizimin yanında): her cihaz açıklaması, parça numarası, üreticisi ve yerleriyle (sayfa.sütun). Etiketi, açıklamayı veya parça numarasını doğrudan tabloda değiştirin: yeni etiket cihazın tüm parçalarına (bobin ve kontaklar) verilir. Bir parçasına gitmek için satıra sağ tıklayın.
 - **Giriş / Çıkışlar** (soldaki sayfa): çizimin tüm PLC giriş ve çıkışları tek tabloda; adresi, sayfa.sütunu, cihazı, parça numarası, tel numarası ve her dilde görev metniyle. Sayfa yerine buraya yazın: yeni cihaz adı tüm parçalarına gider, metin veya tel numarası sayfaya yazılır, **boş bir klemense yazılan cihaz oraya çizilir** (yanındaki gibi: aynı malzeme, klemens ve besleme hatları). Cihaz hücresini boşaltmak onu sayfadan kaldırır. Satıra çift tıklamak sayfada gösterir; sayfada `Ctrl+Z` geri alır.
 - **PLC ve HMI'dan gelen değişiklikler**: Automation Suite makineyi okuduysa aynı tablo PLC etiketlerini ve çizimin son karşılaştırılmasından beri değişenleri gösterir: yeni giriş, başka adrese taşınan etiket, silinen etiket, yeni cihaz adı veya metin. **Tüm değişiklikleri çiz** onları çizer (yalnız bazıları için satırları seçin); **Çizim doğru** çizimi olduğu gibi bırakır ve bir daha sormaz. Soldaki listede sayfanın adının yanındaki sayı bunları sayar. Satıra sağ tık: **Automation Suite'te göster**.
-- **Sonraki revizyonu bekleyen sorunlar**: çizim üretimdeki makineyle aynı kalmalıysa **Projeyi Doğrula** listesinde sorunu seçip **Sonraki revizyonu beklesin**'e basın. Projede saklanır ve proje başka bir revizyon numarası alınca yeniden gösterilir.
-- **Cihazları Yeniden Numarala** (Araçlar menüsü veya Cihazlar penceresi): çizim sırasıyla yeni etiketler; ya her harf için bir sayaç (-K1, -K2 ...) ya da sayfa + sayaç (-K3.1, -K3.2 ...). Harfleri seçin; klemensler ve referans okları değişmez. Pencere her değişikliği yapılmadan önce gösterir.
+- **Sonraki revizyonu bekleyen sorunlar**: çizim üretimdeki makineyle aynı kalmalıysa Sorunlar sayfasında sorunu seçip **Sonraki revizyonu beklesin**'e basın. Projede saklanır ve proje başka bir revizyon numarası alınca yeniden gösterilir.
+- **Cihazları Yeniden Numarala** (Araçlar menüsü veya Cihazlar sayfası): çizim sırasıyla yeni etiketler; ya her harf için bir sayaç (-K1, -K2 ...) ya da sayfa + sayaç (-K3.1, -K3.2 ...). Harfleri seçin; klemensler ve referans okları değişmez. Pencere her değişikliği yapılmadan önce gösterir.
 - **Potansiyelin Tamamını Seç** (`Ctrl+Shift+P` veya tele sağ tık): ona bağlı tüm telleri seçer; numarasını, bağladığı cihaz uçlarını ve aynı potansiyelin devam ettiği diğer sayfaları (aynı tel numarası veya referans oku) söyler. Sağ tık menüsü o sayfalara götürür.
-- **Çizimi Düzenle...** (Araçlar menüsü): bağsız kablo renkleri, görevler ve akım değerleri malzemesinin parçası olur; bir telin altında gizli kalan çizgiler ve iki kez çizilmiş şeyler silinir; tellerdeki bir milimetrelik basamaklar düzelir. Caddy++'tan veya PDF'ten dönüştürülmüş çizimlerde telleri de bütünleştirir. Orada her köşe ayrı küçük bir çizgi, tel numarası da yalnızca bir yazıdır; sonra tel, pinden pine köşeli tek bir çizgidir ve numarası ona aittir. Ne yapıldığını görür ve kalıp kalmayacağına karar verirsiniz. **Projeyi Doğrula** (`F8`) buna ihtiyacı olan sayfaları bildirir. "SG = Kahve-Beyaz" gibi alt alta notlar tablo olur, değerler etiketin altına geçer, değiştirilen malzemeden kalan küçük çizgiler silinir. Tablodaki renk (BN-WH) ve çeviri listesindeki sözcükler çizimin dilinde görünür.
+- **Çizimi Düzenle...** (Araçlar menüsü): bağsız kablo renkleri, görevler ve akım değerleri malzemesinin parçası olur; bir telin altında gizli kalan çizgiler ve iki kez çizilmiş şeyler silinir; tellerdeki bir milimetrelik basamaklar düzelir. Caddy++'tan veya PDF'ten dönüştürülmüş çizimlerde telleri de bütünleştirir. Orada her köşe ayrı küçük bir çizgi, tel numarası da yalnızca bir yazıdır; sonra tel, pinden pine köşeli tek bir çizgidir ve numarası ona aittir. Ne yapıldığını görür ve kalıp kalmayacağına karar verirsiniz. Sorunlar sayfası buna ihtiyacı olan sayfaları söyler. "SG = Kahve-Beyaz" gibi alt alta notlar tablo olur, değerler etiketin altına geçer, değiştirilen malzemeden kalan küçük çizgiler silinir. Tablodaki renk (BN-WH) ve çeviri listesindeki sözcükler çizimin dilinde görünür.
 - **Devre makroları**: bitmiş bir devreyi seçin (örneğin bir motor yol verme veya bir valf çıkışı) ve **Düzen > Seçimi Makro Olarak Kaydet...**'i kullanın. **Düzen > Makro Ekle...** (`Ctrl+M`) tüm makroları resimleriyle gösterir ve seçileni fare konumuna koyar; her cihaz yeni bir etiket alır, bir cihazın parçaları (bobin ve kontak) tek etikette kalır. Makrolar kütüphanenin `macros` klasöründeki dosyalardır; böylece her projede kullanılabilirler. Programla iki örnek gelir.
 - **Listeden PLC giriş / çıkışları** (Araçlar menüsü): G/Ç listesini Excel'den yapıştırın (adres, açıklama, etiket) veya bir CSV dosyası yükleyin. Program her 8 (veya 16) adres için bir sayfa çizer: referans oklu besleme hatları, sensör veya buton (girişler) ya da valf bobini, lamba veya kontaktör (çıkışlar), saha klemens grubundan bir klemens, adresiyle PLC ucu ve her sütunun altında fonksiyon yazısı. Mitsubishi adresleri sekizlik sayılır (X7, X10). Etiket harfi malzemeyi seçer (-B sensör, -S buton, -Y valf bobini, -H lamba); malzeme sütunu bunu geçersiz kılar. **Bütün PLC kartları** (kütüphanede varsa açıktır) bunun yerine FX5-16EX / FX5-16EYT kartlarını Kaban sayfalarındaki gibi çizer: sayfa başına 16 nokta, kart tek malzeme ve her klemensin görevi içinde.
-- **Kablolar**: telleri seçin, sağ tıklayın, **Telleri Kabloya Koy...**: kablo etiketini (-W1) ve damarları girin (1 = soldan sağa 1, 2, 3 ... veya BN,BU,BK gibi bir liste). Her tel bir kablo işareti gösterir (-W1:BN). **Araçlar > Kablolar...** her kablonun tipini, parça numarasını, damar sayısını ve uzunluğunu tutar. **Liste Oluştur** her damarı ve bağladığı cihazları gösteren bir kablo listesi ekler; **Projeyi Doğrula** tanımsız kabloları, eksik damarları, iki kez kullanılan damarı ve kablonun sahip olduğundan fazla damarı bildirir.
+- **Kablolar**: telleri seçin, sağ tıklayın, **Telleri Kabloya Koy...**: kablo etiketini (-W1) ve damarları girin (1 = soldan sağa 1, 2, 3 ... veya BN,BU,BK gibi bir liste). Her tel bir kablo işareti gösterir (-W1:BN). **Araçlar > Kablolar...** her kablonun tipini, parça numarasını, damar sayısını ve uzunluğunu tutar. **Liste Oluştur** her damarı ve bağladığı cihazları gösteren bir kablo listesi ekler; Sorunlar sayfası tanımsız kabloları, eksik damarları, iki kez kullanılan damarı ve kablonun sahip olduğundan fazla damarı bildirir.
 - **AutoCAD için DXF**: **Dosya > Sayfayı DXF Olarak Dışa Aktar** veya **Tüm Sayfaları DXF Olarak Dışa Aktar** çizimi çerçeve ve antetle yazar. Malzemeler etiket ve açıklamaları öznitelik olan bloklara dönüşür; Türkçe harfler korunur.
 
 ## 8. Çapraz referanslar ve listeler
@@ -181,51 +181,51 @@ Tek proje bir makinenin tüm varyantlarını içerir. Opsiyon, makinede olabilen
 - **Röleler ve kontaktörler**: cihaz, bobindir: parça numarası, açıklaması ve kontaklarının listesi orada durur. Kontaklar (tek kutup ya da **Kontaktör kontakları, 3 kutuplu**) yalnızca etiketini taşır ve tek yer gösterir: bobinin yerini. Bir kontağa çift tıklayıp bobinini listeden seçin. Ana kontaklarının yanına ikinci kez çizilmiş bobini (eski çizimler) **Araçlar > Çizimi Düzenle** kaldırır.
 - **Mavi numaralar bağlantıdır**: tıklayınca o sayfaya gidilir, malzeme kısa süre halka içinde gösterilir. `+12` tüm yerlerin listesini açar. **Geri** (sol alttaki düğme, araç çubuğundaki ok, `Alt+Sol` ya da farenin geri düğmesi) tam geldiğiniz görünüme döner, `Alt+Sağ` yeniden ileri gider.
 - **Kabloyu takip et** (`G` ya da sağ tuş menüsü): çizimin yanındaki pencere, seçili kablonun tüm sayfalarda gittiği her yeri gösterir: kablosu işaretli bir resim, sayfa ve ulaştığı bağlantılar. Klemenslerden, aynı tel numaralarından ve referans oklarından geçerek devam eder. Bir eleman seçiliyse her kablosunu gösterir - bir sensörde beslemesini ve PLC girişini. Çizimde başka bir kabloya tıklayın, pencere onu takip eder; bir yere tıklayın, sayfası açılır. `G` veya `Esc` kapatır.
-- **Referans okları**: bir potansiyel başka sayfada devam ediyorsa teli *Sayfa referansı* malzemesinde bitirin (Malzemeler, Reference grubu) ve sonraki sayfada aynı malzemeyle, telin yönüne göre döndürüp ya da aynalayıp başlatın; etiket kendiliğinden telin üstünde durur. Özellikler'de ikisine aynı etiketi verin, örneğin `24V`. Her ok, eşinin sayfasını gösterir. Etiketsiz bir ok, telinin numarası yerine geçer; bir cihazın ve soketinin adını taşıyan ok (`E5 CN1A`) o cihaza götürür. Oka elle yazılmış sayfa.sütun yalnızca program başka uç bulamadığında kullanılır. **Projeyi Doğrula** hiçbir yere gitmeyen okları ve iki farklı cihazda olan etiketleri listeler.
+- **Referans okları**: bir potansiyel başka sayfada devam ediyorsa teli *Sayfa referansı* malzemesinde bitirin (Malzemeler, Reference grubu) ve sonraki sayfada aynı malzemeyle, telin yönüne göre döndürüp ya da aynalayıp başlatın; etiket kendiliğinden telin üstünde durur. Özellikler'de ikisine aynı etiketi verin, örneğin `24V`. Her ok, eşinin sayfasını gösterir. Etiketsiz bir ok, telinin numarası yerine geçer; bir cihazın ve soketinin adını taşıyan ok (`E5 CN1A`) o cihaza götürür. Oka elle yazılmış sayfa.sütun yalnızca program başka uç bulamadığında kullanılır. Sorunlar sayfası hiçbir yere gitmeyen okları ve iki farklı cihazda olan etiketleri listeler.
 - **Listeler**: **Araçlar > Liste Oluştur...** çizimlerden liste sayfaları yazar: içindekiler (sayfa 000), malzeme listesi, cihaz listesi, klemens listesi ve tel listesi. Bunlar normal sayfalardır: çizimler gibi gösterilir, yazdırılır ve kaydedilir. Çizimleri değiştirdikten sonra **Araçlar > Listeleri Güncelle**'ye (`F9`) basın. Liste sayfalarını elle düzenlemeyin; sonraki güncelleme onları değiştirir.
 - **Malzemenin değerleri**: bir sürücünün modeli, ekseni ve döner anahtarı (SW1), bir invertörün görevi ya da PLC kartının klemens yazıları **Özellikler**'de *Component values* altındadır. (*Geometry* altındaki *Turned on the page*, malzemenin sayfada nasıl döndürüldüğüdür, anahtar değildir.) Çevrilmiş yazılar malzemeye çift tıklanarak değiştirilir.
 - **Antetteki açıklama**: proje özelliklerindeki **Title Block Text** her sayfada aynıdır (Elektrik Devre Baglanti Semasi); sayfaların kendi adları o zaman yalnızca sayfa listesinde durur.
 - **Malzeme içe aktarma**: **Kütüphane > Malzeme İçe Aktar (JSON / CSV)...** bir dosyadan parça ekler. Tabloda `partNo` ve isteğe bağlı `manufacturer`, `group`, `tr`, `en`, `specs`, `stockNo` başlıklı bir başlık satırı olmalıdır. Mevcut parçalar korunur; yalnızca boş alanları doldurulur.
-- **Caddy++ projeleri**: dönüştürülen projeler eski çizimlerin malzemelerini kendi `symbols` klasöründe tutar; bunlar Malzemeler'de *Caddy* grubunda görünür. **Dosya > Proje Aç...** ile `project.json` dosyasını seçerek açın. Parça numaraları, **Kütüphane > Malzeme İçe Aktar** ile `Import/Caddy-components.json` alındıktan sonra malzeme listesinde bulunur. Bağlantı noktası olmayan çizilmiş bir kutuda biten teller **Projeyi Doğrula** listesinde açık uç olarak görünür; Caddy++'ta da öyle çizilmişlerdi.
+- **Caddy++ projeleri**: dönüştürülen projeler eski çizimlerin malzemelerini kendi `symbols` klasöründe tutar; bunlar Malzemeler'de *Caddy* grubunda görünür. **Dosya > Proje Aç...** ile `project.json` dosyasını seçerek açın. Parça numaraları, **Kütüphane > Malzeme İçe Aktar** ile `Import/Caddy-components.json` alındıktan sonra malzeme listesinde bulunur. Bağlantı noktası olmayan çizilmiş bir kutuda biten teller Sorunlar sayfasında açık uç olarak görünür; Caddy++'ta da öyle çizilmişlerdi.
 
 ## 9. Sürümler
 
 Her kayıt bir sürüm saklar. **Dosya > Sürüm Geçmişi...** bunları gösterir: iki sürümü veya bir sürümü güncel çizimle karşılaştırın (değişiklikler renkli), bir sürümü veya tek bir sayfayı geri yükleyin ya da bir sürümü ayrı proje olarak açın.
 
-## 10. Yapay zekâ ile çalışma
+## 10. AI ile çalışma
 
-Program bir yapay zekâ ile kendiliğinden konuşmaz. Yapay zekânın ihtiyaç duyduğu her şeyi içeren bir **prompt** (metin) yazar; siz bunu herhangi bir yapay zekâ sohbetine (Claude, ChatGPT ...) yapıştırırsınız ve program yapay zekânın yanıtını geri okur. Siz göndermeden hiçbir şey hiçbir yere gitmez.
+Program bir AI ile kendiliğinden konuşmaz. AI'ın ihtiyaç duyduğu her şeyi içeren bir **prompt** (metin) yazar; siz bunu herhangi bir AI sohbetine (Claude, ChatGPT ...) yapıştırırsınız ve program AI'ın yanıtını geri okur. Siz göndermeden hiçbir şey hiçbir yere gitmez.
 
 ### 10.1 Hiç çizmeden eksiksiz bir proje
 
-1. **Yapay Zekâ > Yeni Yapay Zekâ İsteği...** ve **Yeni proje oluştur**'u seçin.
+1. **AI > Yeni AI İsteği...** ve **Yeni proje oluştur**'u seçin.
 2. Makineyi kendi sözlerinizle, istediğiniz dilde anlatın: besleme, motorlar, valfler, sensörler, PLC, her birinin ne yaptığı, kaç sayfa beklediğiniz. Ne kadar kesin olursa o kadar iyi.
 3. **İlgili belgeler** ekleyin (G/Ç listesi, şartname, parça listesi; metin veya CSV dosyaları). Metin dosyaları prompta konur; diğer dosyalar (PDF, resim) için pencere, bunları sohbete kendiniz eklemenizi söyler.
-4. **Örnek projeler** altına kendi bitmiş projelerinizden bir iki tane ekleyin. Yapay zekâ tarzınızı bunlardan alır: sayfa düzeni, etiket adları, tel numaraları, yazılar.
-5. **Prompt oluştur**'a, sonra **Panoya kopyala**'ya basın. Yapay zekâ sohbetine yapıştırıp gönderin.
-6. Yapay zekânın yanıtının tamamını kopyalayın. **Yapay Zekâ > Yapay Zekâ Yanıtını Al...**, yeni boş bir klasör seçin, **Yapıştır**, **Kontrol et**, sonra **Dosyaları yaz**.
-7. Proje açılır. **Projeyi Doğrula**'yı (`F8`) çalıştırın ve sayfalara göz atın. Küçük şeyleri elle düzeltmek daha hızlıdır; büyük şeyler için yeni bir istek hazırlayın (10.2).
+4. **Örnek projeler** altına kendi bitmiş projelerinizden bir iki tane ekleyin. AI tarzınızı bunlardan alır: sayfa düzeni, etiket adları, tel numaraları, yazılar.
+5. **Prompt oluştur**'a, sonra **Panoya kopyala**'ya basın. AI sohbetine yapıştırıp gönderin.
+6. AI'ın yanıtının tamamını kopyalayın. **AI > AI Cevabını İçe Aktar...**, yeni boş bir klasör seçin, **Yapıştır**, **Kontrol et**, sonra **Dosyaları yaz**.
+7. Proje açılır. `F8`'e (kontrol) basın ve sayfalara göz atın. Küçük şeyleri elle düzeltmek daha hızlıdır; büyük şeyler için yeni bir istek hazırlayın (10.2).
 
-### 10.2 Bir projeyi yapay zekâ ile değiştirme
+### 10.2 Bir projeyi AI ile değiştirme
 
-1. Projeyi açın. **Yapay Zekâ > Yeni Yapay Zekâ İsteği...** ve **Açık projeyi değiştir / genişlet**'i seçin.
+1. Projeyi açın. **AI > Yeni AI İsteği...** ve **Açık projeyi değiştir / genişlet**'i seçin.
 2. Değişikliği anlatın ("002 sayfasına kontaktörlü ve termikli ikinci bir konveyör motoru ekle", "tüm yazıları Almancaya çevir", "ISITMA opsiyonunu ekle ...").
 3. Promptu oluşturun, sohbete yapıştırın, yanıtı aynı proje klasörüne alın.
-4. Program, içe aktarmadan önce ve sonra birer sürüm saklar ve bunları karşılaştırmayı önerir; böylece yapay zekânın tam olarak neyi değiştirdiğini görürsünüz. Mevcut dosyalar ayrıca bir `_backup` klasörüne kopyalanır.
+4. Program, içe aktarmadan önce ve sonra birer sürüm saklar ve bunları karşılaştırmayı önerir; böylece AI'ın tam olarak neyi değiştirdiğini görürsünüz. Mevcut dosyalar ayrıca bir `_backup` klasörüne kopyalanır.
 
 ### 10.3 İyi sonuç için
 
 - Nelerin değişmemesi gerektiğini söyleyin ("001 sayfasına dokunma").
-- Yapay zekâdan varsayımlarını listelemesini isteyin; prompt bunu zaten ister. Okuyun.
+- AI'dan varsayımlarını listelemesini isteyin; prompt bunu zaten ister. Okuyun.
 - Yanıt yarıda kesilirse sohbete "devam et" yazın ve tüm parçaları birlikte içe aktarma penceresine yapıştırın.
-- İçe aktarma hata bildirirse hata satırlarını sohbete kopyalayın ve yapay zekâdan o dosyaları düzeltmesini isteyin.
-- Büyük projeler: "Açık proje, sayfaları" yanına değişikliğin ilgili olduğu sayfaları yazın (`1-5, 12`); yapay zekâ bunları tam, diğerlerini cihazlarının listesi olarak alır.
-- **Makinenin giriş / çıkışları**: Automation Suite çizimin makinesini tanıyorsa işaretlidir; yapay zekâ PLC etiketlerini ve HMI metinlerini alır, hangilerinin çizilmediğini görür.
-- Çizim açıkken dosyalarını başka bir program (suite, yapay zekâ) yazarsa, pencereye döndüğünüzde program çizimi yeniden okur.
+- İçe aktarma hata bildirirse hata satırlarını sohbete kopyalayın ve AI'dan o dosyaları düzeltmesini isteyin.
+- Büyük projeler: "Açık proje, sayfaları" yanına değişikliğin ilgili olduğu sayfaları yazın (`1-5, 12`); AI bunları tam, diğerlerini cihazlarının listesi olarak alır.
+- **Makinenin giriş / çıkışları**: Automation Suite çizimin makinesini tanıyorsa işaretlidir; AI PLC etiketlerini ve HMI metinlerini alır, hangilerinin çizilmediğini görür.
+- Çizim açıkken dosyalarını başka bir program (suite, AI) yazarsa, pencereye döndüğünüzde program çizimi yeniden okur.
 
-### 10.4 Programın nasıl kullanılacağını yapay zekâya sorma
+### 10.4 Programın nasıl kullanılacağını AI'a sorma
 
-**Yardım > Nasıl yapılacağını yapay zekâya sor...** bu kılavuzu ve açık projenizin kısa bir özetini içeren bir prompt hazırlar. Ne yapmak istediğinizi yazın (veya boş bırakın), promptu kopyalayıp bir yapay zekâ sohbetine yapıştırın. Yapay zekâ bundan sonra AutomationCad rehberi olarak yanıt verir: menüleri ve düğmeleri adım adım, sizin dilinizde söyler; aynı sohbette sormaya devam edebilirsiniz.
+**Yardım > Nasıl yapılacağını AI'a sor...** bu kılavuzu ve açık projenizin kısa bir özetini içeren bir prompt hazırlar. Ne yapmak istediğinizi yazın (veya boş bırakın), promptu kopyalayıp bir AI sohbetine yapıştırın. AI bundan sonra AutomationCad rehberi olarak yanıt verir: menüleri ve düğmeleri adım adım, sizin dilinizde söyler; aynı sohbette sormaya devam edebilirsiniz.
 
 ## 11. Tuşlar
 
@@ -233,20 +233,20 @@ Program bir yapay zekâ ile kendiliğinden konuşmaz. Yapay zekânın ihtiyaç d
 |---|---|
 | `Ctrl+N`, `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`, `F12` | yeni, aç, kaydet, tümünü kaydet, farklı kaydet |
 | `Ctrl+P` | yazdır |
-| `Ctrl+R`, `Ctrl+I` | yapay zekâ isteği, yapay zekâ yanıtını al |
+| `Ctrl+R`, `Ctrl+I` | AI isteği, AI cevabını içe aktar |
 | `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Del` | seçili parçaları kopyala, kes, yapıştır, sil; proje listesinde sayfaları kopyalar, yapıştırır ve siler |
 | `Ctrl+Z`, `Ctrl+Y` (veya `Ctrl+Shift+Z`), `Ctrl+A` | geri al, yinele, tümünü seç |
 | `F2` | proje listesinde seçili sayfanın veya projenin özellikleri |
 | `F1` | bu kılavuz |
-| `Alt+Home`, `Alt+1` | Ana Sayfa, çizim |
+| `Ctrl+1` ... `Ctrl+7` | soldaki listenin sayfaları, Ana Sayfa'dan Sorunlar'a; `Alt+Home` da Ana Sayfa'dır |
 | `Ctrl+B` | soldaki liste: adlarla ya da yalnız simgeler |
 | `F11` | tam ekran ve geri |
 | `PageUp`, `PageDown` | önceki / sonraki sayfa |
 | `F5` | projeyi diskten yeniden yükle |
-| `F8` | projeyi doğrula |
+| `F8` | projeyi kontrol et: sorunlar çizimin yanında |
 | `F9` | oluşturulan listeleri güncelle |
 | `Ctrl+F` | bul ve değiştir |
-| `Ctrl+D` | cihazlar |
+| `Ctrl+D` | cihazlar çizimin yanında |
 | `Ctrl+M` | devre makrosu ekle |
 | `Alt+Sol`, `Alt+Sağ` | gelinen yere geri, yeniden ileri |
 | `Ctrl+Shift+P` | seçili telin potansiyelinin tamamını seç |
@@ -262,4 +262,4 @@ Program bir yapay zekâ ile kendiliğinden konuşmaz. Yapay zekânın ihtiyaç d
 
 ## 12. Dosyalar
 
-Proje bir klasördür: `project.json`, `translations.json`, `pages/001.json` ... Kütüphane (malzemeler, veritabanları, ortak çeviriler) tüm projelerin paylaştığı ayrı bir klasördür: programın klasöründeki `Library` (**Kütüphane > Kütüphane Klasörünü Aç**). Programın ayarları `_data` klasöründedir; çizimleriniz seçtiğiniz yerde durur - Proje Aç ve Yeni Proje pencereleri projeler klasöründe açılır (`C:\Kaban Files\Şemalar`, **Ayarlar > Projeler Klasörü...**). **Yardım > Dosya Biçimi Açıklaması** her alanı açıklar; yapay zekâya verilen metin de budur. Dosyaları bir metin düzenleyicide düzenleyebilirsiniz; `F5` yeniden yükler.
+Proje bir klasördür: `project.json`, `translations.json`, `pages/001.json` ... Kütüphane (malzemeler, veritabanları, ortak çeviriler) tüm projelerin paylaştığı ayrı bir klasördür: programın klasöründeki `Library` (**Kütüphane > Kütüphane Klasörünü Aç**). Programın ayarları `_data` klasöründedir; çizimleriniz seçtiğiniz yerde durur - Proje Aç ve Yeni Proje pencereleri projeler klasöründe açılır (`C:\Kaban Files\Şemalar`, dişli > **Projeler Klasörü...**). **Yardım > Dosya Biçimi Açıklaması** her alanı açıklar; AI'a verilen metin de budur. Dosyaları bir metin düzenleyicide düzenleyebilirsiniz; `F5` yeniden yükler.

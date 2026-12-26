@@ -7,7 +7,7 @@ AutomationCad draws the electrical and pneumatic diagrams of machines. Everythin
 The window is laid out like the Automation Suite: one row at the top, the list of pages at the left, the page beside it.
 
 - **Top row**: the menus, then the project's commands as icons (new, open, save, undo, redo, find, devices, wire numbers, translations, lists, check, AI, export, print, versions, manual), then the **command search** (`Ctrl+Q`: type a few letters of any menu command and press Enter), the **light / dark colours** (moon) and the **settings** (gear). Resting the mouse on an icon shows its name, its key and one line of help.
-- **List of pages** (left): **Home**, **Drawing**, **Devices**, **Wire Numbers**, **Translations**, **Problems** and **AI request**. The number beside Problems and Translations is what is still open. `Ctrl+B` narrows the list to its icons.
+- **List of pages** (left): **Home**, **Drawing**, **Devices**, **Inputs / Outputs**, **Wire Numbers**, **Translations**, **Problems** (`Ctrl+1` to `Ctrl+7`) and **AI Request**. The number beside Problems and Translations is what is still open. `Ctrl+B` narrows the list to its icons.
 - **Projects** (under the list): the open projects, each with its **Options** line and its sheets. Click a sheet to draw on it. The highlighted project is the active one: menus, options, translations and checks work on it.
 - **Home**: the project at a glance - its figures (sheets, devices, problems, texts to translate, devices without a part number), what to do next as cards with buttons, the last versions and your other projects.
 - **Drawing**: the tabs of the sheets you visited last (× removes a tab, **+** lists all sheets), the **drawing tools** under them, and at their right end the shown **option combination** and the **drawing language**.
@@ -15,7 +15,7 @@ The window is laid out like the Automation Suite: one row at the top, the list o
 - **Properties** (right, below): the selected part with a small picture, its tag and its place, and its fields. With nothing selected it shows the page. **Options** (tab beside Components): the machine variants of the active project.
 - **Status bar** (bottom): the mouse position, the **Snap** and **Grid** switches, the number of selected parts, a hint for the current tool, the drawing language and the zoom.
 
-Devices, Wire Numbers, Translations and Problems open as whole pages; **Beside the drawing** at their top right puts the same table under the drawing. While you draw, `F8`, `Ctrl+D` and the icons open them there directly. A double-click on a line shows the part on its sheet.
+The tables (Devices, Inputs / Outputs, Wire Numbers, Translations, Problems) open as whole pages with their keys beside the title; **Beside the drawing** at their top right puts the same table under the drawing, where it follows what you draw. While you draw, `F8`, `Ctrl+D` and the icons open them there directly. A double-click on a line shows the part on its sheet.
 
 Every panel tab can be dragged to another side or under the drawing; the arrow at its edge folds it away. 
 
@@ -98,7 +98,7 @@ A drawing converted from Caddy++ brought its own components along. Those the lib
 3. **Place components**: find the component under Components (type in the search box), then drag it onto the page, or double-click it and click on the page for each copy. `R` rotates, `M` mirrors, `Esc` ends placing. The device tag (`-K1`, `-Q2` ...) is counted up by itself; change it in Properties.
 4. **Draw wires**: choose the Wire tool and click from pin to pin. Each click makes a corner; a click on a pin ends the wire, a double-click or `Enter` ends it anywhere (for example on another wire). Red rings show wire ends that are connected to nothing.
 5. **Part numbers**: select a component and choose its part number in Properties. Parts are kept in **Library > Component Database...**. Set it on one component per device.
-6. **Texts**: Text tool, click, type. For texts that must be translated, drag a key from the Translations panel onto the page instead (see chapter 5).
+6. **Texts**: Text tool, click, type. For texts that must be translated, drag a key from the Translations onto the page instead (see chapter 5).
 7. **Wire numbers**: the **Wire Numbers** page (`Ctrl+5`) lists all potentials without a number and proposes numbers. Tick the ones you want and press **Number them**.
 8. **Check**: **Tools > Check the Project** (`F8`) lists problems (open wire ends, double tags, missing translations ...) with buttons that correct them.
 9. **Print and PDF**: **File > Print...** (`Ctrl+P`) shows the pages as they will be printed. At the right choose the pages (all, the one shown, or `1-5, 12`), then **Save as PDF...** or **Print**. The PDF is written by the program itself, no printer is needed: real sheet size, sharp lines, texts that can be searched, the pages as bookmarks, and page references that can be clicked. For printing choose the printer, A3 or A4, the copies, black and white, and fitted to the paper or 1:1. **File > Save as PDF...** writes all pages at once. The shown option combination is what is printed. **File > Export Bill of Materials (CSV)...** writes the parts list.
@@ -141,11 +141,12 @@ The title block shows the machine code, the page title, who drew and checked it,
 A text on a drawing can have a **key**. Then the drawing shows the text of the current drawing language (the globe in the menu row), and you translate each text only once.
 
 - **Shared** keys are stored in the library and used by all projects. **This project** keys belong to one project only.
-- Put a text on the page: drag the key from the Translations panel onto the page, or select it and press **Place on the page**.
+- Put a text on the page: drag the key from the Translations onto the page, or select it and press **Place on the page**.
 - Turn an existing text into a key: right-click the text on the page.
 - Select a key to see where it is used; click a use to open that page.
-- Filters: Missing translations, Not used in this project, Same text as another key. **Add language** adds a column.
-- Changes are kept until you press **Save** in the panel.
+- The list beside the keys shows only a part of them: Missing translations, Not used in this project, Same text as another key.
+- Right-click a key (or **More**): shared for every project or only this one, delete, a new language as a column, its uses in the other projects.
+- **Save** appears as soon as something is changed; until then nothing is written.
 
 ## 6. Options (machine variants)
 
@@ -155,24 +156,23 @@ One project holds all variants of a machine. An option is something a machine ca
 2. Select the option and press the pencil (**Edit**). Now everything you draw belongs to the option, and Delete only switches a common part off for this option. Press the pencil again when done.
 3. Or: select parts on the page, right-click, and assign them to an option.
 4. The tick in the list decides what is shown and printed (kept for each project; a project opened for the first time shows all options). Options with the same group exclude each other.
-5. **Verify Project** checks every allowed combination. **Options > Export Shown Combination as Project...** writes one variant as a plain project.
+5. The check (`F8`) goes through every allowed combination. **File > Export Shown Combination as Project...** writes one variant as a plain project.
 
 ## 7. Tools
 
-- **Verify Project** (`F8`): the list stays open while you work. Double-click a line to go to the part. Each problem has correction buttons; "Apply all safe fixes" applies the harmless ones. `Ctrl+Z` undoes a correction on a page.
+- **Problems** (`Ctrl+7`; `F8` or **Tools > Check the Project** beside the drawing): the list stays open while you work. Double-click a line to go to the part. Each problem has correction buttons; **Apply all safe fixes** applies the harmless ones. `Ctrl+Z` undoes a correction on a page.
 - **Wire Numbers**: numbers continue the project or use page.counter (3.1, 3.2). Short wires can be marked "no number needed".
-- These tool windows float over the drawing. The buttons at their top right dock them to the left, under the drawing or to the right.
 - **Find and Replace** (`Ctrl+F`, Edit menu): finds a text, tag, description, part number or wire number on all pages (or only on this page). Selecting a line shows the part. **Replace** changes the selected lines or all of them; `Ctrl+Z` undoes it page by page. A translated text is changed in the project's translations.
-- **Devices** (`Ctrl+D`, Tools menu): every device with its description, part number, manufacturer and places (page.column). Change a tag, description or part number right in the table: a new tag goes to all parts of the device (coil and contacts). Right-click a line to go to one of its parts.
+- **Devices** (`Ctrl+3`; `Ctrl+D` beside the drawing): every device with its description, part number, manufacturer and places (page.column). Change a tag, description or part number right in the table: a new tag goes to all parts of the device (coil and contacts). Right-click a line to go to one of its parts.
 - **Inputs / Outputs** (page at the left): every PLC input and output of the drawing in one table with its address, page.column, device, part number, wire number and function text in every language. Type there instead of on the sheets: a new device name goes to all its parts, a text or a wire number is written on the sheet, and **a device typed at a free terminal is drawn there** like the one beside it (same component, terminal and supply lines). Emptying the device takes it off the sheet. Double-click a line to see it on the sheet; `Ctrl+Z` on the page undoes it.
 - **Changes from the PLC and the HMI**: when the Automation Suite has read the machine, the same table shows the PLC labels and what changed there since the drawing was last compared: a new input, a label that moved to another address, one that is gone, a new device name or text. **Draw all the changes** draws them (select lines to draw only those); **The drawing is right** keeps the drawing and does not ask again. The number beside the page's name in the list at the left counts them. Right-click a line: **Show in the Automation Suite**.
-- **Problems that wait for the next revision**: when the drawing must stay as the machine in production is, select a problem in **Verify Project** and press **Wait for the next revision**. It is kept in the project and shown again when the project gets another revision number.
-- **Renumber Devices** (Tools menu or the Devices window): new tags in drawing order, either one counter per letter (-K1, -K2 ...) or page + counter (-K3.1, -K3.2 ...). Choose the letters; terminals and reference arrows are left alone. The window shows every change before it is made.
+- **Problems that wait for the next revision**: when the drawing must stay as the machine in production is, select a problem on the Problems page and press **Wait for the next revision**. It is kept in the project and shown again when the project gets another revision number.
+- **Renumber Devices** (Tools menu or the Devices page): new tags in drawing order, either one counter per letter (-K1, -K2 ...) or page + counter (-K3.1, -K3.2 ...). Choose the letters; terminals and reference arrows are left alone. The window shows every change before it is made.
 - **Select the Whole Potential** (`Ctrl+Shift+P`, or right-click a wire): selects all wires connected to it and tells its number, the device pins it connects and the other pages where the same potential continues (same wire number or reference arrow). The right-click menu jumps to those pages.
-- **Tidy up the Drawing...** (Tools menu): loose cable colours, functions and ratings become part of their component; lines hidden under a wire and things drawn twice are removed; steps of a millimetre in wires become straight. It also makes wires whole in drawings converted from Caddy++ or a PDF. There every corner is a small line of its own and a wire number only a text; afterwards a wire is one line with corners from pin to pin, and its number belongs to it. You see what was done and decide whether to keep it. **Verify Project** (`F8`) reports pages that need it. Notes like "SG = Brown-White" under each other become a table, values go under the tag, and small strokes that a replaced component left behind are removed. In a table a colour (BN-WH) and the words of the translation list are shown in the drawing's language.
+- **Tidy up the Drawing...** (Tools menu): loose cable colours, functions and ratings become part of their component; lines hidden under a wire and things drawn twice are removed; steps of a millimetre in wires become straight. It also makes wires whole in drawings converted from Caddy++ or a PDF. There every corner is a small line of its own and a wire number only a text; afterwards a wire is one line with corners from pin to pin, and its number belongs to it. You see what was done and decide whether to keep it. The Problems page names the pages that need it. Notes like "SG = Brown-White" under each other become a table, values go under the tag, and small strokes that a replaced component left behind are removed. In a table a colour (BN-WH) and the words of the translation list are shown in the drawing's language.
 - **Circuit macros**: select a finished circuit (for example a motor starter or a valve output) and use **Edit > Save Selection as Macro...**. **Edit > Insert Macro...** (`Ctrl+M`) shows all macros with a picture and puts the chosen one at the mouse position; every device gets a new tag, and parts of one device (coil and contact) keep one tag. Macros are files in the `macros` folder of the library, so they are available in every project. Two examples come with the program.
 - **PLC inputs / outputs from a list** (Tools menu): paste the I/O list from Excel (address, description, tag) or load a CSV file. The program draws one page per 8 (or 16) addresses: supply rails with reference arrows, the sensor or button (inputs) or the valve coil, lamp or contactor (outputs), a terminal of the field strip, the PLC point with its address and the function text under each column. Mitsubishi addresses count in octal (X7, X10). The tag letter chooses the component (-B sensor, -S button, -Y valve coil, -H lamp); a component column overrides it. **Whole PLC cards** (on by default when the library has them) draws the FX5-16EX / FX5-16EYT cards as on Kaban's sheets instead: 16 points a page, the card as one component with the function of each terminal in it.
-- **Cables**: select wires, right-click, **Put Wires in a Cable...**: give the cable tag (-W1) and the cores (1 = 1, 2, 3 ... from left to right, or a list such as BN,BU,BK). Each wire shows a cable mark (-W1:BN). **Tools > Cables...** keeps type, part number, number of cores and length of each cable. **Generate Lists** adds a cable list with every core and the devices it connects; **Verify Project** reports undefined cables, missing cores, a core used twice and more cores than the cable has.
+- **Cables**: select wires, right-click, **Put Wires in a Cable...**: give the cable tag (-W1) and the cores (1 = 1, 2, 3 ... from left to right, or a list such as BN,BU,BK). Each wire shows a cable mark (-W1:BN). **Tools > Cables...** keeps type, part number, number of cores and length of each cable. **Generate Lists** adds a cable list with every core and the devices it connects; the Problems page names undefined cables, missing cores, a core used twice and more cores than the cable has.
 - **DXF for AutoCAD**: **File > Export Page as DXF** or **Export All Pages as DXF** writes the drawing with frame and title block. Components become blocks with their tag and description as attributes; Turkish letters are kept.
 
 ## 8. Cross-references and lists
@@ -181,12 +181,12 @@ One project holds all variants of a machine. An option is something a machine ca
 - **Relays and contactors**: the coil is the device: its part number, description and the list of its contacts stand there. The contacts (one pole, or **Contactor contacts, 3 pole**) carry only its tag and show one place, the coil's. Double-click a contact to choose its coil from a list. A coil drawn a second time beside its main contacts (older drawings) is taken out by **Tools > Tidy up the Drawing**.
 - **The blue numbers are links**: click one to go to that page; the part is ringed for a moment. `+12` opens a list of all places. **Back** (the button at the lower left, the arrow in the toolbar, `Alt+Left` or the mouse's back button) returns to exactly the view you came from, `Alt+Right` goes forward again.
 - **Follow the wire** (`G`, or the right-click menu): a window beside the drawing shows every place the picked wire goes to, over all pages: a picture with the wire marked, the page and the connections it reaches. It goes on through terminals, equal wire numbers and reference arrows. With a component picked it shows each of its wires - for a sensor its supply and its PLC input. Click another wire in the drawing and it follows; click a place and its page opens. `G` or `Esc` closes it.
-- **Reference arrows**: when a potential continues on another page, end the wire on the *Page reference* (Components, group Reference) and start it on the next page with the same one, turned or mirrored as the wire runs; the tag stands on the wire by itself. Give both the same tag in Properties, for example `24V`. Each arrow then shows the page of its partner. An arrow without a tag stands for the number of its wire, and an arrow named after a device and its socket (`E5 CN1A`) leads to that device. A page.column typed at an arrow by hand is only used when the program finds no other end. **Verify Project** lists arrows that lead nowhere, and tags that are on two different devices.
+- **Reference arrows**: when a potential continues on another page, end the wire on the *Page reference* (Components, group Reference) and start it on the next page with the same one, turned or mirrored as the wire runs; the tag stands on the wire by itself. Give both the same tag in Properties, for example `24V`. Each arrow then shows the page of its partner. An arrow without a tag stands for the number of its wire, and an arrow named after a device and its socket (`E5 CN1A`) leads to that device. A page.column typed at an arrow by hand is only used when the program finds no other end. The Problems page lists arrows that lead nowhere, and tags that are on two different devices.
 - **Lists**: **Tools > Generate Lists...** writes list pages from the drawings: contents (page 000), parts list, device list, terminal list, wire list and cable list. They are normal pages: they are shown, printed and saved like drawings. After changing the drawings press **Tools > Update Lists** (`F9`). Do not edit list pages by hand; the next update replaces them.
 - **Values of a component**: a drive's model, axis and rotary switch (SW1), an inverter's function or the texts of a PLC card's terminals are in **Properties** under *Component values*. (*Turned on the page* under *Geometry* is how the component is turned on the sheet, not the switch.) Translated texts are changed by double-clicking the component.
 - **The title block's description**: **Title Block Text** in the project properties is the same on every page (Elektrik Devre Baglanti Semasi); the pages' own names then only stand in the page list.
 - **Import components**: **Library > Import Components (JSON / CSV)...** adds parts from a file. A table needs a header line with `partNo` and any of `manufacturer`, `group`, `tr`, `en`, `specs`, `stockNo`. Existing parts are kept; only their empty fields are filled.
-- **Projects from Caddy++**: converted projects keep the components of the old drawings in their own `symbols` folder; they appear under Components in the group *Caddy*. Open them with **File > Open Project...** (choose `project.json`). Their part numbers are in the components list after **Library > Import Components** with `Import/Caddy-components.json`. Wires that end on a drawn box without a connection point are reported as open ends by **Verify Project**; they were drawn like that in Caddy++.
+- **Projects from Caddy++**: converted projects keep the components of the old drawings in their own `symbols` folder; they appear under Components in the group *Caddy*. Open them with **File > Open Project...** (choose `project.json`). Their part numbers are in the components list after **Library > Import Components** with `Import/Caddy-components.json`. Wires that end on a drawn box without a connection point are reported as open ends on the Problems page; they were drawn like that in Caddy++.
 
 ## 9. Versions
 
@@ -204,7 +204,7 @@ The program does not talk to an AI by itself. It writes a **prompt** (a text wit
 4. Add one or two of your own finished projects under **Sample projects**. The AI copies your style from them: page layout, tag names, wire numbers, texts.
 5. Press **Create prompt**, then **Copy to clipboard**. Paste it into the AI chat and send it.
 6. Copy the complete answer of the AI. **AI > Import AI Response...**, choose a new empty folder, **Paste**, **Check**, then **Write files**.
-7. The project opens. Run **Verify Project** (`F8`) and look through the pages. Small things are quicker to correct by hand; for bigger things make a new request (10.2).
+7. The project opens. Press `F8` (the check) and look through the pages. Small things are quicker to correct by hand; for bigger things make a new request (10.2).
 
 ### 10.2 Changing a project with AI
 
@@ -238,15 +238,15 @@ The program does not talk to an AI by itself. It writes a **prompt** (a text wit
 | `Ctrl+Z`, `Ctrl+Y` (or `Ctrl+Shift+Z`), `Ctrl+A` | undo, redo, select all |
 | `F2` | properties of the page or project selected in the project list |
 | `F1` | this manual |
-| `Alt+Home`, `Alt+1` | Home, the drawing |
+| `Ctrl+1` ... `Ctrl+7` | the pages in the list at the left, from Home to Problems; `Alt+Home` is Home too |
 | `Ctrl+B` | the list at the left: names or icons only |
 | `F11` | full screen, and back |
 | `PageUp`, `PageDown` | the page before / after |
 | `F5` | reload the project from the disk |
-| `F8` | verify the project |
+| `F8` | check the project: the problems beside the drawing |
 | `F9` | update the generated lists |
 | `Ctrl+F` | find and replace |
-| `Ctrl+D` | devices |
+| `Ctrl+D` | the devices beside the drawing |
 | `Ctrl+M` | insert a circuit macro |
 | `Alt+Left`, `Alt+Right` | back to the place you came from, forward again |
 | `Ctrl+Shift+P` | select the whole potential of the selected wire |
@@ -262,4 +262,4 @@ The program does not talk to an AI by itself. It writes a **prompt** (a text wit
 
 ## 12. Files
 
-A project is a folder: `project.json`, `translations.json`, `pages/001.json` ... The library (components, their database, shared translations) is a separate folder shared by all projects: `Library` in the program's folder (**Library > Open Library Folder**). The program's settings are in its `_data` folder; your drawings are kept where you choose - the Open and New Project dialogs start in the projects folder (`C:\Kaban Files\Şemalar`, **Settings > Projects Folder...**). **Help > File Format Description** explains every field; it is the same text the AI gets. You may edit the files in a text editor; `F5` reloads them.
+A project is a folder: `project.json`, `translations.json`, `pages/001.json` ... The library (components, their database, shared translations) is a separate folder shared by all projects: `Library` in the program's folder (**Library > Open Library Folder**). The program's settings are in its `_data` folder; your drawings are kept where you choose - the Open and New Project dialogs start in the projects folder (`C:\Kaban Files\Şemalar`, the gear > **Projects Folder...**). **Help > File Format Description** explains every field; it is the same text the AI gets. You may edit the files in a text editor; `F5` reloads them.
