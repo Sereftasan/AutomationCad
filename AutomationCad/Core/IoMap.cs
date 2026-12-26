@@ -23,8 +23,11 @@ namespace AutomationCad.Core
         public readonly List<WireEntity> Wires = new List<WireEntity>();            // the wires from the card to the device
         public string Wire = "";                       // the wire number
         public TextEntity Loose;                       // a single symbol's function text (a text on the page)
-        public Page LostOn;                            // its wire ends open on this page before it reaches a component ...
-        public WireEntity LostAt;                      // ... with this wire
+        // what is wrong with its connection: "open" its wire ends open, "strip" it goes no further than a strip terminal, "free" it has a
+        // function text and nothing is connected - with the page and the part where it is seen
+        public string Fault = "";
+        public Page LostOn;
+        public Entity LostAt;
         public bool IsInput { get { return Address.StartsWith("X"); } }
         public bool IsCard { get { return Card.Def != null && Card.Def.Pins.Count > 2; } }
         public string Key { get { return Plc + "|" + Address; } }
@@ -121,6 +124,10 @@ namespace AutomationCad.Core
                 Follow(pg, here, syms);
                 lines.AddRange(here);
             }
+            // a terminal with a function and no wire; one whose line stops at the strip
+            foreach (IoLine l in lines.Where(x => x.Device == null && x.IsCard))
+                if (l.Free && l.TextOf != null && l.TextOf.DisplayText.Trim() != "" && l.TextOf.Key != "SPARE" && l.TextOf.Key != "YEDEK") { l.Fault = "free"; l.LostOn = l.Page; l.LostAt = l.Card; }
+                else if (l.Through.Count > 0) { l.Fault = "strip"; l.LostOn = l.Page; l.LostAt = l.Through[l.Through.Count - 1]; }
             // a line that goes on to another page with an arrow (an inverter's start signal): the device there
             List<IoLine> open = lines.Where(l => l.Device == null && l.Wires.Count > 0).ToList();
             if (open.Count == 0) return lines;
@@ -135,6 +142,7 @@ namespace AutomationCad.Core
             {
                 SymbolEntity arrow = l.Page.Entities.OfType<SymbolEntity>().FirstOrDefault(s => !string.IsNullOrEmpty(s.Tag) && Xref.IsReference(s) && s.PinPositions().Any(q => l.Wires.Any(w => w.Hit(q, 0.1f))));
                 if (arrow == null) { Lost(l, l.Page, l.Wires); continue; }
+                l.Fault = ""; l.LostOn = null; l.LostAt = null;
                 if (!char.IsDigit(arrow.Tag[0]) || arrows[arrow.Tag].Count > 4) continue;      // a supply line is not followed
                 if (l.Wire == "") l.Wire = arrow.Tag;
                 foreach (KeyValuePair<Page, SymbolEntity> to in arrows[arrow.Tag].Where(x => x.Value != arrow))
@@ -142,7 +150,7 @@ namespace AutomationCad.Core
                     IoLine there = new IoLine { Page = to.Key, Card = to.Value, Pin = to.Value.PinPositions().FirstOrDefault() };
                     Follow(to.Key, new List<IoLine> { there }, to.Key.Entities.OfType<SymbolEntity>().Where(s => s.Def != null).ToList());
                     if (there.Device == null) { if (l.LostOn == null) Lost(l, to.Key, there.Wires); continue; }
-                    l.Device = there.Device; l.DevicePage = to.Key; l.LostOn = null; l.LostAt = null;
+                    l.Device = there.Device; l.DevicePage = to.Key; l.LostOn = null; l.LostAt = null; l.Fault = "";
                     break;
                 }
             }
@@ -155,6 +163,7 @@ namespace AutomationCad.Core
             List<PointF> open = Drawing.Renderer.OpenEnds(page, e => true);
             WireEntity w = wires.FirstOrDefault(x => open.Any(q => Geo.Dist(q, x.Points[0]) < 0.05f || Geo.Dist(q, x.Points[x.Points.Count - 1]) < 0.05f));
             if (w == null) return;
+            l.Fault = "open";
             l.LostOn = page;
             l.LostAt = w;
         }

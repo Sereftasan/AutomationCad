@@ -1307,5 +1307,7 @@
   "Take the wire to it": "Teli oraya bağla",
   "Join them": "Birleştir",
   "{0} leads to no component: its wire ends open{1}. The wiring list has no device for it.": "{0} hiçbir malzemeye gitmiyor: teli açıkta bitiyor{1}. Bağlantı listesinde onun için cihaz yok.",
-  " (it comes from page {0})": " ({0}. sayfadan geliyor)"
+  " (it comes from page {0})": " ({0}. sayfadan geliyor)",
+  "{0} has a function text ({1}) but no wire at its terminal.": "{0} için görev yazısı var ({1}) ama klemensinde tel yok.",
+  "{0} goes no further than terminal {1}: nothing is connected behind it.": "{0}, {1} klemensinden öteye gitmiyor: arkasına bir şey bağlı değil."
 }

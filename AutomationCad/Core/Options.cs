@@ -410,9 +410,14 @@ namespace AutomationCad.Core
                 issue.Fixes.Add(new IssueFix { Text = L.T("Tidy up the Drawing..."), Command = "tidy" });
             }
             // PLC inputs and outputs whose wire ends before it reaches a component: the wiring file has no device for them
-            foreach (IoLine io in IoMap.Build(prj, MachineLink.Of(prj.Folder)).Where(x => x.LostOn != null))
-                add(true, io.LostOn, io.LostAt, string.Format(L.T("{0} leads to no component: its wire ends open{1}. The wiring list has no device for it."), io.Address + (io.Plc > 1 ? " (PLC" + io.Plc + ")" : ""),
-                    io.LostOn == io.Page ? "" : string.Format(L.T(" (it comes from page {0})"), Xref.Short(io.Page.Id))));
+            foreach (IoLine io in IoMap.Build(prj, MachineLink.Of(prj.Folder)).Where(x => x.Fault != ""))
+            {
+                string who = io.Address + (io.Plc > 1 ? " (PLC" + io.Plc + ")" : "");
+                add(true, io.LostOn, io.LostAt, io.Fault == "free" ? string.Format(L.T("{0} has a function text ({1}) but no wire at its terminal."), who, io.TextOf.DisplayText.Replace("\r", "").Replace("\n", " ").Trim())
+                    : io.Fault == "strip" ? string.Format(L.T("{0} goes no further than terminal {1}: nothing is connected behind it."), who, ((SymbolEntity)io.LostAt).Tag)
+                    : string.Format(L.T("{0} leads to no component: its wire ends open{1}. The wiring list has no device for it."), who,
+                        io.LostOn == io.Page ? "" : string.Format(L.T(" (it comes from page {0})"), Xref.Short(io.Page.Id))));
+            }
 
             // a drawing that numbers only some of its wires gets one line for all its pages, not one for each
             foreach (KeyValuePair<Page, int> n in numberless.Count > 5 ? numberless.Take(1) : numberless)
