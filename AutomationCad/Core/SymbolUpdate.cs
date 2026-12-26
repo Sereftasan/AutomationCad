@@ -20,6 +20,9 @@ namespace AutomationCad.Core
         public Dictionary<string, string> Fields = new Dictionary<string, string>();   // texts that got another name
         public Dictionary<string, string> Set = new Dictionary<string, string>();      // texts of the new one that the old one did not have
 
+        /// <summary>Whether two connection points of the old component are one terminal of the present one.</summary>
+        public bool Same(int a, int b) { return a != b && a >= 0 && b >= 0 && a < Pins.Count && b < Pins.Count && Pins[a] >= 0 && Pins[a] == Pins[b]; }
+
         /// <summary>Connection points that the old drawing shows but did not have as such (converted components).</summary>
         public List<PointF> AddPins = new List<PointF>();
         /// <summary>Lines of the old drawing that run on beyond a connection point and stood for a wire: they become wires (from, to).</summary>

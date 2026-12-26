@@ -48,6 +48,8 @@
     <Compile Include="Core\Entities.cs" />
     <Compile Include="Core\Json.cs" />
     <Compile Include="Core\Model.cs" />
+    <Compile Include="Core\Connections.cs" />
+    <Compile Include="Core\FavoriteList.cs" />
     <Compile Include="Core\Options.cs" />
     <Compile Include="Core\WireTools.cs" />
     <Compile Include="Core\WireEdit.cs" />

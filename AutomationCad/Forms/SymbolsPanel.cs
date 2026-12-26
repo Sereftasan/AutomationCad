@@ -11,7 +11,8 @@ namespace AutomationCad.Forms
     /// <summary>
     /// The symbol library as a side panel (the toolbox): a search box, the symbols by category (double-click or drag onto the
     /// page to place), Favorites and Recent at the bottom, and "Find uses": where the selected symbol is placed in this
-    /// project and in other projects (click a use to open its page).
+    /// project and in other projects (click a use to open its page). The favorites can be put into groups (FavoriteList): dragged there,
+    /// or by the menu of the right button.
     /// </summary>
     public class SymbolsPanel : UserControl
     {
@@ -36,6 +37,13 @@ namespace AutomationCad.Forms
         {
             public readonly string Kind;
             public SpecialGroup(string kind) { Kind = kind; }
+        }
+
+        /// <summary>A group of the favorites.</summary>
+        private sealed class FavGroup
+        {
+            public readonly string Name;
+            public FavGroup(string name) { Name = name; }
         }
 
         /// <summary>Starts placing a symbol (double-click, Enter or the Place button).</summary>
@@ -75,6 +83,12 @@ namespace AutomationCad.Forms
                 { ToolTipText = L.T("Place the selected symbol on the page (or double-click it, or drag it onto the page)") });
             bar.Items.Add(new ToolStripButton(L.T("Edit..."), Icons.Get("edit", 16), delegate { EditSelected(); }) { ToolTipText = L.T("Change the selected component: its lines, texts and connection points") });
             bar.Items.Add(Theme.IconButton("find", L.T("Where is it used? This project first, then the earlier ones"), delegate { FindUses(); }, 16));
+            ToolStripButton star = Theme.IconButton("star", L.T("Favorite: add the selected component, put it into a group"), null, 16);
+            star.Text = "";
+            star.Image = Glyphs.Get("star", 16, Theme.Star);
+            star.DisplayStyle = ToolStripItemDisplayStyle.Image;
+            star.Click += delegate { if (SelectedKey() == "") { Ui.Info(this, L.T("Select a symbol first.")); return; } FavoriteMenu(SelectedKey()).Show(bar, new Point(star.Bounds.Left, star.Bounds.Bottom)); };
+            bar.Items.Add(star);
 
             Tree.BorderStyle = BorderStyle.None;
             Tree.HideSelection = false;
@@ -89,13 +103,24 @@ namespace AutomationCad.Forms
             Tree.DrawNode += DrawNode;
             Theme.ExplorerStyle(Tree);
             Tree.NodeMouseDoubleClick += delegate(object s, TreeNodeMouseClickEventArgs e) { PlaceNode(e.Node); };
-            Tree.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { PlaceNode(Tree.SelectedNode); e.Handled = true; } };
+            Tree.KeyDown += delegate(object s, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter) { PlaceNode(Tree.SelectedNode); e.Handled = true; }
+                else if (FavoriteKey(e.KeyData)) { e.Handled = true; e.SuppressKeyPress = true; }
+            };
             Tree.ItemDrag += delegate(object s, ItemDragEventArgs e)
             {
                 TreeNode n = e.Item as TreeNode;
-                if (n != null && n.Tag is string && e.Button == MouseButtons.Left)
-                    Tree.DoDragDrop(new DataObject(CadCanvas.DragSymbol, (string)n.Tag), DragDropEffects.Copy);
+                if (n == null || e.Button != MouseButtons.Left) return;
+                if (n.Tag is string) Tree.DoDragDrop(new DataObject(CadCanvas.DragSymbol, (string)n.Tag), DragDropEffects.Copy | DragDropEffects.Move);
+                else if (n.Tag is FavGroup) Tree.DoDragDrop(new DataObject(DragGroup, ((FavGroup)n.Tag).Name), DragDropEffects.Move);
+                EndDrag();
             };
+            // into the favorites, into a group of theirs, before one of them
+            Tree.AllowDrop = true;
+            Tree.DragOver += DragOverFavorites;
+            Tree.DragLeave += delegate { EndDrag(); };
+            Tree.DragDrop += DropOnFavorites;
             Tree.AfterCollapse += delegate { KeepFolded(); };
             Tree.AfterExpand += delegate { KeepFolded(); };
             Tree.AfterSelect += delegate { ShowPreview(); };
@@ -219,7 +244,6 @@ namespace AutomationCad.Forms
         private string SelectedId() { return Placing.IdOf(SelectedKey()); }
 
         // ----------------------------------------------------------- favorites and recent symbols (kept in the settings)
-        private static List<string> Favorites { get { return App.GetList("favoriteSymbols"); } }
         private static List<string> Recent { get { return App.GetList("recentSymbols"); } }
 
         /// <summary>A symbol was placed: it goes to the top of Recent (the last 12 symbols).</summary>
@@ -252,13 +276,176 @@ namespace AutomationCad.Forms
             Tree.EndUpdate();
         }
 
-        private void ToggleFavorite(string id)
+        // ----------------------------------------------------------- the favorites and their groups
+        private const string DragGroup = "AutomationCad.FavoriteGroup";
+
+        /// <summary>The favorites changed: kept, the list made again, the component (or the group) picked in them.</summary>
+        private void KeepFavorites(FavoriteList f, string key, string group = null)
         {
-            List<string> list = Favorites;
-            if (!list.Remove(id)) list.Add(id);
-            App.SetList("favoriteSymbols", list);
-            App.SaveSettings();
+            f.Save();
+            // the group it went into is open
+            string name = group ?? (f.Of(key) != null ? f.Of(key).Name : "");
+            List<string> folded = App.GetList("foldedGroups");
+            if (App.Settings.Has("foldedGroups")) { folded.Remove("/#favorites"); if (group == null) folded.Remove("/#favorites/*" + name); App.SetList("foldedGroups", folded); }
             Fill();
+            TreeNode top = Tree.Nodes.Cast<TreeNode>().FirstOrDefault(IsFavorites);
+            if (top == null) return;
+            if (!top.IsExpanded) top.Expand();
+            TreeNode n = group != null ? top.Nodes.Cast<TreeNode>().FirstOrDefault(x => x.Tag is FavGroup && ((FavGroup)x.Tag).Name == group) : Find(top.Nodes, key);
+            if (n == null) return;
+            Tree.SelectedNode = n;
+            n.EnsureVisible();
+        }
+
+        private static bool IsFavorites(TreeNode n) { SpecialGroup g = n.Tag as SpecialGroup; return g != null && g.Kind == "favorites"; }
+        private static bool InFavorites(TreeNode n) { while (n != null && !IsFavorites(n)) n = n.Parent; return n != null; }
+
+        /// <summary>The favorite group of a row ("": without a group).</summary>
+        private static string GroupOf(TreeNode n)
+        {
+            for (; n != null; n = n.Parent) if (n.Tag is FavGroup) return ((FavGroup)n.Tag).Name;
+            return "";
+        }
+
+        private string AskGroup(string title, string value)
+        {
+            string s = InputBox.Show(FindForm(), title, L.T("Name of the group"), value);
+            return s == null || s.Trim() == "" ? null : s.Trim().TrimStart('#');
+        }
+
+        /// <summary>Add to the favorites / put into another group / take out - the star button's menu, also in the right button's.</summary>
+        private ContextMenuStrip FavoriteMenu(string key)
+        {
+            ContextMenuStrip m = new ContextMenuStrip { Renderer = new ModernRenderer() };
+            foreach (ToolStripItem i in FavoriteItems(key, true)) m.Items.Add(i);
+            Theme.Roomy(m.Items);
+            return m;
+        }
+
+        private List<ToolStripItem> FavoriteItems(string key, bool all)
+        {
+            FavoriteList f = FavoriteList.Load();
+            FavoriteList.Group now = f.Of(key);
+            List<ToolStripItem> r = new List<ToolStripItem>();
+            Action<string> put = name => { FavoriteList x = FavoriteList.Load(); x.Put(key, x.Add(name)); KeepFavorites(x, key); };
+            Func<string, string, ToolStripMenuItem> to = (text, name) => new ToolStripMenuItem(text, name == "" ? Glyphs.Get("star", 16, Theme.Star) : Icons.Get("folder", 16), delegate { put(name); })
+                { Checked = now != null && now.Name == name };
+            ToolStripMenuItem fresh = new ToolStripMenuItem(L.T("New group..."), Icons.Get("add", 16), delegate { string n = AskGroup(L.T("New group"), ""); if (n != null) put(n); });
+            List<ToolStripItem> places = new List<ToolStripItem> { to(now == null ? L.T("Favorites") : L.T("Without a group"), "") };
+            places.AddRange(f.Named.Select(g => (ToolStripItem)to(g.Name.Replace("&", "&&"), g.Name)));
+            places.Add(new ToolStripSeparator());
+            places.Add(fresh);
+            if (all) r.AddRange(places);
+            else if (now == null && !f.Named.Any()) r.Add(new ToolStripMenuItem(L.T("Add to favorites"), Glyphs.Get("star", 16, Theme.Star), delegate { put(""); }));
+            else
+            {
+                ToolStripMenuItem sub = new ToolStripMenuItem(now == null ? L.T("Add to favorites") : L.T("Put into a group"), Glyphs.Get("star", 16, Theme.Star));
+                foreach (ToolStripItem i in places) sub.DropDownItems.Add(i);
+                r.Add(sub);
+            }
+            if (now != null)
+            {
+                if (all) r.Add(new ToolStripSeparator());
+                r.Add(new ToolStripMenuItem(L.T("Remove from favorites"), Glyphs.Get("star_outline", 16, Theme.Star), delegate { FavoriteList x = FavoriteList.Load(); x.Remove(key); x.Save(); Fill(); }));
+            }
+            return r;
+        }
+
+        private void RenameGroup(string name)
+        {
+            string n = AskGroup(L.T("Rename the group"), name);
+            if (n == null || n == name) return;
+            FavoriteList f = FavoriteList.Load();
+            if (!f.Rename(f.Find(name), n)) { Ui.Info(this, L.T("There is a group of this name already.")); return; }
+            KeepFavorites(f, null, n);
+        }
+
+        private void DeleteGroup(string name)
+        {
+            FavoriteList f = FavoriteList.Load();
+            f.Delete(f.Find(name));
+            f.Save();
+            Fill();
+        }
+
+        private void MoveFavorite(TreeNode n, int by)
+        {
+            FavoriteList f = FavoriteList.Load();
+            FavGroup g = n.Tag as FavGroup;
+            string key = n.Tag as string;
+            if (g != null ? f.Move(f.Find(g.Name), by) : key != null && f.Move(key, by)) KeepFavorites(f, key, g != null ? g.Name : null);
+        }
+
+        /// <summary>On a row of the favorites: Alt+Up / Down moves it, Delete takes it out, F2 renames a group.</summary>
+        private bool FavoriteKey(Keys k)
+        {
+            TreeNode n = Tree.SelectedNode;
+            if (n == null || !InFavorites(n) || IsFavorites(n)) return false;
+            FavGroup g = n.Tag as FavGroup;
+            if (k == (Keys.Alt | Keys.Up) || k == (Keys.Alt | Keys.Down)) { MoveFavorite(n, k == (Keys.Alt | Keys.Up) ? -1 : 1); return true; }
+            if (k == Keys.F2 && g != null) { RenameGroup(g.Name); return true; }
+            if (k != Keys.Delete) return false;
+            if (g != null) DeleteGroup(g.Name);
+            else { FavoriteList f = FavoriteList.Load(); f.Remove((string)n.Tag); f.Save(); Fill(); }
+            return true;
+        }
+
+        // ----- dragged: a component from anywhere in the list (or its picture) into the favorites, a group to another place
+        private TreeNode dropNode;
+        private int dropWhere;              // -1 above the row, 0 into it, 1 below it
+
+        private void EndDrag()
+        {
+            if (dropNode == null) return;
+            TreeNode n = dropNode;
+            dropNode = null;
+            InvalidateRow(n);
+        }
+
+        private void DragOverFavorites(object sender, DragEventArgs e)
+        {
+            Point p = Tree.PointToClient(new Point(e.X, e.Y));
+            TreeNode n = Tree.GetNodeAt(p);
+            bool symbol = e.Data.GetDataPresent(CadCanvas.DragSymbol), group = e.Data.GetDataPresent(DragGroup);
+            // the list goes on at its edges
+            if (n != null && p.Y < Tree.ItemHeight && n.PrevVisibleNode != null) n.PrevVisibleNode.EnsureVisible();
+            else if (n != null && p.Y > Tree.ClientSize.Height - Tree.ItemHeight && n.NextVisibleNode != null) n.NextVisibleNode.EnsureVisible();
+            int where = 0;
+            if (n == null || !InFavorites(n) || !symbol && !group) n = null;
+            else
+            {
+                bool upper = p.Y - n.Bounds.Y < Tree.ItemHeight / 2;
+                if (group) { while (n != null && !(n.Tag is FavGroup) && !IsFavorites(n)) n = n.Parent ?? n; where = n.Tag is FavGroup ? (upper ? -1 : 1) : 0; }
+                else if (n.Tag is string) where = upper ? -1 : 1;
+            }
+            e.Effect = n == null ? DragDropEffects.None : (e.AllowedEffect & DragDropEffects.Move) != 0 && (group || FavoriteList.Load().Of((string)e.Data.GetData(CadCanvas.DragSymbol)) != null) ? DragDropEffects.Move : DragDropEffects.Copy;
+            if (n == dropNode && where == dropWhere) return;
+            EndDrag();
+            dropNode = n;
+            dropWhere = where;
+            InvalidateRow(n);
+        }
+
+        private void DropOnFavorites(object sender, DragEventArgs e)
+        {
+            TreeNode n = dropNode;
+            int where = dropWhere;
+            EndDrag();
+            if (n == null) return;
+            FavoriteList f = FavoriteList.Load();
+            if (e.Data.GetDataPresent(DragGroup))
+            {
+                FavoriteList.Group g = f.Find((string)e.Data.GetData(DragGroup)), at = n.Tag is FavGroup ? f.Find(((FavGroup)n.Tag).Name) : null;
+                if (at != null && where > 0) at = f.Groups.ElementAtOrDefault(f.Groups.IndexOf(at) + 1);
+                f.Put(g, at);
+                KeepFavorites(f, null, g.Name);
+                return;
+            }
+            string key = (string)e.Data.GetData(CadCanvas.DragSymbol), before = n.Tag as string;
+            FavoriteList.Group to = f.Find(GroupOf(n));
+            if (before != null && where > 0) before = to.Items.ElementAtOrDefault(to.Items.IndexOf(before) + 1);
+            f.Put(key, to, before);
+            KeepFavorites(f, key);
         }
 
         private ContextMenuStrip NodeMenu(TreeNode n)
@@ -268,9 +455,12 @@ namespace AutomationCad.Forms
             if (key != null)
             {
                 m.Items.Add(new ToolStripMenuItem(L.T("Place on the page"), Icons.Get("symbols", 16), delegate { PlaceNode(n); }));
-                bool fav = Favorites.Contains(key);
-                m.Items.Add(new ToolStripMenuItem(fav ? L.T("Remove from favorites") : L.T("Add to favorites"), Glyphs.Get(fav ? "star_outline" : "star", 16, Theme.Star),
-                    delegate { ToggleFavorite(key); }));
+                foreach (ToolStripItem i in FavoriteItems(key, false)) m.Items.Add(i);
+                if (InFavorites(n))
+                {
+                    m.Items.Add(new ToolStripMenuItem(L.T("Move Up"), Icons.Get("up", 16), delegate { MoveFavorite(n, -1); }) { ShortcutKeyDisplayString = "Alt+\u2191" });
+                    m.Items.Add(new ToolStripMenuItem(L.T("Move Down"), Icons.Get("down", 16), delegate { MoveFavorite(n, 1); }) { ShortcutKeyDisplayString = "Alt+\u2193" });
+                }
                 m.Items.Add(new ToolStripSeparator());
                 m.Items.Add(new ToolStripMenuItem(L.T("Find uses"), Icons.Get("find", 16), delegate { FindUses(); }));
                 SymbolDef d = App.Lib.FindSymbol(id);
@@ -281,6 +471,26 @@ namespace AutomationCad.Forms
             }
             else
             {
+                FavGroup fg = n.Tag as FavGroup;
+                if (InFavorites(n))
+                {
+                    m.Items.Add(new ToolStripMenuItem(L.T("New group..."), Icons.Get("add", 16), delegate
+                    {
+                        string name = AskGroup(L.T("New group"), "");
+                        if (name == null) return;
+                        FavoriteList f = FavoriteList.Load();
+                        f.Add(name);
+                        KeepFavorites(f, null, name);
+                    }));
+                    if (fg != null)
+                    {
+                        m.Items.Add(new ToolStripMenuItem(L.T("Rename..."), Icons.Get("edit", 16), delegate { RenameGroup(fg.Name); }) { ShortcutKeyDisplayString = "F2" });
+                        m.Items.Add(new ToolStripMenuItem(L.T("Move Up"), Icons.Get("up", 16), delegate { MoveFavorite(n, -1); }) { ShortcutKeyDisplayString = "Alt+\u2191" });
+                        m.Items.Add(new ToolStripMenuItem(L.T("Move Down"), Icons.Get("down", 16), delegate { MoveFavorite(n, 1); }) { ShortcutKeyDisplayString = "Alt+\u2193" });
+                        m.Items.Add(new ToolStripMenuItem(L.T("Delete the group, its components stay"), Icons.Get("delete", 16), delegate { DeleteGroup(fg.Name); }));
+                    }
+                    m.Items.Add(new ToolStripSeparator());
+                }
                 m.Items.Add(new ToolStripMenuItem(n.IsExpanded ? L.T("Fold") : L.T("Open"), null, delegate { if (n.IsExpanded) n.Collapse(); else n.Expand(); }));
                 m.Items.Add(new ToolStripMenuItem(L.T("Fold all groups"), null, delegate { FoldAll(true); }));
                 m.Items.Add(new ToolStripMenuItem(L.T("Open all groups"), null, delegate { FoldAll(false); }));
@@ -336,7 +546,7 @@ namespace AutomationCad.Forms
             List<string> own = OwnOnes();
             if (own.Count > 0) AddSpecial("own", L.T("Only in this drawing"), own, q, keep, keepParent, ref select);
             if (showRetired) AddSpecial("retired", L.T("Taken off the list"), App.Lib.Symbols.Values.Where(d => d.Retired && d.ProjectFolder == "" && d.Id != ComponentStore.PinId && d.Id.IndexOf('@') < 0).OrderBy(d => d.Name.Get(L.Lang)).Select(d => d.Id).ToList(), q, keep, keepParent, ref select);
-            AddSpecial("favorites", L.T("Favorites"), Favorites, q, keep, keepParent, ref select);
+            AddFavorites(q, keep, keepParent, ref select);
             AddSpecial("recent", L.T("Recent"), Recent, q, keep, keepParent, ref select);
             if (!first || q != "") ExpandAll(Tree.Nodes, "", folded, q != "");
             if (select == null && keep != "") select = Find(Tree.Nodes, keep);
@@ -420,6 +630,32 @@ namespace AutomationCad.Forms
             Tree.Nodes.Add(group);
         }
 
+        /// <summary>The favorites: their groups (also an empty one: something is to be put into it), then the ones without a group.</summary>
+        private void AddFavorites(string q, string keep, object keepParent, ref TreeNode select)
+        {
+            FavoriteList f = FavoriteList.Load();
+            SpecialGroup g = new SpecialGroup("favorites");
+            TreeNode top = new TreeNode(L.T("Favorites")) { Tag = g, ToolTipText = L.T("Drag a component here, or right-click it > Add to favorites. Right-click here: a new group") };
+            SpecialGroup kp = keepParent as SpecialGroup;
+            foreach (FavoriteList.Group x in f.Named.Concat(new[] { f.Loose }))
+            {
+                TreeNode at = x == f.Loose ? top : new TreeNode(x.Name) { Name = "*" + x.Name, Tag = new FavGroup(x.Name), ToolTipText = L.T("Drag components into the group; drag the group to another place") };
+                foreach (string id in x.Items)
+                {
+                    SymbolDef d = App.Lib.FindSymbol(Placing.IdOf(id));
+                    if (d == null || d.Retired || !Matches(d, q) && !(at != top && Contains(x.Name, q))) continue;
+                    TreeNode n = SymbolNode(d, id);
+                    at.Nodes.Add(n);
+                    if (id == keep && (kp != null && kp.Kind == "favorites" || keepParent is FavGroup)) select = n;
+                }
+                if (at != top && (q == "" || at.Nodes.Count > 0)) top.Nodes.Add(at);
+            }
+            if (q != "" && top.Nodes.Count == 0) return;
+            Tree.Nodes.Add(top);
+        }
+
+        private static int CountOf(TreeNode n) { return n.Nodes.Cast<TreeNode>().Sum(x => x.Tag is string ? 1 : CountOf(x)); }
+
         private static string KeyOf(TreeNode n, string path)
         {
             SpecialGroup sg = n.Tag as SpecialGroup;
@@ -477,6 +713,14 @@ namespace AutomationCad.Forms
                 Theme.FillRound(g, Theme.Accent, new RectangleF(2, row.Y + 6, 3, row.Height - 12), 1.5f);
             }
             else if (n == hoverNode) Theme.FillRound(g, Theme.Hover, new RectangleF(2, row.Y + 1, row.Width - 4, row.Height - 2), 7);
+            if (n == dropNode)
+            {
+                // where what is dragged goes: into the group, or between two rows
+                if (dropWhere == 0) Theme.FillRound(g, Theme.AccentSoft, new RectangleF(2, row.Y + 1, row.Width - 4, row.Height - 2), 7);
+                using (Pen pen = new Pen(Theme.Accent, 2f))
+                    if (dropWhere == 0) g.DrawRectangle(pen, 4, row.Y + 2, row.Width - 9, row.Height - 5);
+                    else g.DrawLine(pen, 10 + n.Level * 18, dropWhere < 0 ? row.Y + 1 : row.Bottom - 2, row.Right - 8, dropWhere < 0 ? row.Y + 1 : row.Bottom - 2);
+            }
 
             int x = 10 + n.Level * 18;
             Color fg = selected ? Theme.AccentText : Theme.Text;
@@ -492,7 +736,7 @@ namespace AutomationCad.Forms
                 if (icon != null) g.DrawImage(icon, x, row.Y + (row.Height - isz) / 2, isz, isz);
                 x += isz + 8;
                 Font f = n.Level == 0 ? Theme.FontBold : Theme.Font;
-                string text = n.Text + (sg != null && n.Nodes.Count > 0 ? "  (" + n.Nodes.Count + ")" : "");
+                string text = n.Text + (n.Tag is FavGroup || sg != null && n.Nodes.Count > 0 ? "  (" + CountOf(n) + ")" : "");
                 TextRenderer.DrawText(g, text, f, new Rectangle(x, row.Y, Math.Max(0, row.Right - x - 6), row.Height), fg,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                 return;

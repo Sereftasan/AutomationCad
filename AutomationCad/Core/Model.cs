@@ -66,6 +66,8 @@ namespace AutomationCad.Core
         public bool Converted;                 // a converted drawing brought it along; library\converted.json knows the library's own one
         public List<Placing> Placings = new List<Placing>();       // the directions it stands in the list with; none: once, as drawn
         public Replacement ReplacedBy;         // the present component that takes its place, if there is one
+        /// <summary>Two connection points of an earlier component that are one terminal (its contact and the far end of its lead).</summary>
+        public bool SameTerminal(int a, int b) { return ReplacedBy != null && ReplacedBy.Same(a, b); }
         public int Rev = 1;                    // counts the times its pins were moved; the earlier drawings are id@1, id@2 ...
         public string Card = "";               // the model of a PLC card that stands side by side with others (PlcLine)
         /// <summary>The body of such a card: its first drawn part.</summary>

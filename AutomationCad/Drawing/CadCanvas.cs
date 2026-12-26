@@ -1822,6 +1822,7 @@ namespace AutomationCad.Drawing
             g.ResetTransform();
             DrawBanner(g);
             DrawRing(g);
+            DrawPinTip(g);
             DrawBack(g);
             DrawToast(g);
             using (SolidBrush corner = new SolidBrush(Theme.AroundSheet))
@@ -1933,6 +1934,7 @@ namespace AutomationCad.Drawing
         private void HoverLink(PointF p)
         {
             LabelText now = Tool == CadTool.Select ? LinkAt(p, out hotLabel) : null;
+            HoverPin(now == null && Tool == CadTool.Select && ShowPins ? p : (PointF?)null);
             if (now == hotLink) return;
             hotLink = now;
             if (Tool == CadTool.Select) Cursor = now != null ? Cursors.Hand : Cursors.Default;
@@ -2055,6 +2057,95 @@ namespace AutomationCad.Drawing
                     g.FillRectangle(b, x - size / 2, y - size / 2, size, size);
         }
 
+        // the connection points of the page as they were painted last; the one under the mouse says what it is connected to
+        private List<PinPoint> pinPoints = new List<PinPoint>();
+        private PinPoint hotPin;
+        private string hotPinText = "";
+
+        private static readonly Color PinBlue = Color.FromArgb(26, 115, 232), LooseRed = Color.FromArgb(225, 50, 50);
+
+        /// <summary>
+        /// The connection points of the components: a ring where nothing is connected, a dot where a wire holds (larger rings while
+        /// wiring, so it is seen where a wire can go). Loose wire ends have a red ring; one that stops just beside a connection point
+        /// or a wire is marked with an orange circle round the gap. On the screen only: paper has its own small marks.
+        /// </summary>
+        private void DrawConnections(Graphics g, float px)
+        {
+            Brush paper = Renderer.GetBrush(Color.White);
+            RectangleF seen = RectangleF.Inflate(new RectangleF(origin.X, origin.Y, ViewW / zoom, ViewH / zoom), 2, 2);
+            bool wiring = Tool == CadTool.Wire;
+            float dot = Math.Max(2.3f * px, Math.Min(0.75f, 4f * px)), ring = wiring ? 4.5f * px : Math.Max(2.8f * px, Math.Min(0.95f, 5f * px));
+            Brush fill = Renderer.GetBrush(PinBlue);
+            using (Pen edge = new Pen(PinBlue, (wiring ? 1.6f : 1.2f) * px))
+                foreach (PinPoint p in pinPoints)
+                {
+                    if (!seen.Contains(p.At) || p.Twin && !p.Held && !wiring) continue;
+                    if (!p.Held) g.FillEllipse(paper, p.At.X - ring, p.At.Y - ring, 2 * ring, 2 * ring);
+                    if (!p.Held || wiring) g.DrawEllipse(edge, p.At.X - ring, p.At.Y - ring, 2 * ring, 2 * ring);
+                    if (p.Held) g.FillEllipse(fill, p.At.X - dot, p.At.Y - dot, 2 * dot, 2 * dot);
+                }
+            if (!ShowOpenEnds || drag == Drag.Move) return;
+            List<PointF> open = Renderer.OpenEnds(page, Shown);
+            if (open.Count == 0) return;
+            float r = 3.2f * px;
+            using (Pen loose = new Pen(LooseRed, 1.6f * px))
+                foreach (PointF end in open)
+                {
+                    g.FillEllipse(paper, end.X - r, end.Y - r, 2 * r, 2 * r);
+                    g.DrawEllipse(loose, end.X - r, end.Y - r, 2 * r, 2 * r);
+                }
+            if (page.Generated == "" && drag == Drag.None)
+                using (Pen miss = new Pen(Color.FromArgb(240, 130, 20), 2.2f * px))
+                    foreach (WireGap gap in Connections.Gaps(page, project.Together(), open))
+                    {
+                        float o = Math.Max(9 * px, gap.Size / 2 + 6 * px), x = (gap.From.X + gap.To.X) / 2, y = (gap.From.Y + gap.To.Y) / 2;
+                        g.DrawEllipse(miss, x - o, y - o, 2 * o, 2 * o);
+                    }
+        }
+
+        /// <summary>The connection point under the mouse (null: the mouse is elsewhere).</summary>
+        private void HoverPin(PointF? p)
+        {
+            float reach = Math.Max(0.9f, 7f / zoom);
+            PinPoint now = p == null ? null : pinPoints.Where(q => Math.Abs(q.At.X - p.Value.X) < reach && Math.Abs(q.At.Y - p.Value.Y) < reach).OrderBy(q => Geo.Dist(q.At, p.Value)).FirstOrDefault();
+            if (now != null && now.Twin && !now.Held) now = pinPoints.First(q => q.Symbol == now.Symbol && q.Held && q.Symbol.Def.SameTerminal(q.Index, now.Index));
+            if (now == null ? hotPin == null : hotPin != null && now.Symbol == hotPin.Symbol && now.Index == hotPin.Index && now.Held == hotPin.Held) return;
+            hotPin = now;
+            if (now != null)
+            {
+                string to = Connections.Leads(pinPoints, Connections.Nets(page, Shown), now);
+                WireGap gap = now.Held ? null : Connections.Gaps(page, project.Together()).FirstOrDefault(x => x.Pin != null && x.Pin.Symbol == now.Symbol && x.Pin.Index == now.Index);
+                hotPinText = to != "" ? to : now.Held ? L.T("A wire holds here; it has no number and leads to nothing else.")
+                    : gap != null ? string.Format(L.T("Not connected: a wire stops {0} mm beside it."), Json.Num(Math.Round(gap.Size, 1))) : L.T("Not connected");
+            }
+            Invalidate();
+        }
+
+        /// <summary>What the connection point under the mouse is and where its wire leads, beside it.</summary>
+        private void DrawPinTip(Graphics g)
+        {
+            if (hotPin == null || drag != Drag.None || Tool != CadTool.Select) return;
+            string name = hotPin.Name;
+            Size a = TextRenderer.MeasureText(g, name, Theme.FontBold, Size.Empty, TextFormatFlags.NoPrefix), b = TextRenderer.MeasureText(g, hotPinText, Theme.Font, Size.Empty, TextFormatFlags.NoPrefix);
+            int w = Math.Max(a.Width, b.Width) + 20, h = a.Height + b.Height + 14, x = (int)((hotPin.At.X - origin.X) * zoom) + 14, y = (int)((hotPin.At.Y - origin.Y) * zoom) + 14;
+            if (x + w > ViewW - 6) x = Math.Max(6, x - w - 28);
+            if (y + h > ViewH - 6) y = Math.Max(6, y - h - 28);
+            Rectangle r = new Rectangle(x, y, w, h);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Theme.FillRound(g, Theme.Border, Rectangle.Inflate(r, 1, 1), 8);
+            Theme.FillRound(g, Theme.Surface, r, 7);
+            TextRenderer.DrawText(g, name, Theme.FontBold, new Point(x + 10, y + 6), Theme.Text, TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, hotPinText, Theme.Font, new Point(x + 10, y + 7 + a.Height), hotPin.Held ? Theme.SubText : Theme.WarningText, TextFormatFlags.NoPrefix);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            if (hotPin == null) return;
+            hotPin = null;
+            Invalidate();
+        }
+
         private void DrawOverlay(Graphics g)
         {
             float px = 1f / zoom;
@@ -2085,49 +2176,9 @@ namespace AutomationCad.Drawing
                 }
             }
 
+            pinPoints = Editable && page.Generated == "" && (ShowPins || Tool == CadTool.Wire) ? Connections.Of(page, Shown) : new List<PinPoint>();
             if (!Editable) return;
-
-            // Wire ends that are connected to nothing: small red rings (screen only).
-            if (ShowOpenEnds && drag != Drag.Move)
-            {
-                float r = 3.2f * px;
-                using (Pen ring = new Pen(Color.FromArgb(225, 50, 50), 1.6f * px))
-                    foreach (PointF end in Renderer.OpenEnds(page, Shown))
-                    {
-                        g.FillEllipse(Renderer.GetBrush(Color.White), end.X - r, end.Y - r, 2 * r, 2 * r);
-                        g.DrawEllipse(ring, end.X - r, end.Y - r, 2 * r, 2 * r);
-                    }
-            }
-
-            // The connection points of the components: a dot where a wire holds, a ring where nothing is connected (screen only).
-            if (ShowPins && Tool != CadTool.Wire && page.Generated == "")
-            {
-                List<WireEntity> wires = page.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2 && Shown(w)).ToList();
-                RectangleF[] boxes = wires.Select(w => RectangleF.Inflate(Geo.BoundsOf(w.Points), 0.1f, 0.1f)).ToArray();
-                RectangleF seen = new RectangleF(origin.X, origin.Y, ViewW / zoom, ViewH / zoom);
-                float dot = Math.Max(2.3f * px, Math.Min(0.75f, 4f * px)), ring = Math.Max(2.8f * px, Math.Min(0.95f, 5f * px));
-                Brush fill = Renderer.GetBrush(Color.FromArgb(26, 115, 232)), paper = Renderer.GetBrush(Color.White);
-                using (Pen edge = new Pen(Color.FromArgb(26, 115, 232), 1.2f * px))
-                    foreach (SymbolEntity s in page.Entities.OfType<SymbolEntity>().Where(Shown))
-                        foreach (PointF pin in s.PinPositions())
-                        {
-                            if (!seen.Contains(pin)) continue;
-                            bool held = false;
-                            for (int i = 0; i < wires.Count && !held; i++) held = boxes[i].Contains(pin) && wires[i].Hit(pin, 0.05f);
-                            if (held) g.FillEllipse(fill, pin.X - dot, pin.Y - dot, 2 * dot, 2 * dot);
-                            else { g.FillEllipse(paper, pin.X - ring, pin.Y - ring, 2 * ring, 2 * ring); g.DrawEllipse(edge, pin.X - ring, pin.Y - ring, 2 * ring, 2 * ring); }
-                        }
-            }
-
-            // Pins are highlighted while wiring so it is clear where a wire can connect.
-            if (Tool == CadTool.Wire)
-            {
-                float r = 4f * px;
-                using (Pen pinPen = new Pen(Color.FromArgb(220, 60, 40), px * 1.2f))
-                    foreach (SymbolEntity s in page.Entities.OfType<SymbolEntity>().Where(Shown))
-                        foreach (PointF pin in s.PinPositions())
-                            g.DrawEllipse(pinPen, pin.X - r, pin.Y - r, 2 * r, 2 * r);
-            }
+            DrawConnections(g, px);
 
             if (Tool == CadTool.Trim && trimPreview != null)
                 using (Pen cut = new Pen(Color.FromArgb(225, 40, 40), Math.Max(0.6f, 3f * px)) { DashPattern = new[] { 2f, 1.2f } })

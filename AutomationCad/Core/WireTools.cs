@@ -306,7 +306,7 @@ namespace AutomationCad.Core
             return Enumerable.Range(0, n).GroupBy(find).Select(g => g.Select(i => wires[i]).ToList()).ToList();
         }
 
-        /// <summary>Pins at the ends of a group of wires, e.g. "-F2:2" (symbols without a tag use their symbol id).</summary>
+        /// <summary>Pins a group of wires holds at, e.g. "-F2:2" (symbols without a tag use their symbol id): at the wires' ends first, then those a wire runs over.</summary>
         public static List<string> Ends(Page page, IEnumerable<WireEntity> net, Func<Entity, bool> visible) { return Ends(PinsOf(page, visible), net); }
 
         /// <summary>The symbols of a page with their pins, for Ends of many wires of it.</summary>
@@ -318,20 +318,24 @@ namespace AutomationCad.Core
         public static List<string> Ends(List<KeyValuePair<SymbolEntity, List<PointF>>> syms, IEnumerable<WireEntity> net)
         {
             List<string> list = new List<string>();
-            foreach (WireEntity w in net)
+            Action<SymbolEntity, int> add = (s, i) =>
+            {
+                string pin = s.PinName(i), name = (s.Tag != "" ? s.Tag : s.Symbol) + (pin != "" ? ":" + pin : "");
+                if (!list.Contains(name)) list.Add(name);
+            };
+            List<WireEntity> wires = net.ToList();
+            foreach (WireEntity w in wires)
                 foreach (PointF end in new[] { w.Points[0], w.Points[w.Points.Count - 1] })
                     foreach (KeyValuePair<SymbolEntity, List<PointF>> sp in syms)
-                    {
-                        SymbolEntity s = sp.Key;
-                        List<PointF> pins = sp.Value;
-                        for (int i = 0; i < pins.Count; i++)
-                        {
-                            if (Math.Abs(pins[i].X - end.X) >= Tol || Geo.Dist(pins[i], end) >= Tol) continue;
-                            string pin = s.PinName(i);
-                            string name = (s.Tag != "" ? s.Tag : s.Symbol) + (pin != "" ? ":" + pin : "");
-                            if (!list.Contains(name)) list.Add(name);
-                        }
-                    }
+                        for (int i = 0; i < sp.Value.Count; i++)
+                            if (Math.Abs(sp.Value[i].X - end.X) < Tol && Geo.Dist(sp.Value[i], end) < Tol) add(sp.Key, i);
+            foreach (WireEntity w in wires)
+            {
+                RectangleF box = RectangleF.Inflate(Geo.BoundsOf(w.Points), Tol, Tol);
+                foreach (KeyValuePair<SymbolEntity, List<PointF>> sp in syms)
+                    for (int i = 0; i < sp.Value.Count; i++)
+                        if (box.Contains(sp.Value[i]) && w.Hit(sp.Value[i], Tol)) add(sp.Key, i);
+            }
             return list;
         }
 

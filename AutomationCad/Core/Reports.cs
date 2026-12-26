@@ -378,44 +378,30 @@ namespace AutomationCad.Core
             {
                 if (pg.LoadError != null || pg.Generated != "" || !p.PageActive(pg)) continue;
                 List<WireEntity> wires = pg.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2 && p.Visible(w.Opt)).ToList();
-                List<SymbolEntity> symbols = pg.Entities.OfType<SymbolEntity>().Where(s => s.Def != null && p.Visible(s.Opt)).ToList();
+                List<PinPoint> points = Connections.Of(pg, e => p.Visible(e.Opt));
                 foreach (List<WireEntity> net in WireTools.Nets(wires))
                 {
                     string label = net.Select(w => w.Label).FirstOrDefault(l => !string.IsNullOrEmpty(l)) ?? "";
-                    List<string> ends = new List<string>();
-                    foreach (SymbolEntity s in symbols)
-                    {
-                        List<PointF> pins = s.PinPositions();
-                        for (int i = 0; i < pins.Count; i++)
-                        {
-                            PointF q = pins[i];
-                            if (!net.Any(w => Geo.Dist(w.Points[0], q) < 0.05f || Geo.Dist(w.Points[w.Points.Count - 1], q) < 0.05f)) continue;
-                            string name = s.PinName(i);
-                            ends.Add((string.IsNullOrEmpty(s.Tag) ? s.Def.Name.Get("en") : s.Tag) + (name != "" ? ":" + name : "") + Core(s, i, lang));
-                        }
-                    }
+                    List<string> ends = EndsOf(net, points, lang);
                     if (ends.Count == 0 && label == "") continue;
-                    rows.Add(new[] { label, pg.Id, string.Join("  -  ", ends.Distinct()) });
+                    rows.Add(new[] { label, pg.Id, string.Join("  -  ", ends) });
                 }
             }
             t.Rows = rows.OrderBy(r => r[0] == "" ? 1 : 0).ThenBy(r => Natural(r[0])).ThenBy(r => r[1]).ToList();
             return t;
         }
 
-        /// <summary>Device pins at the ends of a group of connected wires, e.g. -B1:BK.</summary>
-        private static List<string> EndsOf(List<WireEntity> net, List<SymbolEntity> symbols, string lang)
+        /// <summary>The connection points a group of connected wires holds at, e.g. -B1:BK (the same ones the sheet marks as connected).</summary>
+        private static List<string> EndsOf(List<WireEntity> net, List<PinPoint> points, string lang)
         {
+            HashSet<WireEntity> mine = new HashSet<WireEntity>(net);
             List<string> ends = new List<string>();
-            foreach (SymbolEntity s in symbols)
+            foreach (PinPoint q in points)
             {
-                List<PointF> pins = s.PinPositions();
-                for (int i = 0; i < pins.Count; i++)
-                {
-                    PointF q = pins[i];
-                    if (!net.Any(w => Geo.Dist(w.Points[0], q) < 0.05f || Geo.Dist(w.Points[w.Points.Count - 1], q) < 0.05f)) continue;
-                    string name = s.PinName(i);
-                    ends.Add((string.IsNullOrEmpty(s.Tag) ? s.Def.Name.Get("en") : s.Tag) + (name != "" ? ":" + name : "") + Core(s, i, lang));
-                }
+                SymbolEntity s = q.Symbol;
+                if (s.Def == null || !q.Wires.Any(mine.Contains)) continue;
+                string name = s.PinName(q.Index);
+                ends.Add((string.IsNullOrEmpty(s.Tag) ? s.Def.Name.Get("en") : s.Tag) + (name != "" ? ":" + name : "") + Core(s, q.Index, lang));
             }
             return ends.Distinct().ToList();
         }
@@ -434,13 +420,13 @@ namespace AutomationCad.Core
                 if (pg.LoadError != null || pg.Generated != "" || !p.PageActive(pg)) continue;
                 List<WireEntity> wires = pg.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2 && p.Visible(w.Opt)).ToList();
                 if (!wires.Any(w => w.Cable != "")) continue;
-                List<SymbolEntity> symbols = pg.Entities.OfType<SymbolEntity>().Where(s => s.Def != null && p.Visible(s.Opt)).ToList();
+                List<PinPoint> points = Connections.Of(pg, e => p.Visible(e.Opt));
                 foreach (List<WireEntity> net in WireTools.Nets(wires))
                     foreach (var grp in net.Where(w => w.Cable != "").GroupBy(w => w.Cable + "\u0001" + w.Core, StringComparer.OrdinalIgnoreCase))
                     {
                         WireEntity w0 = grp.First();
                         string label = net.Select(w => w.Label).FirstOrDefault(l => !string.IsNullOrEmpty(l)) ?? "";
-                        rows.Add(new[] { w0.Cable, "", w0.Core, label, pg.Id, string.Join("  -  ", EndsOf(net, symbols, lang)) });
+                        rows.Add(new[] { w0.Cable, "", w0.Core, label, pg.Id, string.Join("  -  ", EndsOf(net, points, lang)) });
                     }
             }
             List<string> order = p.Cables.Select(c => c.Tag).ToList();

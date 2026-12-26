@@ -544,8 +544,8 @@ namespace AutomationCad.Forms
             Tool("zoom_width", "Fit the Width", "Width", delegate { canvas.ZoomWidth(); canvas.Focus(); }, "W", "The sheet as wide as the window: larger, the rest with the wheel (Ctrl) or the scroll bar.");
             gridButton = Tool("grid", "Show Grid", "Grid", delegate { ToggleGrid(); }, null, "Show or hide the grid dots.");
             snapButton = Tool("snap", "Snap to Grid (2.5 mm)", "Snap", delegate { ToggleSnap(); }, null, "Points jump to the 2.5 mm grid while you draw.");
-            pinsButton = Tool("pins", "Show Connection Points", "Connections", delegate { TogglePins(); }, null, "Mark where wires connect to the components: a dot where a wire holds, a ring where nothing is connected (on the screen only).");
-            openEndsButton = Tool("open_ends", "Show Open Wire Ends", "Open ends", delegate { ToggleOpenEnds(); }, null, "Mark the wire ends that are not connected (on the screen only).");
+            pinsButton = Tool("pins", "Show Connection Points", "Connections", delegate { TogglePins(); }, null, "The connection points of the components: a dot where a wire holds, a ring where nothing is connected. Stay on one with the mouse: it says where its wire leads.");
+            openEndsButton = Tool("open_ends", "Show Open Wire Ends", "Open ends", delegate { ToggleOpenEnds(); }, null, "A red ring on wire ends that are not connected, an orange circle where a wire only looks connected.");
             xrefButton = Tool("xref", "Show Cross-references", "Cross-refs", delegate { ToggleXrefs(); }, null, "Show under each symbol where the other parts of its device are.");
             BuildDrawBarEnd();
             SetChecked(gridButton, canvas.ShowGrid);

@@ -272,7 +272,7 @@ namespace AutomationCad.Forms
         private readonly NumericUpDown copies = new NumericUpDown { Minimum = 1, Maximum = 99, Value = 1 };
         private readonly RadioButton allPages = new RadioButton(), thisPage = new RadioButton(), somePages = new RadioButton();
         private readonly TextBox range = new TextBox();
-        private readonly CheckBox mono = new CheckBox(), actual = new CheckBox(), openPdf = new CheckBox();
+        private readonly CheckBox mono = new CheckBox(), points = new CheckBox(), actual = new CheckBox(), openPdf = new CheckBox();
         private readonly Label result = new Label();
         private Button printButton, pdfButton;
 
@@ -343,7 +343,11 @@ namespace AutomationCad.Forms
             mono.Text = L.T("Black and white");
             mono.Checked = setup.Mono;
             mono.CheckedChanged += delegate { setup.Mono = view.Mono = mono.Checked; view.Invalidate(); };
-            put(mono, 26, 18);
+            put(mono, 26, 0);
+            points.Text = L.T("Connection points (small)");
+            points.Checked = Renderer.PinMarks;
+            points.CheckedChanged += delegate { App.Settings["printPins"] = points.Checked; App.SaveSettings(); view.Invalidate(); };
+            put(points, 26, 18);
 
             put(head(L.T("PDF file")), 24, 2);
             openPdf.Text = L.T("Open it afterwards");

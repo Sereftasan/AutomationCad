@@ -768,6 +768,16 @@ namespace AutomationCad.Core
         /// <summary>The number or name of a connection point: this device's own one, otherwise the component's.</summary>
         public string PinName(int i)
         {
+            string name = OwnPinName(i);
+            SymbolDef d = Def;
+            if (name != "" || d == null || d.ReplacedBy == null) return name;
+            // an earlier component's lead has a point of its own at its far end: it is the terminal the lead belongs to
+            for (int k = 0; k < d.Pins.Count && name == ""; k++) if (d.SameTerminal(i, k)) name = OwnPinName(k);
+            return name;
+        }
+
+        private string OwnPinName(int i)
+        {
             if (!string.IsNullOrEmpty(Terminals))
             {
                 string[] own = Terminals.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);

@@ -23,6 +23,8 @@ namespace AutomationCad.Core
         public readonly List<WireEntity> Wires = new List<WireEntity>();            // the wires from the card to the device
         public string Wire = "";                       // the wire number
         public TextEntity Loose;                       // a single symbol's function text (a text on the page)
+        public Page LostOn;                            // its wire ends open on this page before it reaches a component ...
+        public WireEntity LostAt;                      // ... with this wire
         public bool IsInput { get { return Address.StartsWith("X"); } }
         public bool IsCard { get { return Card.Def != null && Card.Def.Pins.Count > 2; } }
         public string Key { get { return Plc + "|" + Address; } }
@@ -132,18 +134,29 @@ namespace AutomationCad.Core
             foreach (IoLine l in open)
             {
                 SymbolEntity arrow = l.Page.Entities.OfType<SymbolEntity>().FirstOrDefault(s => !string.IsNullOrEmpty(s.Tag) && Xref.IsReference(s) && s.PinPositions().Any(q => l.Wires.Any(w => w.Hit(q, 0.1f))));
-                if (arrow == null || !char.IsDigit(arrow.Tag[0]) || arrows[arrow.Tag].Count > 4) continue;      // a supply line is not followed
+                if (arrow == null) { Lost(l, l.Page, l.Wires); continue; }
+                if (!char.IsDigit(arrow.Tag[0]) || arrows[arrow.Tag].Count > 4) continue;      // a supply line is not followed
                 if (l.Wire == "") l.Wire = arrow.Tag;
                 foreach (KeyValuePair<Page, SymbolEntity> to in arrows[arrow.Tag].Where(x => x.Value != arrow))
                 {
                     IoLine there = new IoLine { Page = to.Key, Card = to.Value, Pin = to.Value.PinPositions().FirstOrDefault() };
                     Follow(to.Key, new List<IoLine> { there }, to.Key.Entities.OfType<SymbolEntity>().Where(s => s.Def != null).ToList());
-                    if (there.Device == null) continue;
-                    l.Device = there.Device; l.DevicePage = to.Key;
+                    if (there.Device == null) { if (l.LostOn == null) Lost(l, to.Key, there.Wires); continue; }
+                    l.Device = there.Device; l.DevicePage = to.Key; l.LostOn = null; l.LostAt = null;
                     break;
                 }
             }
             return lines;
+        }
+
+        /// <summary>A wire that ends on nothing on this page (one that ends on a component without a tag, or a free arrow, is not lost).</summary>
+        private static void Lost(IoLine l, Page page, List<WireEntity> wires)
+        {
+            List<PointF> open = Drawing.Renderer.OpenEnds(page, e => true);
+            WireEntity w = wires.FirstOrDefault(x => open.Any(q => Geo.Dist(q, x.Points[0]) < 0.05f || Geo.Dist(q, x.Points[x.Points.Count - 1]) < 0.05f));
+            if (w == null) return;
+            l.LostOn = page;
+            l.LostAt = w;
         }
 
         private static bool Near(PointF a, PointF b) { return Math.Abs(a.X - b.X) < Tol && Math.Abs(a.Y - b.Y) < Tol; }

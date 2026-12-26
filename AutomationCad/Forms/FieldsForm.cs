@@ -49,7 +49,7 @@ namespace AutomationCad.Forms
             PropertiesHeader head = new PropertiesHeader();
             head.Set(p, page, new List<Entity> { s });
             Panel top = BuildTop();
-            int width = Math.Max(620, rows == 0 ? 0 : 340 + 240 * langs.Count), height = 20 + head.Height + top.Height + 50 + (rows == 0 ? 0 : 40 + 40 + 34 * rows);
+            int width = Math.Max(620, rows == 0 ? 0 : 340 + 240 * langs.Count + (cores ? 150 : 0)), height = 20 + head.Height + top.Height + 50 + (rows == 0 ? 0 : 40 + 40 + 34 * rows);
             ClientSize = new Size(width, Math.Min(Math.Min(860, Screen.PrimaryScreen.WorkingArea.Height - 80), height));
             MinimumSize = new Size(560, Math.Min(height, 420));
             Padding = new Padding(14, 10, 14, 10);
@@ -74,7 +74,18 @@ namespace AutomationCad.Forms
             grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = L.T("Terminal / text"), ReadOnly = true, FillWeight = 40, SortMode = DataGridViewColumnSortMode.NotSortable });
             grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = L.T("Cable colour"), FillWeight = 46, SortMode = DataGridViewColumnSortMode.NotSortable, Visible = cores });
             ColorCells.Use(grid, 1, null);
+            // where the wire of each connection point leads, with the mark the sheet shows there
+            List<PinPoint> points = page == null || page.Generated != "" ? new List<PinPoint>() : Connections.Of(page, e => p.Visible(e.Opt));
+            List<List<WireEntity>> nets = points.Count == 0 ? null : Connections.Nets(page, e => p.Visible(e.Opt));
+            Func<int, string> leads = pin =>
+            {
+                PinPoint q = points.FirstOrDefault(x => x.Symbol == s && x.Index == pin);
+                if (q == null) return "";
+                if (!q.Held && q.Twin) q = points.First(x => x.Symbol == s && x.Held && s.Def.SameTerminal(x.Index, pin));
+                return q.Held ? "\u25CF  " + Connections.Leads(points, nets, q) : "\u25CB";
+            };
             foreach (string l in langs) grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = l.ToUpperInvariant(), FillWeight = 100, SortMode = DataGridViewColumnSortMode.NotSortable });
+            int wireColumn = grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = L.T("Connected to"), ReadOnly = true, FillWeight = 90, SortMode = DataGridViewColumnSortMode.NotSortable, Visible = cores && points.Count > 0 });
             foreach (TextEntity t in fields)
             {
                 TextEntity f = s.FieldText(t.Field) ?? t;
@@ -85,6 +96,8 @@ namespace AutomationCad.Forms
                 DataGridViewRow made = grid.Rows[grid.Rows.Add(row.ToArray())];
                 made.Tag = new Line { Field = t.Field, Pin = pin };
                 if (pin < 0) Closed(made.Cells[1]);
+                made.Cells[wireColumn].Value = pin < 0 ? "" : leads(pin);
+                Closed(made.Cells[wireColumn]);
             }
             foreach (int i in pins)
             {
@@ -92,6 +105,7 @@ namespace AutomationCad.Forms
                 DataGridViewRow made = grid.Rows[grid.Rows.Add(new object[] { name != "" ? name : string.Format(L.T("Connection {0}"), i + 1), WireColor.Text(s.ColorAt(i), L.Lang) })];
                 made.Tag = new Line { Field = "", Pin = i };
                 for (int k = 2; k < grid.Columns.Count; k++) Closed(made.Cells[k]);
+                made.Cells[wireColumn].Value = leads(i);
             }
             grid.KeyDown += delegate(object o, KeyEventArgs e)
             {

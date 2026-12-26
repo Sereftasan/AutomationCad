@@ -143,26 +143,6 @@ namespace AutomationCad.Core
             return found;
         }
 
-        /// <summary>Wire ends on nothing with a pin straight on within 6 mm (or 3 mm back): how many, and with move they are taken there.</summary>
-        public static int NearPins(Page page, Func<string, string, bool> together, bool move)
-        {
-            int n = 0;
-            List<PointF> open = Drawing.Renderer.OpenEnds(page, e => true);
-            if (open.Count == 0) return 0;
-            List<SymbolEntity> syms = page.Entities.OfType<SymbolEntity>().ToList();
-            foreach (WireEntity w in page.Entities.OfType<WireEntity>().Where(x => x.Points.Count >= 2).ToList())
-                foreach (bool start in new[] { true, false })
-                {
-                    PointF end = start ? w.Points[0] : w.Points[w.Points.Count - 1];
-                    if (!open.Any(o => Geo.Dist(o, end) < Tol)) continue;
-                    PointF? pin = PinFor(w.Points, start, syms.Where(s => together(s.Opt, w.Opt)).SelectMany(s => s.PinPositions()).ToList(), 6f, 3f);
-                    if (pin == null) continue;
-                    n++;
-                    if (move) w.Points[start ? 0 : w.Points.Count - 1] = pin.Value;
-                }
-            return n;
-        }
-
         /// <summary>A short piece from a symbol's pin into that symbol, ending on nothing: the symbol draws that part itself.</summary>
         private static bool Stub(Page page, WireEntity w, List<WireEntity> wires)
         {

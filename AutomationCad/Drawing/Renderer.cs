@@ -368,7 +368,36 @@ namespace AutomationCad.Drawing
                 return;
             }
             DrawEntities(g, prj, page, selected, false);
+            DrawPinMarks(g, prj, page);
             DrawOptionFrames(g, prj, page);
+        }
+
+        /// <summary>Whether the printed sheet and the PDF file show the connection points (a check mark of the print window).</summary>
+        public static bool PinMarks { get { return App.Settings.Bool("printPins", true); } }
+
+        /// <summary>
+        /// The connection points on paper, quiet enough not to disturb the drawing: a small grey ring where nothing is connected, a dot
+        /// a little thicker than the wire where a wire holds. The screen shows them larger and in blue (CadCanvas).
+        /// </summary>
+        private static void DrawPinMarks(Surface g, Project prj, Page page)
+        {
+            if (page.Generated != "" || !PinMarks) return;
+            Color own = OptionColor(prj, page.Opt, Color.Black);
+            Pen ring = GetPen(Color.FromArgb(120, 125, 135), 0.13f, LineStyle.Solid);
+            foreach (PinPoint p in Connections.Of(page, e => prj.Visible(e.Opt) && !(prj.ShowAllOptions && prj.Options.Count > 0 && OnlyWithout(e))))
+            {
+                if (p.Twin && !p.Held) continue;
+                if (!p.Held)
+                {
+                    g.FillEllipse(GetBrush(Color.White), p.At.X - 0.55f, p.At.Y - 0.55f, 1.1f, 1.1f);
+                    g.DrawEllipse(ring, p.At.X - 0.55f, p.At.Y - 0.55f, 1.1f, 1.1f);
+                }
+                else if (!Xref.IsReference(p.Symbol))
+                {
+                    Color c = p.Wires.Count > 0 ? ParseColor(p.Wires[0].Color, OptionColor(prj, p.Wires[0].Opt, own)) : own;
+                    g.FillEllipse(GetBrush(c), p.At.X - 0.45f, p.At.Y - 0.45f, 0.9f, 0.9f);
+                }
+            }
         }
 
         /// <summary>Draws the entities of the shown option combination. showHidden: the others are drawn pale (option edit mode).</summary>

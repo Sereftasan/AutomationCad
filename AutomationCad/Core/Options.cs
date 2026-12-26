@@ -372,11 +372,15 @@ namespace AutomationCad.Core
                     }
                 }
 
-                int near = WireClean.NearPins(pg, together, false);
-                if (near > 0)
+                // looks connected and is not: the wire list and the machine's wiring file would miss it
+                foreach (WireGap gap in Connections.Gaps(pg, together))
                 {
-                    Issue issue = add(false, pg, null, string.Format(L.T("{0} wire end(s) stop just beside the connection point they belong to."), near));
-                    issue.Fixes.Add(Fix(L.T("Take them to the connection points"), delegate { WireClean.NearPins(page, prj.Together(), true); page.Modified = true; }, true));
+                    WireGap g = gap;
+                    string size = Json.Num(Math.Round(g.Size, 1)), number = string.IsNullOrEmpty(g.Wire.Label) ? string.IsNullOrEmpty(g.Other == null ? "" : g.Other.Label) ? "" : g.Other.Label : g.Wire.Label;
+                    Issue issue = add(true, pg, g.Wire, g.Broken ? string.Format(L.T("A wire{0} is interrupted: its two ends face each other {1} mm apart."), number == "" ? "" : " (" + number + ")", size)
+                        : g.Pin != null ? string.Format(L.T("A wire stops {0} mm beside {1}: it looks connected, but is not."), size, g.Pin.Name)
+                        : string.Format(L.T("Two wires{0} stop {1} mm apart: they look connected, but are not."), number == "" ? "" : " (" + number + ")", size));
+                    issue.Fixes.Add(Fix(g.Pin != null ? L.T("Take the wire to it") : L.T("Join them"), delegate { Connections.Close(page, g); }, !g.Broken));
                 }
 
                 int own = LooseTexts.Find(pg).Count + LooseTexts.Descriptions(pg, false) + LooseTexts.FindNotes(pg).Count; int rails = Rails.Candidates(pg).Count, left = LooseTexts.Leftovers(pg).Count;
@@ -405,6 +409,11 @@ namespace AutomationCad.Core
                 Issue issue = add(false, untidy.Count == 1 ? untidy[0] : null, null, string.Format(L.T("On {0} page(s): {1} text(s) loose beside their component, {2} line(s) hidden under a wire or drawn twice, {3} supply line(s) drawn as an ordinary wire with arrows put by hand."), untidy.Count, ownTexts, leftovers, plainRails));
                 issue.Fixes.Add(new IssueFix { Text = L.T("Tidy up the Drawing..."), Command = "tidy" });
             }
+            // PLC inputs and outputs whose wire ends before it reaches a component: the wiring file has no device for them
+            foreach (IoLine io in IoMap.Build(prj, MachineLink.Of(prj.Folder)).Where(x => x.LostOn != null))
+                add(true, io.LostOn, io.LostAt, string.Format(L.T("{0} leads to no component: its wire ends open{1}. The wiring list has no device for it."), io.Address + (io.Plc > 1 ? " (PLC" + io.Plc + ")" : ""),
+                    io.LostOn == io.Page ? "" : string.Format(L.T(" (it comes from page {0})"), Xref.Short(io.Page.Id))));
+
             // a drawing that numbers only some of its wires gets one line for all its pages, not one for each
             foreach (KeyValuePair<Page, int> n in numberless.Count > 5 ? numberless.Take(1) : numberless)
             {

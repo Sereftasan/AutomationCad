@@ -1,0 +1,190 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+
+namespace AutomationCad.Core
+{
+    /// <summary>A connection point of a component as it stands on a page, with the wires that hold there.</summary>
+    public class PinPoint
+    {
+        public SymbolEntity Symbol;
+        public int Index;
+        public PointF At;
+        public readonly List<WireEntity> Wires = new List<WireEntity>(1);
+        public bool Joined;                      // another component's connection point stands right on it
+        public bool Twin;                        // the same terminal has a second point on the component (an earlier drawing's lead), and a wire holds there
+
+        public bool Held { get { return Wires.Count > 0 || Joined; } }
+
+        /// <summary>"F24:2"; a component without a tag by its name in the library.</summary>
+        public string Name
+        {
+            get
+            {
+                string pin = Symbol.PinName(Index), who = !string.IsNullOrEmpty(Symbol.Tag) ? Symbol.Tag : Symbol.Def != null ? Symbol.Def.Name.Get(L.Lang) : Symbol.Symbol;
+                return who + (pin != "" ? ":" + pin : "");
+            }
+        }
+    }
+
+    /// <summary>
+    /// A wire end that looks connected but is not: it stops just beside a connection point or another wire, or the wire is broken
+    /// off and goes on a little further.
+    /// </summary>
+    public class WireGap
+    {
+        public WireEntity Wire;
+        public bool Start;
+        public PointF From, To;
+        public PinPoint Pin;                     // the connection point beside it ...
+        public WireEntity Other;                 // ... or the wire
+        public bool Broken;                      // the two ends of a wire that is interrupted (something may be missing between them)
+        public float Size { get { return Geo.Dist(From, To); } }
+    }
+
+    /// <summary>
+    /// What is connected and what is not, by one rule for the circles on the sheet, the wire list, the problems and the Automation
+    /// Suite's wiring file: a wire holds at a connection point when it ends there or runs over it.
+    /// </summary>
+    public static class Connections
+    {
+        public const float Tol = 0.05f;
+
+        /// <summary>The connection points of the visible components of a page, in the components' order.</summary>
+        public static List<PinPoint> Of(Page page, Func<Entity, bool> visible)
+        {
+            List<PinPoint> all = new List<PinPoint>();
+            foreach (SymbolEntity s in page.Entities.OfType<SymbolEntity>())
+            {
+                if (!visible(s)) continue;
+                List<PointF> at = s.PinPositions();
+                for (int i = 0; i < at.Count; i++) all.Add(new PinPoint { Symbol = s, Index = i, At = at[i] });
+            }
+            // sorted by X: a wire asks only the points between its left and its right
+            List<PinPoint> byX = all.OrderBy(p => p.At.X).ToList();
+            float[] xs = byX.Select(p => p.At.X).ToArray();
+            foreach (WireEntity w in page.Entities.OfType<WireEntity>())
+            {
+                if (w.Points.Count < 2 || !visible(w)) continue;
+                RectangleF b = Geo.BoundsOf(w.Points);
+                for (int i = First(xs, b.Left - Tol); i < xs.Length && xs[i] <= b.Right + Tol; i++)
+                    if (byX[i].At.Y >= b.Top - Tol && byX[i].At.Y <= b.Bottom + Tol && w.Hit(byX[i].At, Tol)) byX[i].Wires.Add(w);
+            }
+            for (int i = 0; i < byX.Count; i++)
+                for (int k = i + 1; k < byX.Count && xs[k] - xs[i] < Tol; k++)
+                    if (byX[k].Symbol != byX[i].Symbol && Geo.Dist(byX[k].At, byX[i].At) < Tol) byX[i].Joined = byX[k].Joined = true;
+            for (int i = 0; i < all.Count; i++)
+            {
+                SymbolDef d = all[i].Symbol.Def;
+                if (all[i].Held || d == null || d.ReplacedBy == null) continue;
+                for (int k = i - all[i].Index; k < all.Count && all[k].Symbol == all[i].Symbol; k++)
+                    if (all[k].Held && d.SameTerminal(all[k].Index, all[i].Index)) all[i].Twin = true;
+            }
+            return all;
+        }
+
+        private static int First(float[] xs, float from)
+        {
+            int lo = 0, hi = xs.Length;
+            while (lo < hi) { int mid = (lo + hi) / 2; if (xs[mid] < from) lo = mid + 1; else hi = mid; }
+            return lo;
+        }
+
+        /// <summary>The wires of a page that are connected to each other, for Leads.</summary>
+        public static List<List<WireEntity>> Nets(Page page, Func<Entity, bool> visible)
+        {
+            return WireTools.Nets(page.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2 && visible(w)).ToList());
+        }
+
+        /// <summary>What one of the connection points is connected to: "25L1 → E21:L"; "" when nothing is.</summary>
+        public static string Leads(List<PinPoint> points, List<List<WireEntity>> nets, PinPoint p, int most = 3)
+        {
+            List<string> to = new List<string>();
+            string number = "";
+            if (p.Wires.Count > 0)
+            {
+                HashSet<WireEntity> net = new HashSet<WireEntity>(nets.First(n => n.Contains(p.Wires[0])));
+                number = net.Select(w => w.Label).FirstOrDefault(x => !string.IsNullOrEmpty(x)) ?? "";
+                foreach (PinPoint q in points)
+                    if ((q.Symbol != p.Symbol || q.Index != p.Index) && q.Wires.Any(net.Contains) && !to.Contains(q.Name)) to.Add(q.Name);
+            }
+            if (p.Joined)
+                foreach (PinPoint q in points)
+                    if (q.Symbol != p.Symbol && Geo.Dist(q.At, p.At) < Tol && !to.Contains(q.Name)) to.Insert(0, q.Name);
+            to.Remove(number);
+            string where = string.Join(", ", to.Take(most)) + (to.Count > most ? " +" + (to.Count - most) : "");
+            return number + (where == "" ? "" : (number == "" ? "" : "  ") + "\u2192  " + where);
+        }
+
+        /// <summary>
+        /// The wire ends of a page that stop just beside what they were drawn to: straight on up to 6 mm before a connection point,
+        /// up to 3 mm past it, up to 1.3 mm beside it, or up to 1 mm from another wire; and two loose ends that face each other
+        /// in one line up to 15 mm apart: a wire that is interrupted.
+        /// </summary>
+        public static List<WireGap> Gaps(Page page, Func<string, string, bool> together, List<PointF> open = null)
+        {
+            List<WireGap> gaps = new List<WireGap>();
+            if (open == null) open = Drawing.Renderer.OpenEnds(page, e => true);
+            if (open.Count == 0) return gaps;
+            List<WireEntity> wires = page.Entities.OfType<WireEntity>().Where(x => x.Points.Count >= 2).ToList();
+            List<PinPoint> pins = Of(page, e => e is SymbolEntity);
+            foreach (WireEntity w in wires)
+                foreach (bool start in new[] { true, false })
+                {
+                    PointF end = start ? w.Points[0] : w.Points[w.Points.Count - 1], prev = start ? w.Points[1] : w.Points[w.Points.Count - 2];
+                    if (!open.Any(o => Geo.Dist(o, end) < Tol)) continue;
+                    float len = Geo.Dist(prev, end);
+                    if (len < 1e-3f) continue;
+                    float ux = (end.X - prev.X) / len, uy = (end.Y - prev.Y) / len;
+                    WireGap best = null;
+                    foreach (PinPoint q in pins)
+                    {
+                        float dx = q.At.X - end.X, dy = q.At.Y - end.Y;
+                        if (Math.Abs(dx) > 6.1f || Math.Abs(dy) > 6.1f) continue;
+                        float t = dx * ux + dy * uy, off = Math.Abs(dx * uy - dy * ux);
+                        bool straight = off <= Tol && t <= 6 && t >= -Math.Min(3, len - 0.5f), beside = off <= 1.3f && t <= 2.6f && t >= -1.3f;
+                        if (!straight && !beside || !together(q.Symbol.Opt, w.Opt)) continue;
+                        WireGap g = new WireGap { Wire = w, Start = start, From = end, To = q.At, Pin = q };
+                        if (best == null || g.Size < best.Size) best = g;
+                    }
+                    foreach (WireEntity o in wires)
+                    {
+                        if (best != null || o == w || !RectangleF.Inflate(Geo.BoundsOf(o.Points), 1, 1).Contains(end) || !together(o.Opt, w.Opt)) continue;
+                        // two ends that face each other: one of them is taken to the other
+                        PointF at = new[] { o.Points[0], o.Points[o.Points.Count - 1] }.OrderBy(p => Geo.Dist(p, end)).First();
+                        if (Geo.Dist(at, end) > 1)
+                        {
+                            float d;
+                            at = WireTools.PointAt(o.Points, WireTools.Param(o.Points, end, out d));
+                            if (d > 1) continue;
+                        }
+                        best = new WireGap { Wire = w, Start = start, From = end, To = at, Other = o };
+                    }
+                    if (best == null)
+                        foreach (WireEntity o in wires)
+                            foreach (bool first in new[] { true, false })
+                            {
+                                PointF at = first ? o.Points[0] : o.Points[o.Points.Count - 1], before = first ? o.Points[1] : o.Points[o.Points.Count - 2];
+                                float dx = at.X - end.X, dy = at.Y - end.Y, t = dx * ux + dy * uy, back = Geo.Dist(before, at);
+                                if (t < 1 || t > 15 || best != null && t >= best.Size || Math.Abs(dx * uy - dy * ux) > Tol || back < 1e-3f) continue;
+                                if (((at.X - before.X) * ux + (at.Y - before.Y) * uy) / back > -0.99f || !together(o.Opt, w.Opt) || !open.Any(q => Geo.Dist(q, at) < Tol)) continue;
+                                best = new WireGap { Wire = w, Start = start, From = end, To = at, Other = o, Broken = true };
+                            }
+                    if (best != null && !gaps.Any(g => g.Other == w && Geo.Dist(g.To, end) < Tol)) gaps.Add(best);
+                }
+            return gaps;
+        }
+
+        /// <summary>Takes a wire end to where it belongs; its lines stay horizontal and vertical.</summary>
+        public static void Close(Page page, WireGap gap)
+        {
+            int at = gap.Start ? 0 : gap.Wire.Points.Count - 1;
+            if (!page.Entities.Contains(gap.Wire) || Geo.Dist(gap.Wire.Points[at], gap.From) > Tol) return;       // it was changed since
+            List<PointF> pts = WireEdit.MoveCorner(gap.Wire.Points, at, gap.To);
+            gap.Wire.Points.Clear();
+            gap.Wire.Points.AddRange(pts);
+            page.Modified = true;
+        }
+    }
+}
