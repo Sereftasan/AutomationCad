@@ -11,7 +11,7 @@ namespace AutomationCad.Core
 {
     /// <summary>
     /// What the program is asked to open on its command line (the Automation Suite does it this way):
-    /// AutomationCad.exe "project folder" [--page 012] [--select e5]. The project's project.json, or the .acproj
+    /// AutomationCad.exe "project folder" [--page 012] [--select e5]; the page may be io (Inputs / Outputs) or problems too. The project's project.json, or the .acproj
     /// file beside it (a double-click in the Explorer), may be given instead of its folder. An AutomationCad that is open already takes the request over (a named pipe), so its window shows
     /// the drawing instead of a second one opening.
     /// </summary>

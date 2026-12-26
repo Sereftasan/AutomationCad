@@ -11,6 +11,7 @@ namespace AutomationCad.Core
     /// AutomationCad.exe --change "request.json". The request names the drawing, the terminal, what the other program believes
     /// stands there and what it is to be; "try" only lists what would change. The answer is written to the request's "answer" file.
     /// The changes are those of the Inputs / Outputs page, saved as a version of the project.
+    /// With "check" the answer is what the Problems page finds in the drawing ("lang": its language); nothing is changed.
     /// </summary>
     public static class SignalChange
     {
@@ -23,7 +24,7 @@ namespace AutomationCad.Core
             {
                 JsonObject q = Json.ParseObject(File.ReadAllText(requestFile, Encoding.UTF8));
                 to = q.Str("answer");
-                Make(q, changes, notes);
+                if (q.Bool("check")) answer["issues"] = Check(q); else Make(q, changes, notes);
                 answer["ok"] = true;
             }
             catch (Exception ex) { answer["ok"] = false; answer["error"] = ex.Message; }
@@ -32,6 +33,22 @@ namespace AutomationCad.Core
             if (to == "") return 1;
             File.WriteAllText(to, Json.Write(answer), new UTF8Encoding(false));
             return answer["ok"] is bool && (bool)answer["ok"] ? 0 : 1;
+        }
+
+        /// <summary>The errors and warnings of the Problems page, without those that wait for the next revision.</summary>
+        private static List<object> Check(JsonObject q)
+        {
+            if (q.Str("lang") != "" && q.Str("lang") != L.Lang) L.Load(q.Str("lang"));
+            Project p = Project.Load(q.Str("drawing"));
+            App.Project = p;
+            List<object> r = new List<object>();
+            foreach (Issue i in Verifier.Run(p, App.Lib).Where(x => !x.Waits(p)))
+            {
+                JsonObject o = new JsonObject();
+                o["error"] = i.Error; o["page"] = i.PageId; o["part"] = i.EntityId; o["text"] = i.Message;
+                r.Add(o);
+            }
+            return r;
         }
 
         private static string One(string s) { return (s ?? "").Replace("\r", "").Replace("\n", " ").Trim(); }

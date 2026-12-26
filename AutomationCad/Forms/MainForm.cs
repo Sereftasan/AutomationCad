@@ -1619,6 +1619,7 @@ namespace AutomationCad.Forms
             Project p = projects.FirstOrDefault(x => SameFolder(x.Folder, r.Folder));
             if (p == null) return;                      // it could not be read: LoadProject said why
             CheckDisk();
+            if (string.Equals(r.Page, "problems", StringComparison.OrdinalIgnoreCase)) { ShowView("verify"); SaveOpenList(); return; }
             if (string.Equals(r.Page, "io", StringComparison.OrdinalIgnoreCase))
             {
                 // an input or output of the machine: X24@1
