@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
@@ -91,6 +92,26 @@ namespace AutomationCad.Forms
         protected override void OnSelectionChanged(EventArgs e) { if (!Quiet) base.OnSelectionChanged(e); }
 
         public void TellSelection() { OnSelectionChanged(EventArgs.Empty); }
+
+        /// <summary>
+        /// A text of several lines in a row that shows one: the lines with " / " between them. Windows writes a box or nothing at all for a new line,
+        /// and the words of two lines ran together ("Output Conv. FrontClamping Relay"). Only drawn so: the text itself, copied and edited, keeps its lines.
+        /// </summary>
+        protected override void OnCellPainting(DataGridViewCellPaintingEventArgs e)
+        {
+            base.OnCellPainting(e);
+            string s = e.FormattedValue as string;
+            if (e.Handled || e.RowIndex < 0 || e.ColumnIndex < 0 || s == null || s.IndexOf('\n') < 0 || e.CellStyle.WrapMode == DataGridViewTriState.True || !(Columns[e.ColumnIndex] is DataGridViewTextBoxColumn)) return;
+            e.Paint(e.CellBounds, DataGridViewPaintParts.All & ~DataGridViewPaintParts.ContentForeground);
+            Padding pad = e.CellStyle.Padding;
+            Rectangle r = new Rectangle(e.CellBounds.X + pad.Left, e.CellBounds.Y + pad.Top, e.CellBounds.Width - 1 - pad.Horizontal, e.CellBounds.Height - 1 - pad.Vertical);
+            bool right = e.CellStyle.Alignment == DataGridViewContentAlignment.MiddleRight, middle = e.CellStyle.Alignment == DataGridViewContentAlignment.MiddleCenter;
+            TextRenderer.DrawText(e.Graphics, s.Replace("\r", "").Replace("\n", " / "), e.CellStyle.Font, r,
+                (e.State & DataGridViewElementStates.Selected) != 0 ? e.CellStyle.SelectionForeColor : e.CellStyle.ForeColor,
+                TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix
+                | (right ? TextFormatFlags.Right : middle ? TextFormatFlags.HorizontalCenter : TextFormatFlags.Left));
+            e.Handled = true;
+        }
 
         public override DataObject GetClipboardContent()
         {

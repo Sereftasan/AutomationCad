@@ -216,6 +216,7 @@ namespace AutomationCad.Drawing
                      ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
             BackColor = Theme.AroundSheet;
             ShowGrid = true;
+            Disposed += delegate { if (gridPicture != null) { gridPicture.Dispose(); gridPicture = null; } };
             SnapEnabled = true;
             SnapStep = 2.5f;
             GridStep = 5f;
@@ -1835,12 +1836,22 @@ namespace AutomationCad.Drawing
         {
             RectangleF sheet = new RectangleF((0 - origin.X) * zoom, (0 - origin.Y) * zoom, project.SheetWidth * zoom, project.SheetHeight * zoom);
             int[] alpha = Theme.IsDark ? new[] { 70, 45, 25, 12 } : new[] { 18, 12, 7, 4 };
+            SmoothingMode old = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
             for (int i = 0; i < alpha.Length; i++)
             {
                 float grow = 1 + i * 1.5f;
                 RectangleF r = new RectangleF(sheet.X - grow + 1, sheet.Y - grow + 2.5f, sheet.Width + 2 * grow - 2, sheet.Height + 2 * grow - 2);
-                Theme.FillRound(g, Color.FromArgb(alpha[i], 0, 0, 0), r, 2 + i * 1.5f);
+                // only the edge that is seen: four whole sheets of shade under the paper took longer than the drawing on it
+                RectangleF under = RectangleF.Inflate(RectangleF.Intersect(r, sheet), -1, -1);
+                using (GraphicsPath p = Theme.RoundRect(r, 2 + i * 1.5f))
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(alpha[i], 0, 0, 0)))
+                {
+                    if (under.Width > 0 && under.Height > 0) p.AddRectangle(under);
+                    g.FillPath(b, p);
+                }
             }
+            g.SmoothingMode = old;
         }
 
         /// <summary>Coloured bar at the top while an option is edited, or when the page is not part of the shown combination.</summary>
@@ -2043,18 +2054,53 @@ namespace AutomationCad.Drawing
             }
         }
 
+        // the grid's dots as a picture of the view, made again only when the sheet lies otherwise under it
+        private Bitmap gridPicture;
+        private int[] gridDots;
+        private string gridOf = "";
+
+        /// <summary>
+        /// The grid. Its dots - up to sixteen thousand - are put into a picture and drawn at once: drawn one by one, each a call into
+        /// Windows' drawing, they took longer than everything else on the page together, at every move of the mouse with a part in the hand.
+        /// </summary>
         private void DrawGrid(Graphics g)
         {
-            if (GridStep * zoom < 7) return;
+            int w = ViewW, h = ViewH;
+            if (GridStep * zoom < 7 || w < 1 || h < 1) return;
             RectangleF area = Renderer.DrawingArea(project);
-            float x1 = Math.Max(area.Left, origin.X), y1 = Math.Max(area.Top, origin.Y);
-            float x2 = Math.Min(area.Right, origin.X + ViewW / zoom);
-            float y2 = Math.Min(area.Bottom, origin.Y + ViewH / zoom);
-            float size = 1.2f / zoom;
-            Brush b = Renderer.GetBrush(Color.FromArgb(170, 175, 185));
-            for (float x = (float)Math.Ceiling(x1 / GridStep) * GridStep; x <= x2; x += GridStep)
-                for (float y = (float)Math.Ceiling(y1 / GridStep) * GridStep; y <= y2; y += GridStep)
-                    g.FillRectangle(b, x - size / 2, y - size / 2, size, size);
+            string of = string.Join("|", zoom, origin.X, origin.Y, w, h, area.X, area.Y, area.Right, area.Bottom, GridStep);
+            if (of != gridOf || gridPicture == null)
+            {
+                gridOf = of;
+                if (gridPicture == null || gridPicture.Width != w || gridPicture.Height != h)
+                {
+                    if (gridPicture != null) gridPicture.Dispose();
+                    gridPicture = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                    gridDots = new int[w * h];
+                }
+                else Array.Clear(gridDots, 0, gridDots.Length);
+                float x1 = Math.Max(area.Left, origin.X), y1 = Math.Max(area.Top, origin.Y);
+                float x2 = Math.Min(area.Right, origin.X + w / zoom), y2 = Math.Min(area.Bottom, origin.Y + h / zoom);
+                int dot = unchecked((int)0xFF9CA3B2);
+                for (int j = (int)Math.Ceiling(y1 / GridStep); j * GridStep <= y2; j++)
+                {
+                    int y = (int)((j * GridStep - origin.Y) * zoom);
+                    if (y < 0 || y >= h) continue;
+                    for (int i = (int)Math.Ceiling(x1 / GridStep); i * GridStep <= x2; i++)
+                    {
+                        int x = (int)((i * GridStep - origin.X) * zoom);
+                        if (x >= 0 && x < w) gridDots[y * w + x] = dot;
+                    }
+                }
+                System.Drawing.Imaging.BitmapData d = gridPicture.LockBits(new Rectangle(0, 0, w, h), System.Drawing.Imaging.ImageLockMode.WriteOnly, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                for (int y = 0; y < h; y++) System.Runtime.InteropServices.Marshal.Copy(gridDots, y * w, new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride), w);
+                gridPicture.UnlockBits(d);
+            }
+            GraphicsState before = g.Save();
+            g.ResetTransform();
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.DrawImage(gridPicture, new Rectangle(0, 0, w, h), 0, 0, w, h, GraphicsUnit.Pixel);
+            g.Restore(before);
         }
 
         // the connection points of the page as they were painted last; the one under the mouse says what it is connected to

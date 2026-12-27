@@ -130,7 +130,7 @@ namespace AutomationCad.Forms
             // ----- properties panel: a header with the symbol preview, name, tag and place over the property list
             Theme.Style(props);
             props.PropertyValueChanged += delegate { canvas.CommitChange(); UpdateProperties(); };
-            propsPanel = new PropertiesPanel(props);
+            propsPanel = new PropertiesPanel(props) { EditPage = PageProperties };
 
             // ----- options panel
             optionsPanel = new OptionsPanel(canvas);
@@ -165,7 +165,7 @@ namespace AutomationCad.Forms
             canvas.FollowWire = FollowWire;
             canvas.SelectionChanged += delegate { if (follow != null && follow.Visible && canvas.Selection.Count > 0) FollowNow(); };
             canvas.SelectionChanged += delegate { UpdateProperties(); if (canvas.Selection.Count == 1) symbolsPanel.Mark(canvas.Selection[0] as SymbolEntity); };
-            canvas.PageChanged += delegate { KeepRails(); UpdateTitle(); pageTabs.Invalidate(); besideTimer.Stop(); besideTimer.Start(); };
+            canvas.PageChanged += delegate { KeepRails(); UpdateTitle(); pageTabs.Keep(); pageTabs.Invalidate(); besideTimer.Stop(); besideTimer.Start(); };
             besideTimer.Tick += delegate { besideTimer.Stop(); FollowBeside(); };
             canvas.ViewMoved += delegate { UpdateZoom(); };
             canvas.ToolChanged += delegate { UpdateToolButtons(); };
@@ -826,6 +826,7 @@ namespace AutomationCad.Forms
         private void GoToTab(PageTab t)
         {
             if (t == null || !projects.Contains(t.Project) || !t.Project.Pages.Contains(t.Page)) return;
+            t.Passing = false;
             if (t.Project != project) Activate(t.Project, t.Page);
             else if (t.Page != canvas.Page) RefreshPages(t.Page);
             canvas.Focus();
@@ -2120,8 +2121,10 @@ namespace AutomationCad.Forms
             if (project == null || canvas.Page == null) return;
             int i = project.Pages.IndexOf(canvas.Page) + by;
             if (i < 0 || i >= project.Pages.Count) { SetStatus(L.T(by < 0 ? "This is the first page." : "This is the last page.")); return; }
-            RefreshPages(project.Pages[i]);
+            paging = true;
+            try { RefreshPages(project.Pages[i]); } finally { paging = false; }
         }
+        private bool paging;
 
         /// <summary>View > the wheel scrolls the page and Ctrl+wheel zooms, as in a PDF reader; off (as before): the other way round.</summary>
         private ToolStripMenuItem WheelItem()
@@ -2151,7 +2154,7 @@ namespace AutomationCad.Forms
             if (p != canvas.Page) Remember();
             if (p != canvas.Page || p == null || p.Snapshot == null) canvas.SetPage(project, p);
             else canvas.Invalidate();
-            pageTabs.Visit(project, p);
+            pageTabs.Visit(project, p, paging);
             UpdateProperties();
             UpdateStatus();
             UpdateTitle();

@@ -393,16 +393,18 @@ namespace AutomationCad.Forms
             return Has(cell, filter);
         }
 
-        public bool RowMatches(DataGridViewRow row)
+        /// <summary>The filters that say something now, with their texts: read once for a whole table. Windows is asked for the text of a box
+        /// each time - seventeen boxes for each of 2400 rows held the Signals page up for seconds.</summary>
+        private List<KeyValuePair<int, string>> FiltersNow()
+        {
+            return filters.Where(f => f.Key.Index >= 0).Select(f => new KeyValuePair<int, string>(f.Key.Index, f.Value.Text.Trim())).Where(f => f.Value != "").ToList();
+        }
+
+        private bool RowMatches(DataGridViewRow row, List<KeyValuePair<int, string>> now)
         {
             if (ExtraFilter != null && !ExtraFilter(row)) return false;
-            foreach (KeyValuePair<DataGridViewColumn, TextBox> f in filters)
-            {
-                string text = f.Value.Text.Trim();
-                if (text == "") continue;
-                object v = row.Cells[f.Key.Index].FormattedValue ?? row.Cells[f.Key.Index].Value;
-                if (!Matches(Convert.ToString(v), text)) return false;
-            }
+            foreach (KeyValuePair<int, string> f in now)
+                if (!Matches(Convert.ToString(row.Cells[f.Key].FormattedValue ?? row.Cells[f.Key].Value), f.Value)) return false;
             return true;
         }
 
@@ -481,8 +483,9 @@ namespace AutomationCad.Forms
             try
             {
                 Grid.EndEdit();
-                if (Grid.CurrentRow != null && !Grid.CurrentRow.IsNewRow && !RowMatches(Grid.CurrentRow)) Grid.CurrentCell = null;
-                List<DataGridViewRow> other = Grid.Rows.Cast<DataGridViewRow>().Where(r => !r.IsNewRow && r.Visible != RowMatches(r)).ToList();
+                List<KeyValuePair<int, string>> now = FiltersNow();
+                if (Grid.CurrentRow != null && !Grid.CurrentRow.IsNewRow && !RowMatches(Grid.CurrentRow, now)) Grid.CurrentCell = null;
+                List<DataGridViewRow> other = Grid.Rows.Cast<DataGridViewRow>().Where(r => !r.IsNewRow && r.Visible != RowMatches(r, now)).ToList();
                 if (other.Count > 80 && !Grid.AllowUserToAddRows) ShowAtOnce(other);
                 else foreach (DataGridViewRow row in other) row.Visible = !row.Visible;
             }

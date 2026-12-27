@@ -136,6 +136,8 @@ namespace AutomationCad.Forms
         public Project Project;
         public Page Page;
         public long Used;
+        /// <summary>Only paged to (PageUp, PageDown): the next page takes its place, until something is changed on it or its tab is clicked.</summary>
+        public bool Passing;
     }
 
     /// <summary>
@@ -176,14 +178,19 @@ namespace AutomationCad.Forms
 
         public bool Closable { get { return Tabs.Count > 1; } }
 
-        /// <summary>The page is shown now: its tab becomes the open tab (a new tab is put next to the current one).</summary>
-        public void Visit(Project p, Page page)
+        /// <summary>
+        /// The page is shown now: its tab becomes the open tab (a new tab is put next to the current one). Paging through a project
+        /// (passing) needs one tab for all of its pages: it used to push away the tabs one had opened to work on.
+        /// </summary>
+        public void Visit(Project p, Page page, bool passing = false)
         {
             if (page == null) { Active = null; Invalidate(); return; }
             PageTab t = Tabs.FirstOrDefault(x => x.Page == page);
-            if (t == null)
+            if (t != null) { if (!passing) t.Passing = false; }
+            else if (passing && (t = Tabs.FirstOrDefault(x => x.Passing)) != null) t.Page = page;
+            else
             {
-                t = new PageTab { Project = p, Page = page };
+                t = new PageTab { Project = p, Page = page, Passing = passing };
                 int at = Active != null && Tabs.Contains(Active) ? Tabs.IndexOf(Active) + 1 : Tabs.Count;
                 Tabs.Insert(at, t);
             }
@@ -193,6 +200,9 @@ namespace AutomationCad.Forms
             while (Tabs.Count > MaxTabs) Tabs.Remove(Tabs.Where(x => x != Active).OrderBy(x => x.Used).First());
             Invalidate();
         }
+
+        /// <summary>The open page is worked on: its tab stays.</summary>
+        public void Keep() { if (Active != null) Active.Passing = false; }
 
         /// <summary>Removes the tabs of pages that are gone (closed projects, deleted pages).</summary>
         public void Prune(Func<PageTab, bool> keep)
@@ -772,14 +782,27 @@ namespace AutomationCad.Forms
         {
             Grid = grid;
             BackColor = Theme.Surface;
+            ofPage = Ui.IconBtn("settings", L.T("Page Properties..."), delegate { if (EditPage != null) EditPage(); }, 170);
+            ofPage.Location = new Point(12, 70);
+            Controls.Add(ofPage);
             Ui.Add(this, header, DockStyle.Top);
             Ui.Add(this, grid, DockStyle.Fill);
         }
 
-        /// <summary>Shows what is selected: a symbol with its name, tag and place, or the page when nothing is selected.</summary>
+        private readonly Button ofPage;
+        /// <summary>The page's own properties are asked for (nothing is selected).</summary>
+        public Action EditPage;
+
+        /// <summary>
+        /// Shows what is selected: a symbol with its name, tag and place, or the page when nothing is selected - with the key to its
+        /// properties in place of an empty list.
+        /// </summary>
         public void ShowSelection(Project p, Page page, IList<Entity> sel)
         {
             header.Set(p, page, sel);
+            bool some = sel != null && sel.Count > 0;
+            Grid.Visible = some;
+            ofPage.Visible = !some && p != null && page != null;
         }
     }
 
