@@ -314,7 +314,14 @@ namespace AutomationCad.Forms
                     using (var b = new Bitmap(all.Width, all.Height, PixelFormat.Format32bppPArgb))
                     {
                         Shadow(b, new Rectangle(Side, Above, at.Width, at.Height));
-                        using (var g = Graphics.FromImage(b)) Draw(g, new Rectangle(Side, Above, at.Width, at.Height));
+                        using (var g = Graphics.FromImage(b))
+                        {
+                            Draw(g, new Rectangle(Side, Above, at.Width, at.Height));
+                            // where its window lies the plate is a hole: should anything ever lay the plate over it, what is asked can still be read and pressed
+                            int in0 = Px(4);
+                            g.SmoothingMode = SmoothingMode.None; g.CompositingMode = CompositingMode.SourceCopy;
+                            using (var nothing = new SolidBrush(Color.Transparent)) g.FillRectangle(nothing, Side + Rim + in0, Above + Head + in0, at.Width - 2 * (Rim + in0), at.Height - Head - Rim - 2 * in0);
+                        }
                         Put(b, all.Location);
                     }
                 }
