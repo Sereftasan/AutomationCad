@@ -12,6 +12,7 @@ namespace AutomationCad
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            Forms.ModalShade.Install();
             // An unexpected error in one command must not close the program and lose the open drawings:
             // show it, write it to a log file and keep running.
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);

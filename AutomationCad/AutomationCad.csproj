@@ -122,6 +122,7 @@
     <Compile Include="Forms\KeyHelp.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\ModalShade.cs" />
     <Compile Include="Forms\SmartGrid.cs">
       <SubType>UserControl</SubType>
     </Compile>
