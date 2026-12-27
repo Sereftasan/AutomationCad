@@ -64,10 +64,15 @@ namespace AutomationCad.Forms
         }
     }
 
-    /// <summary>A question with Yes and No. Unlike the one of Windows, Esc answers No.</summary>
+    /// <summary>
+    /// A question or a message in the program's own window: large enough to read, its keys say what they do ("Save", "Don't save"). Enter: the first key.
+    /// Unlike the one of Windows, Esc always answers a question with No (or Cancel).
+    /// </summary>
     public class AskForm : Form
     {
-        private AskForm(string title, string message)
+        private int pressed = -1;
+
+        private AskForm(string title, string message, string sign, string[] words)
         {
             Theme.Apply(this);
             Text = title;
@@ -75,49 +80,65 @@ namespace AutomationCad.Forms
             StartPosition = FormStartPosition.CenterParent;
             MinimizeBox = MaximizeBox = ShowInTaskbar = false;
             Rectangle screen = Screen.PrimaryScreen.WorkingArea;
-            const int left = 74;
+            const int left = 78;
+            message = (message ?? "").Trim('\r', '\n');
             int wide = Math.Min(560, Math.Max(260, TextRenderer.MeasureText(message, Theme.Font).Width + 10));
             int high = TextRenderer.MeasureText(message, Theme.Font, new Size(wide, 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 8;
-            int shown = Math.Min(high, screen.Height - 240);
-            Panel body = new Panel { AutoScroll = high > shown, Bounds = new Rectangle(left, 22, wide + (high > shown ? 24 : 0), shown) };
+            int shown = Math.Min(high, screen.Height - 260);
+            Panel body = new Panel { AutoScroll = high > shown, Bounds = new Rectangle(left, shown < 30 ? 32 : 24, wide + (high > shown ? 24 : 0), shown) };
             body.Controls.Add(new Label { Text = message, UseMnemonic = false, AutoSize = false, Bounds = new Rectangle(0, 0, wide, high) });
-            Button yes = Ui.Btn(L.T("Yes"), null, 100), no = Ui.Btn(L.T("No"), null, 100);
-            Theme.Style(yes, true);
-            yes.DialogResult = DialogResult.Yes;
-            no.DialogResult = DialogResult.No;
-            int width = Math.Max(left + body.Width + 24, 380), y = 22 + Math.Max(shown, 36) + 20;
-            no.Location = new Point(width - 20 - no.Width, y);
-            yes.Location = new Point(no.Left - 8 - yes.Width, y);
-            Controls.AddRange(new Control[] { body, yes, no });
-            AcceptButton = yes;
-            CancelButton = no;
-            ClientSize = new Size(width, y + yes.Height + 18);
+            Button[] keys = words.Select((w, i) => { Button b = Ui.Btn(w, null, Math.Max(100, TextRenderer.MeasureText(w, Theme.FontBold).Width + 34)); b.Height = 34; b.Click += delegate { pressed = i; DialogResult = DialogResult.OK; }; return b; }).ToArray();
+            Theme.Style(keys[0], true);
+            int all = keys.Sum(k => k.Width + 8) - 8, width = Math.Max(Math.Max(left + body.Width + 24, 380), all + 44), y = 24 + Math.Max(shown, 40) + 22;
+            Panel foot = new Panel { Bounds = new Rectangle(0, y, width, keys[0].Height + 28), BackColor = Theme.Surface2 };
+            int x = width - 20 - all;
+            foreach (Button k in keys) { k.Location = new Point(x, 14); x += k.Width + 8; foot.Controls.Add(k); }
+            Controls.Add(body);
+            Controls.Add(foot);
+            AcceptButton = keys[0];
+            ClientSize = new Size(width, y + foot.Height);
             Paint += delegate(object s, PaintEventArgs e)
             {
-                Theme.FillRound(e.Graphics, Theme.AccentSoft, new RectangleF(22, 20, 38, 38), 19);
+                bool warn = sign == "!";
+                Theme.FillRound(e.Graphics, warn ? Theme.WarningBack : Theme.AccentSoft, new RectangleF(22, 22, 40, 40), 20);
                 using (Font f = new Font("Segoe UI Semibold", 15f))
-                    TextRenderer.DrawText(e.Graphics, "?", f, new Rectangle(22, 19, 38, 38), Theme.AccentText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                    TextRenderer.DrawText(e.Graphics, sign, f, new Rectangle(22, 21, 40, 40), warn ? Theme.Warn : Theme.AccentText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             };
-            // Y / E and N / H, as the first letters of the buttons
-            KeyDown += delegate(object s, KeyEventArgs e)
-            {
-                if (e.Modifiers != Keys.None) return;
-                if (e.KeyCode == Keys.Y || L.Lang == "tr" && e.KeyCode == Keys.E) DialogResult = DialogResult.Yes;
-                else if (e.KeyCode == Keys.N || L.Lang == "tr" && e.KeyCode == Keys.H) DialogResult = DialogResult.No;
-            };
-            Shown += delegate { yes.Focus(); };
+            // Y / E and N / H, as the first letters of the keys Yes and No
+            if (words.Length == 2 && words[0] == L.T("Yes"))
+                KeyDown += delegate(object s, KeyEventArgs e)
+                {
+                    if (e.Modifiers != Keys.None) return;
+                    if (e.KeyCode == Keys.Y || L.Lang == "tr" && e.KeyCode == Keys.E) keys[0].PerformClick();
+                    else if (e.KeyCode == Keys.N || L.Lang == "tr" && e.KeyCode == Keys.H) keys[1].PerformClick();
+                };
+            Shown += delegate { keys[0].Focus(); };
         }
 
-        public static bool Show(IWin32Window owner, string title, string message)
+        /// <summary>The keys as they are given; the index of the one pressed, -1: closed (Esc, the X).</summary>
+        public static int Pick(IWin32Window owner, string title, string message, string sign, params string[] keys)
         {
-            using (AskForm f = new AskForm(title, message))
+            using (AskForm f = new AskForm(title, message, sign, keys))
             {
                 Control c = owner as Control;
-                Form over = c == null ? null : c as Form ?? c.FindForm();
-                if (over == null || !over.Visible) { f.StartPosition = FormStartPosition.CenterScreen; return f.ShowDialog() == DialogResult.Yes; }
-                return f.ShowDialog(over) == DialogResult.Yes;
+                Form over = c == null ? Form.ActiveForm : c as Form ?? c.FindForm();
+                if (over == null || !over.Visible || PopupFrame.IsPlate(over) || ModalShade.IsGlass(over)) { f.StartPosition = FormStartPosition.CenterScreen; f.ShowDialog(); }
+                else f.ShowDialog(over);
+                return f.pressed;
             }
         }
+
+        public static bool Show(IWin32Window owner, string title, string message) { return Pick(owner, title, message, "?", L.T("Yes"), L.T("No")) == 0; }
+
+        /// <summary>Unsaved changes: Yes = save, No = leave them, Cancel = go back.</summary>
+        public static DialogResult Save(IWin32Window owner, string title, string message)
+        {
+            int k = Pick(owner, title, message, "?", L.T("Save"), L.T("Don't save"), L.T("Cancel"));
+            return k == 0 ? DialogResult.Yes : k == 1 ? DialogResult.No : DialogResult.Cancel;
+        }
+
+        /// <summary>Something to know. warn: something went wrong.</summary>
+        public static void Say(IWin32Window owner, string title, string message, bool warn) { Pick(owner, title, message, warn ? "!" : "i", L.T("OK")); }
     }
 
     /// <summary>All keys of the program as a card: groups side by side, the keys drawn as keys. Esc closes it.</summary>

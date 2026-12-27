@@ -208,8 +208,9 @@ namespace AutomationCad.Forms
         public bool ConfirmLeave(bool allowCancel)
         {
             if (!dirty) return true;
-            DialogResult r = MessageBox.Show(this, L.T("The translations have changes that are not saved. Save them now?"), "AutomationCad",
-                allowCancel ? MessageBoxButtons.YesNoCancel : MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            string ask = L.T("The translations have changes that are not saved. Save them now?");
+            // another project is shown already, so there is no way back: Esc keeps the changes
+            DialogResult r = allowCancel ? AskForm.Save(this, "AutomationCad", ask) : AskForm.Pick(this, "AutomationCad", ask, "?", L.T("Save"), L.T("Don't save")) == 1 ? DialogResult.No : DialogResult.Yes;
             if (r == DialogResult.Cancel) return false;
             if (r == DialogResult.Yes) return SaveAll();
             dirty = false;
@@ -601,12 +602,10 @@ namespace AutomationCad.Forms
                 if (elsewhere.Count > 0 && project != null)
                 {
                     string list = string.Join("\n", elsewhere.Take(12).Select(k => "  " + k + "  (" + string.Join(", ", usedElsewhere[k].Take(4)) + (usedElsewhere[k].Count > 4 ? ", ..." : "") + ")"));
-                    DialogResult a = MessageBox.Show(this,
-                        L.T("These shared texts are also used in other projects:") + "\n\n" + list + "\n\n" +
-                        L.T("Yes: change them for all projects.\nNo: keep the shared texts and use the new texts only in this project.\nCancel: go back."),
-                        "AutomationCad", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-                    if (a == DialogResult.Cancel) return false;
-                    if (a == DialogResult.No)
+                    int a = AskForm.Pick(this, "AutomationCad", L.T("These shared texts are also used in other projects:") + "\n\n" + list + "\n\n" + L.T("Change them everywhere, or use the new texts only in this project?"), "?",
+                        L.T("Everywhere"), L.T("Only this project"), L.T("Cancel"));
+                    if (a < 0 || a == 2) return false;
+                    if (a == 1)
                         foreach (string k in elsewhere)
                         {
                             newMine[k] = newShared[k];                  // project copy with the new texts

@@ -24,8 +24,8 @@ namespace AutomationCad.Forms
         /// <summary>The windows under a glass now (tests).</summary>
         public static List<Form> Shaded { get { return Glasses.Keys.ToList(); } }
 
-        /// <summary>The glass itself, among the program's open windows: nothing to scale or to restyle.</summary>
-        public static bool IsGlass(Form f) { return f is Glass; }
+        /// <summary>The glass itself or a pop-up's plate (PopupFrame), among the program's open windows: nothing to scale or to restyle.</summary>
+        public static bool IsGlass(Form f) { return f is Glass || PopupFrame.IsPlate(f); }
 
         /// <summary>For the whole program, once.</summary>
         public static void Install()
@@ -45,7 +45,7 @@ namespace AutomationCad.Forms
         /// <summary>A window that is one of the program's pages or dialogs: a short note or the keyboard on the screen is not.</summary>
         private static bool Counts(Form f)
         {
-            return f != null && !(f is Glass) && !f.IsDisposed && f.IsHandleCreated && f.Visible && f.WindowState != FormWindowState.Minimized
+            return f != null && !IsGlass(f) && !f.IsDisposed && f.IsHandleCreated && f.Visible && f.WindowState != FormWindowState.Minimized
                 && (f.ShowInTaskbar || f.Modal || f.FormBorderStyle != FormBorderStyle.None);
         }
 
@@ -73,19 +73,31 @@ namespace AutomationCad.Forms
             Glass g;
             bool made = Glasses.TryGetValue(f, out g) && !g.IsDisposed;
             if (!made) Glasses[f] = g = new Glass { Owner = f, Opacity = Darkness };
-            var at = Seen(f);
+            // a pop-up under another one: its plate lies under the glass with it
+            var plate = PopupFrame.PlateOf(f);
+            var at = plate.IsEmpty ? Seen(f) : plate;
+            if (g.Bounds.Size != at.Size || !made) Shape(g, at.Size, !plate.IsEmpty);
             if (!Windows)
             {
                 if (g.Bounds != at) g.Bounds = at;
                 if (made) return;
                 g.Show();
-                if (top != null) top.BringToFront();
+                if (top != null) { top.BringToFront(); PopupFrame.Raise(top); }
                 return;
             }
             // right over its window: under everything that lies in front of that
             var over = GetWindow(f.Handle, GW_HWNDPREV);
             if (made && over == g.Handle && g.Bounds == at) return;
             SetWindowPos(g.Handle, over == g.Handle ? IntPtr.Zero : over, at.X, at.Y, at.Width, at.Height, SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW | (over == g.Handle ? SWP_NOZORDER : 0));
+        }
+
+        /// <summary>With the round corners of the plate it covers.</summary>
+        private static void Shape(Form g, Size size, bool round)
+        {
+            var had = g.Region;
+            if (had == null && !round) return;
+            g.Region = round ? PopupFrame.Shape(size, PopupFrame.Corner) : null;
+            if (had != null) had.Dispose();
         }
 
         /// <summary>The window as it is seen: without the border Windows keeps invisible around it.</summary>

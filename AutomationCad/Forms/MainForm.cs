@@ -1472,8 +1472,7 @@ namespace AutomationCad.Forms
         private bool ConfirmDiscard(Project p)
         {
             if (p == null || !p.AnyModified) return true;
-            DialogResult r = MessageBox.Show(this, string.Format(L.T("Save the changes to the project '{0}'?"), p.Name), "AutomationCad",
-                MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            DialogResult r = AskForm.Save(this, "AutomationCad", string.Format(L.T("Save the changes to the project '{0}'?"), p.Name));
             if (r == DialogResult.Cancel) return false;
             return r == DialogResult.No || SaveProject(p);
         }
@@ -1482,8 +1481,7 @@ namespace AutomationCad.Forms
         {
             List<Project> dirty = projects.Where(p => p.AnyModified).ToList();
             if (dirty.Count == 0) return true;
-            DialogResult r = MessageBox.Show(this, L.T("Save the changes to these projects?") + "\n\n" + string.Join("\n", dirty.Select(p => "  " + p.Name)), "AutomationCad",
-                MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            DialogResult r = AskForm.Save(this, "AutomationCad", L.T("Save the changes to these projects?") + "\n\n" + string.Join("\n", dirty.Select(p => "  " + p.Name)));
             if (r == DialogResult.Cancel) return false;
             if (r == DialogResult.No) return true;
             return dirty.All(SaveProject);
@@ -1823,8 +1821,8 @@ namespace AutomationCad.Forms
             try
             {
                 project.SeenFile = now;
-                if (project.AnyModified && MessageBox.Show(this, string.Format(L.T("The files of {0} were changed by another program, and you have changes that are not saved.\n\nYes: read the files again (your unsaved changes are lost).\nNo: keep yours (saving then writes over the other program's pages that you changed too)."), project.Name),
-                    "AutomationCad", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                if (project.AnyModified && AskForm.Pick(this, "AutomationCad", string.Format(L.T("Another program changed the files of {0}, and you have changes that are not saved. Reading them again loses yours; keeping yours overwrites its pages when you save."), project.Name),
+                    "!", L.T("Read again"), L.T("Keep mine")) != 0) return;
                 Reload(false);
                 SetStatus(L.T("The drawing was changed by another program and has been read again."));
             }
@@ -2723,10 +2721,10 @@ namespace AutomationCad.Forms
                     if (string.Equals(kv.Value.Get(App.Lang), text, StringComparison.CurrentCultureIgnoreCase)) { found = kv.Key; foundShared = true; break; }
             if (found != null)
             {
-                DialogResult r = MessageBox.Show(this, string.Format(foundShared ? L.T("The shared key '{0}' already has this text. Use it instead of making a new key?")
-                    : L.T("The project key '{0}' already has this text. Use it instead of making a new key?"), found), "AutomationCad", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-                if (r == DialogResult.Cancel) return;
-                if (r == DialogResult.Yes) { t.Key = found; canvas.CommitChange(); return; }
+                int r = AskForm.Pick(this, "AutomationCad", string.Format(foundShared ? L.T("The shared key '{0}' already has this text. Use it instead of making a new key?")
+                    : L.T("The project key '{0}' already has this text. Use it instead of making a new key?"), found), "?", L.T("Use it"), L.T("New key"), L.T("Cancel"));
+                if (r < 0 || r == 2) return;
+                if (r == 0) { t.Key = found; canvas.CommitChange(); return; }
             }
             string key = TranslationsPanel.CleanKey(InputBox.Show(this, L.T("Make a translation key"), L.T("Key (letters, digits and _):"), TranslationsPanel.CleanKey(text)));
             if (key == "") return;
@@ -2738,12 +2736,11 @@ namespace AutomationCad.Forms
                 canvas.CommitChange();
                 return;
             }
-            DialogResult scope = MessageBox.Show(this, L.T("Will other projects use this text too?\n\nYes: shared key (all projects).\nNo: only this project."),
-                "AutomationCad", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-            if (scope == DialogResult.Cancel) return;
+            int scope = AskForm.Pick(this, "AutomationCad", L.T("Which projects use this text?"), "?", L.T("All projects"), L.T("Only this project"), L.T("Cancel"));
+            if (scope < 0 || scope == 2) return;
             LocText lt = new LocText();
             lt.Set(App.Lang, text);
-            if (scope == DialogResult.Yes)
+            if (scope == 0)
             {
                 App.Lib.Translations[key] = lt;
                 try { App.Lib.SaveTranslations(); } catch (Exception ex) { Ui.Error(this, ex.Message); }

@@ -56,12 +56,12 @@ namespace AutomationCad.Forms
 
         public static void Error(IWin32Window owner, string message)
         {
-            MessageBox.Show(owner, message, "AutomationCad", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            AskForm.Say(owner, "AutomationCad", message, true);
         }
 
         public static void Info(IWin32Window owner, string message)
         {
-            MessageBox.Show(owner, message, "AutomationCad", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            AskForm.Say(owner, "AutomationCad", message, false);
         }
 
         public static bool Confirm(IWin32Window owner, string message)

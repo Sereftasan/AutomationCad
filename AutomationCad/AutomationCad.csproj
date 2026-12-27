@@ -123,6 +123,7 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\ModalShade.cs" />
+    <Compile Include="Forms\PopupFrame.cs" />
     <Compile Include="Forms\SmartGrid.cs">
       <SubType>UserControl</SubType>
     </Compile>

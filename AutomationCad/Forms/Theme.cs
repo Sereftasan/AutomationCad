@@ -479,11 +479,23 @@ namespace AutomationCad.Forms
             form.HandleCreated += delegate { ColorTitleBar(form); };
             Framed(form);
             EscKey.Follow(form);
+            PopupFrame.Follow(form);
             // controls with the light Windows defaults (text boxes, lists ...) get the dark colours when the window opens
             form.Load += delegate { if (IsDark) Recolor(form, LightSet, DarkSet); };
         }
 
-        /// <summary>A window over the program's window: its edge is drawn in the accent colour, so it does not run into the page behind it.</summary>
+        /// <summary>The plate of a window that waits for an answer, in the theme's colours (PopupFrame).</summary>
+        public static PopupFrame.Look Plate()
+        {
+            bool dark = IsDark;
+            return new PopupFrame.Look
+            {
+                Top = dark ? ControlPaint.Light(Surface2, 0.25f) : Color.White, Foot = dark ? Surface2 : Color.FromArgb(0xDC, 0xE6, 0xF4), Rim = dark ? Surface2 : Color.FromArgb(0xEC, 0xF1, 0xF8), Ink = Text,
+                Light = dark ? ControlPaint.Light(Surface2, 0.7f) : Color.White, Dark = dark ? Color.FromArgb(0x10, 0x11, 0x13) : Color.FromArgb(0x90, 0x9C, 0xAD), Mark = Accent, Title = Heading
+            };
+        }
+
+        /// <summary>A window over the program's window that can be used beside it: its edge is drawn in the accent colour, so it does not run into the page behind it.</summary>
         public static void PaintFrame(Form form, Graphics g)
         {
             Rectangle r = form.ClientRectangle;
