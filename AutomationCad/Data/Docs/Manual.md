@@ -100,7 +100,7 @@ A drawing converted from Caddy++ brought its own components along. Those the lib
 5. **Part numbers**: select a component and choose its part number in Properties. Parts are kept in **Library > Component Database...**. Set it on one component per device.
 6. **Texts**: Text tool, click, type. For texts that must be translated, drag a key from the Translations onto the page instead (see chapter 5).
 7. **Wire numbers**: the **Wire Numbers** page (`Ctrl+5`) lists all potentials without a number and proposes numbers. Tick the ones you want and press **Number them**.
-8. **Check**: **Tools > Check the Project** (`F8`) lists problems (open wire ends, double tags, missing translations ...) with buttons that correct them.
+8. **Check**: **Tools > Check the Project** (`F8`) lists problems (open wire ends, wires lying on one another: these are red on the sheet at once, double tags, missing translations ...) with buttons that correct them.
 9. **Print and PDF**: **File > Print...** (`Ctrl+P`) shows the pages as they will be printed. At the right choose the pages (all, the one shown, or `1-5, 12`), then **Save as PDF...** or **Print**. The PDF is written by the program itself, no printer is needed: real sheet size, sharp lines, texts that can be searched, the pages as bookmarks, and page references that can be clicked. For printing choose the printer, A3 or A4, the copies, black and white, and fitted to the paper or 1:1. **File > Save as PDF...** writes all pages at once. The shown option combination is what is printed. **File > Export Bill of Materials (CSV)...** writes the parts list.
 10. **Save** with `Ctrl+S`. Every save also keeps a version (chapter 9).
 

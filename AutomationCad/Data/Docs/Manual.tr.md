@@ -100,7 +100,7 @@ Caddy++'tan dönüştürülen bir çizim kendi malzemelerini de getirir. Kütüp
 5. **Parça numaraları**: bir malzeme seçin ve Özellikler'de parça numarasını seçin. Parçalar **Kütüphane > Malzeme Veritabanı...** içinde tutulur. Numarayı cihaz başına tek bir malzemeye verin.
 6. **Yazılar**: Yazı aracı, tıklayın, yazın. Çevrilmesi gereken yazılar için bunun yerine Çeviriler'den bir anahtarı sayfaya sürükleyin (bölüm 5).
 7. **Tel numaraları**: **Tel Numaraları** sayfası (`Ctrl+5`) numarası olmayan tüm potansiyelleri listeler ve numara önerir. İstediklerinizi işaretleyip **Numaraları ver**'e basın.
-8. **Kontrol**: **Araçlar > Projeyi Kontrol Et** (`F8`) sorunları (açık tel uçları, çift etiketler, eksik çeviriler ...) düzeltme düğmeleriyle birlikte listeler.
+8. **Kontrol**: **Araçlar > Projeyi Kontrol Et** (`F8`) sorunları (açık tel uçları, üst üste duran teller: bunlar sayfada hemen kırmızı görünür, çift etiketler, eksik çeviriler ...) düzeltme düğmeleriyle birlikte listeler.
 9. **Yazdırma ve PDF**: **Dosya > Yazdır...** (`Ctrl+P`) sayfaları yazdırılacakları gibi gösterir. Sağda sayfaları seçin (tümü, gösterilen ya da `1-5, 12`), sonra **PDF olarak kaydet...** veya **Yazdır**. PDF'i programın kendisi yazar, yazıcı gerekmez: gerçek sayfa boyutu, keskin çizgiler, aranabilir yazılar, yer imi olarak sayfalar ve tıklanabilen sayfa referansları. Yazdırmak için yazıcıyı, A3 veya A4'ü, kopya sayısını, siyah beyazı ve kağıda sığdırmayı ya da 1:1'i seçin. **Dosya > PDF olarak kaydet...** tüm sayfaları bir kerede yazar. Gösterilen opsiyon kombinasyonu yazdırılır. **Dosya > Malzeme Listesini Dışa Aktar (CSV)...** parça listesini yazar.
 10. `Ctrl+S` ile **kaydedin**. Her kayıt ayrıca bir sürüm saklar (bölüm 9).
 

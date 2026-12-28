@@ -400,6 +400,10 @@ namespace AutomationCad.Core
                     }
                 }
 
+                foreach (WireClash c in Connections.Clashes(pg, x => true, together))
+                    add(true, pg, c.A, string.Format(L.T("Two wires{0} lie on one another (red on the sheet): move one of them aside."),
+                        " (" + string.Join(", ", new[] { c.A.Label, c.B.Label }.Select(x => string.IsNullOrEmpty(x) ? "-" : x)) + ")"));
+
                 // looks connected and is not: the wire list and the machine's wiring file would miss it
                 foreach (WireGap gap in Connections.Gaps(pg, together))
                 {

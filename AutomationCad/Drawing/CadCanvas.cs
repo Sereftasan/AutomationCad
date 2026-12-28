@@ -283,6 +283,7 @@ namespace AutomationCad.Drawing
         // ---------------------------------------------------------------- page / view
         public void SetPage(Project prj, Page pg)
         {
+            together = null;
             project = prj;
             page = pg;
             selection.Clear();
@@ -2143,6 +2144,20 @@ namespace AutomationCad.Drawing
                     if (!p.Held || wiring) g.DrawEllipse(edge, p.At.X - ring, p.At.Y - ring, 2 * ring, 2 * ring);
                     if (p.Held) g.FillEllipse(fill, p.At.X - dot, p.At.Y - dot, 2 * dot, 2 * dot);
                 }
+            // two wires that came to lie on each other: both red, also while something is moved, until they are led apart
+            if (Editable && page.Generated == "")
+            {
+                if (together == null && project != null) together = project.Together();
+                List<WireClash> clashes = Connections.Clashes(page, Shown, together ?? ((a, b) => true));
+                using (Pen line = new Pen(LooseRed, Math.Max(0.5f, 1.8f * px)) { LineJoin = LineJoin.Round })
+                using (Pen glow = new Pen(Color.FromArgb(90, LooseRed), Math.Max(1.6f, 9 * px)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    foreach (WireClash c in clashes)
+                    {
+                        g.DrawLines(line, c.A.Points.ToArray());
+                        g.DrawLines(line, c.B.Points.ToArray());
+                        g.DrawLine(glow, c.From, c.From == c.To ? new PointF(c.To.X + 0.01f, c.To.Y) : c.To);
+                    }
+            }
             if (!ShowOpenEnds || drag == Drag.Move) return;
             List<PointF> open = Renderer.OpenEnds(page, Shown);
             if (open.Count == 0) return;

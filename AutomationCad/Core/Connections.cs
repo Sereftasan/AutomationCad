@@ -43,6 +43,13 @@ namespace AutomationCad.Core
         public float Size { get { return Geo.Dist(From, To); } }
     }
 
+    /// <summary>Two wires that lie on each other for a stretch, or one with its corner on the other: they look connected and cannot be told apart.</summary>
+    public class WireClash
+    {
+        public WireEntity A, B;
+        public PointF From, To;                  // the stretch (a corner: the same point twice)
+    }
+
     /// <summary>
     /// What is connected and what is not, by one rule for the circles on the sheet, the wire list, the problems and the Automation
     /// Suite's wiring file: a wire holds at a connection point when it ends there or runs over it.
@@ -174,6 +181,64 @@ namespace AutomationCad.Core
                     if (best != null && !gaps.Any(g => g.Other == w && Geo.Dist(g.To, end) < Tol)) gaps.Add(best);
                 }
             return gaps;
+        }
+
+        /// <summary>
+        /// The wires of a page that lie on one another. A short piece that begins at the same end as another wire and lies wholly on it does no harm
+        /// (converted drawings have them), nor do wires of options that never come together.
+        /// </summary>
+        public static List<WireClash> Clashes(Page page, Func<Entity, bool> visible, Func<string, string, bool> together)
+        {
+            List<WireClash> found = new List<WireClash>();
+            List<WireEntity> wires = page.Entities.OfType<WireEntity>().Where(w => w.Points.Count >= 2 && visible(w)).ToList();
+            RectangleF[] boxes = Drawing.Renderer.WireBoxes(wires);
+            for (int i = 0; i < wires.Count; i++)
+                for (int k = i + 1; k < wires.Count; k++)
+                {
+                    WireEntity a = wires[i], b = wires[k];
+                    if (!boxes[i].IntersectsWith(boxes[k]) || a.Opt != b.Opt && !together(a.Opt, b.Opt)) continue;
+                    WireClash c = Clash(a, b);
+                    if (c != null) found.Add(c);
+                }
+            return found;
+        }
+
+        private static WireClash Clash(WireEntity a, WireEntity b)
+        {
+            WireClash worst = null;
+            for (int m = 0; m + 1 < a.Points.Count; m++)
+                for (int n = 0; n + 1 < b.Points.Count; n++)
+                {
+                    PointF p = a.Points[m], q = a.Points[m + 1];
+                    float len = Geo.Dist(p, q);
+                    if (len < Tol) continue;
+                    float ux = (q.X - p.X) / len, uy = (q.Y - p.Y) / len;
+                    Func<PointF, float> along = x => (x.X - p.X) * ux + (x.Y - p.Y) * uy, off = x => Math.Abs((x.X - p.X) * uy - (x.Y - p.Y) * ux);
+                    PointF r = b.Points[n], s = b.Points[n + 1];
+                    if (off(r) > Tol || off(s) > Tol) continue;
+                    float from = Math.Max(0, Math.Min(along(r), along(s))), to = Math.Min(len, Math.Max(along(r), along(s)));
+                    if (to - from <= Tol || worst != null && Geo.Dist(worst.From, worst.To) >= to - from) continue;
+                    worst = new WireClash { A = a, B = b, From = new PointF(p.X + ux * from, p.Y + uy * from), To = new PointF(p.X + ux * to, p.Y + uy * to) };
+                }
+            if (worst != null) return Doubled(a, b) || Doubled(b, a) ? null : worst;
+            foreach (WireEntity w in new[] { a, b })
+            {
+                WireEntity o = w == a ? b : a;
+                for (int i = 1; i + 1 < w.Points.Count; i++)
+                    if (o.Hit(w.Points[i], Tol) && Geo.Dist(o.Points[0], w.Points[i]) > Tol && Geo.Dist(o.Points[o.Points.Count - 1], w.Points[i]) > Tol)
+                        return new WireClash { A = a, B = b, From = w.Points[i], To = w.Points[i] };
+            }
+            return null;
+        }
+
+        /// <summary>The first lies wholly on the second and shares an end with it.</summary>
+        private static bool Doubled(WireEntity w, WireEntity on)
+        {
+            PointF s = on.Points[0], e = on.Points[on.Points.Count - 1];
+            if (!new[] { w.Points[0], w.Points[w.Points.Count - 1] }.Any(p => Geo.Dist(p, s) < Tol || Geo.Dist(p, e) < Tol)) return false;
+            for (int i = 0; i < w.Points.Count; i++)
+                if (!on.Hit(w.Points[i], Tol) || i > 0 && !on.Hit(new PointF((w.Points[i].X + w.Points[i - 1].X) / 2, (w.Points[i].Y + w.Points[i - 1].Y) / 2), Tol)) return false;
+            return true;
         }
 
         /// <summary>Takes a wire end to where it belongs; its lines stay horizontal and vertical.</summary>
