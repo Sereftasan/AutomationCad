@@ -345,6 +345,9 @@ namespace AutomationCad.Core
         [Category("Wire"), DisplayName("No number needed"), Description("True for short wires that do not get a wire number; the wire numbering tool then leaves them out.")]
         public bool NoNumber { get; set; }
 
+        [Category("Wire"), DisplayName("Number written level"), Description("The number runs along the wire: upright beside a vertical one. True: it is always written level.")]
+        public bool LevelNumber { get; set; }
+
         /// <summary>A supply line across the sheet: the name of its potential (Rails keeps its arrows). "" = an ordinary wire.</summary>
         [Browsable(false)]
         public string Rail { get { return rail ?? ""; } set { rail = value ?? ""; } }
@@ -359,8 +362,8 @@ namespace AutomationCad.Core
         public string Core { get { return core ?? ""; } set { core = value ?? ""; } }
         private string core = "";
 
-        protected override void Write(JsonObject o) { base.Write(o); o.SetIf("label", Label); WriteLabelAt(o); o.SetIf("note", Note.Text); o.SetIf("noteKey", Note.Key); o.SetIf("nonum", NoNumber); o.SetIf("cable", Cable); o.SetIf("core", Core); o.SetIf("rail", Rail); }
-        protected override void Read(JsonObject o) { base.Read(o); Label = o.Str("label"); NoNumber = o.Bool("nonum"); Cable = o.Str("cable"); Core = o.Str("core"); Rail = o.Str("rail"); Note.Text = o.Str("note"); Note.Key = o.Str("noteKey"); ReadLabelAt(o); }
+        protected override void Write(JsonObject o) { base.Write(o); o.SetIf("label", Label); WriteLabelAt(o); o.SetIf("note", Note.Text); o.SetIf("noteKey", Note.Key); o.SetIf("nonum", NoNumber); o.SetIf("level", LevelNumber); o.SetIf("cable", Cable); o.SetIf("core", Core); o.SetIf("rail", Rail); }
+        protected override void Read(JsonObject o) { base.Read(o); Label = o.Str("label"); NoNumber = o.Bool("nonum"); LevelNumber = o.Bool("level"); Cable = o.Str("cable"); Core = o.Str("core"); Rail = o.Str("rail"); Note.Text = o.Str("note"); Note.Key = o.Str("noteKey"); ReadLabelAt(o); }
 
         private void WriteLabelAt(JsonObject o)
         {
@@ -762,6 +765,9 @@ namespace AutomationCad.Core
         [Category("Component"), Description("Short function text shown under the tag.")]
         public string Description { get; set; }
 
+        [Category("Component"), DisplayName("Hide other places"), Description("True: the blue list of the other places with the same tag is not written beside this one. It is still found with a right click.")]
+        public bool HidePlaces { get; set; }
+
         [Category("Component"), DisplayName("Terminal numbers"), Description("This device's own terminal numbers in the order of the connection points, with a blank between them, e.g. 23 24. Empty: those of the component.")]
         public string Terminals { get; set; }
 
@@ -870,6 +876,7 @@ namespace AutomationCad.Core
             o.SetIf("component", Component);
             o.SetIf("description", Description);
             o.SetIf("terminals", Terminals);
+            o.SetIf("hidePlaces", HidePlaces);
             if (Colors.Count > 0) o["colors"] = Colors.Select(c => (object)(c ?? "")).ToList();
             if (Fields.Count == 0) return;
             JsonObject fs = new JsonObject();
@@ -903,6 +910,7 @@ namespace AutomationCad.Core
             Mirror = o.Bool("mirror");
             Tag = o.Str("tag");
             Terminals = o.Str("terminals");
+            HidePlaces = o.Bool("hidePlaces");
             List<object> at = o.Arr("tagAt");
             TagAt = at != null && at.Count >= 2 && at[0] is double && at[1] is double ? new PointF((float)(double)at[0], (float)(double)at[1]) : (PointF?)null;
             Component = o.Str("component");

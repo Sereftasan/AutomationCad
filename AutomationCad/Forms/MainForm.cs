@@ -2660,6 +2660,19 @@ namespace AutomationCad.Forms
             if (!useView.ShowUse(u, symbol, open)) { useView.Hide(); Ui.Info(this, L.T("This page cannot be read.")); }
         }
 
+        /// <summary>The lists of other places beside the terminals of all pages: hidden or shown.</summary>
+        private void PlacesOfTerminals(bool hide)
+        {
+            project.BeginChanges();
+            foreach (Page g in project.Pages.Where(x => x.Generated == ""))
+                foreach (SymbolEntity s in g.Entities.OfType<SymbolEntity>().Where(x => Numbers.IsTerminal(x) && x.HidePlaces != hide)) s.HidePlaces = hide;
+            project.EndChanges();
+            RefreshPages(canvas.Page);
+            UpdateTitle();
+            canvas.Invalidate();
+            UpdateProperties();
+        }
+
         /// <summary>A wire's window: number, description, cable. Several wires: what they have in common.</summary>
         private void EditWires(List<WireEntity> wires)
         {
@@ -3022,6 +3035,17 @@ namespace AutomationCad.Forms
                 });
                 nonum.Checked = wires.All(w => w.NoNumber);
                 m.Items.Add(nonum);
+                if (wires.Any(w => !string.IsNullOrEmpty(w.Label)))
+                {
+                    ToolStripMenuItem along = Item("Number along the Wire", delegate
+                    {
+                        bool set = wires.All(w => !w.LevelNumber);
+                        foreach (WireEntity w in wires) w.LevelNumber = set;
+                        canvas.CommitChange();
+                    });
+                    along.Checked = wires.All(w => !w.LevelNumber);
+                    m.Items.Add(along);
+                }
                 m.Items.Add(Item("Wire Numbers...", delegate { ShowWireNumbers(); }));
                 WireEntity flat = wires.Count == 1 && wires[0].Points.Count >= 2 && Math.Abs(wires[0].Points[0].Y - wires[0].Points[wires[0].Points.Count - 1].Y) < 0.05f ? wires[0] : null;
                 if (flat != null) m.Items.Add(Item(flat.Rail != "" ? "Supply line: name and length..." : "Make it a supply line (arrows by themselves)...", delegate { EditRail(flat); }, "xref"));
@@ -3050,6 +3074,19 @@ namespace AutomationCad.Forms
                 m.Items.Add(new ToolStripSeparator());
                 m.Items.Add(Item(terms.Count == 1 ? "Number this terminal..." : "Number these terminals...", delegate { NumberTerminals(terms.Select(s => new KeyValuePair<Page, SymbolEntity>(here, s)).ToList()); }, "wire_numbers"));
                 m.Items.Add(Item("Connection numbers (used, free, twice)...", delegate { ShowNumbers(); }, "table"));
+            }
+
+            // the blue list of the other places beside them: on or off, for all that are selected
+            Dictionary<string, List<Xref.Place>> index = Xref.Build(project);
+            List<SymbolEntity> listed = sel.OfType<SymbolEntity>().Where(s => s.HidePlaces || !Xref.IsReference(s) && Xref.Others(index, s).Count > 0).ToList();
+            if (listed.Count > 0)
+            {
+                m.Items.Add(new ToolStripSeparator());
+                bool shownNow = listed.All(s => !s.HidePlaces);
+                ToolStripMenuItem beside = Item("Write the Other Places beside It", delegate { foreach (SymbolEntity s in listed) s.HidePlaces = shownNow; canvas.CommitChange(); }, "xref");
+                beside.Checked = shownNow;
+                m.Items.Add(beside);
+                if (listed.Any(Numbers.IsTerminal)) m.Items.Add(Item(shownNow ? "Hide Them at All Terminals of the Project" : "Show Them at All Terminals of the Project", delegate { PlacesOfTerminals(shownNow); }));
             }
 
             // the other parts of the same device (coil / contacts, reference arrows): jump to them

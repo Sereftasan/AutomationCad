@@ -19,7 +19,7 @@ namespace AutomationCad.Forms
         private readonly CopyGrid grid = new CopyGrid();
         private readonly TextBox tag = new TextBox(), description = new TextBox();
         private readonly ComboBox coil = new ComboBox(), part = new ComboBox(), option = new ComboBox(), value = new ComboBox();
-        private readonly CheckBox others = new CheckBox();
+        private readonly CheckBox others = new CheckBox(), places = new CheckBox();
         private readonly Label partInfo = new Label();
         private readonly List<Device> devices;
         private readonly Device device;
@@ -283,6 +283,17 @@ namespace AutomationCad.Forms
 
         private void AddOption(Panel top, Action<string> caption, int left, ref int y)
         {
+            // the blue list of the other places: only where there are any
+            if (symbol.HidePlaces || !Xref.IsReference(symbol) && Xref.Others(Xref.Build(project), symbol).Count > 0)
+            {
+                places.Text = L.T("Write its other places beside it");
+                places.AutoSize = true;
+                places.Checked = !symbol.HidePlaces;
+                places.Location = new Point(left, y);
+                top.Controls.Add(places);
+                y += 32;
+            }
+            else places.Checked = true;
             if (project.Options.Count > 0 || symbol.Opt != "")
             {
                 caption("Option");
@@ -368,6 +379,7 @@ namespace AutomationCad.Forms
             symbol.Component = part.Text.Trim();
             symbol.Description = description.Text.Replace("\r", "").Trim();
             symbol.Opt = option.Text.Trim();
+            symbol.HidePlaces = !places.Checked;
             foreach (DataGridViewRow r in grid.Rows)
             {
                 Line line = (Line)r.Tag;
@@ -403,6 +415,8 @@ namespace AutomationCad.Forms
         private readonly List<TextBox> notes = new List<TextBox>();
         private readonly Label used = new Label();
         private readonly string number0, cable0, core0;
+        private readonly CheckBox level = new CheckBox();
+        private readonly bool level0;
         private readonly List<string> notes0;
 
         private static string Common(IEnumerable<string> v) { List<string> l = v.Distinct().ToList(); return l.Count == 1 ? l[0] : ""; }
@@ -451,6 +465,11 @@ namespace AutomationCad.Forms
             none.Location = new Point(left, y);
             none.Checked = list.All(w => w.NoNumber);
             body.Controls.Add(none);
+            level.Text = L.T("Written level, not along the wire");
+            level.AutoSize = true;
+            level.Location = new Point(left + 200, y);
+            level.Checked = level0 = list.All(w => w.LevelNumber);
+            body.Controls.Add(level);
             y += 32;
 
             notes0 = langs.Select((l, i) => Common(list.Select(w => { LocText tr = App.FindTranslationIn(p, App.Lib, w.Note.Key); return tr != null ? tr.GetExact(l) : i == 0 ? w.Note.Text : ""; }))).ToList();
@@ -502,6 +521,7 @@ namespace AutomationCad.Forms
             foreach (WireEntity w in wires)
             {
                 if (no != number0) w.Label = no;
+                if (level.Checked != level0) w.LevelNumber = level.Checked;
                 if (none.Checked != w.NoNumber) w.NoNumber = none.Checked && w.Label == "";
                 if (noted) { w.Note.Text = first; w.Note.Key = key; }
                 if (cb != cable0) w.Cable = cb;

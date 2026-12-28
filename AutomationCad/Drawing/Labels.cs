@@ -144,7 +144,7 @@ namespace AutomationCad.Drawing
             if (index != null)
                 foreach (SymbolEntity s in shown.OfType<SymbolEntity>())
                 {
-                    if (s.Def == null || Xref.NameOf(s) == "" && !Xref.IsReference(s)) continue;
+                    if (s.Def == null || s.HidePlaces || Xref.NameOf(s) == "" && !Xref.IsReference(s)) continue;
                     List<Xref.Place> l = Xref.Shown(index, s, page);
                     if (l.Count == 0) { Xref.Place typed = Xref.TypedPlace(prj, s); if (typed != null) l.Add(typed); }
                     if (l.Count > 0) refs[s] = l;
@@ -189,7 +189,7 @@ namespace AutomationCad.Drawing
                 if (w != null) { foreach (PointF p in w.Points) { f(p.X); f(p.Y); } if (w is WireEntity) 
                 {
                     WireEntity x = (WireEntity)w;
-                    t(x.Label + x.Cable);
+                    t(x.Label + x.Cable + (x.LevelNumber ? "-" : ""));
                     if (x.LabelAt != null) { f(x.LabelAt.X); f(x.LabelAt.Y); f(x.LabelAt.Size); }
                 }  }
                 else if (s == null) { RectangleF b = e.Bounds(); f(b.X); f(b.Y); f(b.Width); f(b.Height); }

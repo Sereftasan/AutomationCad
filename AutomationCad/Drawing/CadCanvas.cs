@@ -411,8 +411,17 @@ namespace AutomationCad.Drawing
         {
             // a wire shaped by hand: only what hangs on it is stretched; moved, turned or mirrored parts: their wires find the best way
             if (drag == Drag.Grip || drag == Drag.Segment || selection.All(e => e is WireEntity)) WireStretch.Apply(list, f, page.Entities.OfType<WireEntity>().Where(Shown));
-            else WireRoute.Apply(list, page, selection, f, Shown);
+            else WireRoute.Apply(list, page, selection, f, Shown, together ?? (together = project == null ? null : project.Together()));
             if (texts != null) texts.Apply(turning ? selection : null);
+        }
+
+        private Func<string, string, bool> together;
+
+        /// <summary>A wire pulled by hand would lie on another one, or touch it with a corner.</summary>
+        private bool Lands(IList<PointF> was, IList<PointF> now, WireEntity wire)
+        {
+            if (together == null && project != null) together = project.Together();
+            return WireRoute.Lands(was, now, wire, page.Entities.OfType<WireEntity>().Where(w => Shown(w) && rubber.All(r => r.Wire != w) && (together == null || together(w.Opt, wire.Opt))));
         }
 
         private bool copying;
@@ -1285,6 +1294,7 @@ namespace AutomationCad.Drawing
                         dragMoved = false;
                         holds = poly is WireEntity ? HoldsOf(new[] { (WireEntity)poly }) : new List<WireHold>();
                         gripOrig = new List<PointF>(poly.Points);
+                        together = null;
                         rubber = AttachedWires();
                         dragStart = poly.Points[i];
                         along = new List<Entity>();
@@ -1381,6 +1391,7 @@ namespace AutomationCad.Drawing
                     drag = Drag.Move;
                     holds = HoldsOf(selection.OfType<WireEntity>());
                 }
+                together = null;
                 rubber = AttachedWires();
                 texts = new WireText.Keeper(page);
                 along = drag == Drag.Move ? Along(rubber) : new List<Entity>();
@@ -1466,6 +1477,7 @@ namespace AutomationCad.Drawing
                     PointF delta = WireEdit.SegmentDelta(sh.Orig, segIndex, p.X - dragStart.X, p.Y - dragStart.Y);
                     List<PointF> moved = WireEdit.MoveSegment(sh.Orig, segIndex, delta, sh.Start, sh.End);
                     if (moved.SequenceEqual(sh.Wire.Points)) break;
+                    if (Lands(sh.Orig, moved, sh.Wire)) break;                     // not onto another line: it goes on behind it
                     sh.Wire.Points.Clear();
                     sh.Wire.Points.AddRange(moved);
                     PointF sa = sh.Orig[segIndex], sb = sh.Orig[segIndex + 1];
@@ -1490,6 +1502,7 @@ namespace AutomationCad.Drawing
                         gp[gripIndex] = p;
                     }
                     else gp = WireEdit.MoveCorner(gripOrig, gripIndex, p);   // wires keep horizontal / vertical segments
+                    if (poly is WireEntity && !GripIsWireEnd && (ModifierKeys & Keys.Control) == 0 && Lands(gripOrig, gp, (WireEntity)poly)) break;
                     poly.Points.Clear();
                     poly.Points.AddRange(gp);
                     foreach (Entity arrow in along) arrow.Move(p.X - gripTip.X, p.Y - gripTip.Y);

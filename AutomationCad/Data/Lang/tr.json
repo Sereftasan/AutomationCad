@@ -1244,5 +1244,15 @@
   "Keep mine": "Benimkiler kalsın",
   "Use it": "Kullan",
   "New key": "Yeni anahtar",
+  "Hide other places": "Diğer yerleri gizle",
+  "Write its other places beside it": "Diğer yerleri yanına yazılsın",
+  "Write the Other Places beside It": "Diğer Yerleri Yanına Yaz",
+  "Hide Them at All Terminals of the Project": "Projenin Tüm Klemenslerinde Gizle",
+  "Show Them at All Terminals of the Project": "Projenin Tüm Klemenslerinde Göster",
+  "Number along the Wire": "Numara Tel Boyunca",
+  "Number written level": "Numara yatay yazılsın",
+  "Written level, not along the wire": "Tel boyunca değil, yatay yazılsın",
+  "True: the blue list of the other places with the same tag is not written beside this one. It is still found with a right click.": "Doğru: aynı etiketli diğer yerlerin mavi listesi bunun yanına yazılmaz. Sağ tıkla yine bulunur.",
+  "The number runs along the wire: upright beside a vertical one. True: it is always written level.": "Numara tel boyunca yazılır: dikey telin yanında dikey. Doğru: her zaman yatay yazılır.",
   "Which projects use this text?": "Bu yazıyı hangi projeler kullanacak?"
 }

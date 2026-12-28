@@ -86,12 +86,12 @@ namespace AutomationCad.Core
                     PointF a = w.Points[i], b = w.Points[i + 1];
                     bool v = Upright(a, b);
                     float d = v ? m.X - a.X : m.Y - a.Y, gap = Math.Abs(d) - (v ? box.Width : box.Height) / 2;
-                    return Beside(w.Points, i, w.Label, w.LabelAt.Size, turned, v ? m.Y : m.X, d > 0.3f ? 1 : -1, gap < 0.35f || gap > 1.6f ? Air : gap);
+                    return Beside(w.Points, i, w.Label, w.LabelAt.Size, !w.LevelNumber, v ? m.Y : m.X, d > 0.3f ? 1 : -1, gap < (v && !w.LevelNumber ? Air : 0.35f) || gap > 1.6f ? Air : gap);
                 }
             }
             int n = Longest(w.Points);
             PointF p = w.Points[n], q = w.Points[n + 1];
-            return Beside(w.Points, n, w.Label, w.LabelAt != null ? w.LabelAt.Size : 2.5f, true, Upright(p, q) ? (p.Y + q.Y) / 2 : (p.X + q.X) / 2, -1, Air);
+            return Beside(w.Points, n, w.Label, w.LabelAt != null ? w.LabelAt.Size : 2.5f, !w.LevelNumber, Upright(p, q) ? (p.Y + q.Y) / 2 : (p.X + q.X) / 2, -1, Air);
         }
 
         /// <summary>The wire's description: on the other side of the line than its number.</summary>
@@ -157,7 +157,7 @@ namespace AutomationCad.Core
             float lo = now ? Math.Min(p1.Y, q1.Y) : Math.Min(p1.X, q1.X), hi = now ? Math.Max(p1.Y, q1.Y) : Math.Max(p1.X, q1.X);
             float along = now == v && c >= lo && c <= hi ? c : now == v ? (now ? p1.Y : p1.X) + part * (now ? q1.Y - p1.Y : q1.X - p1.X) : (lo + hi) / 2;
             float gap = Math.Abs(v ? m.X - a.X : m.Y - a.Y) - (v ? box.Width : box.Height) / 2;
-            TextEntity set = Beside(w.Points, best, w.Label, at.Size, now != v ? now : turned, along, side, gap < 0.35f || gap > 1.6f ? Air : gap);
+            TextEntity set = Beside(w.Points, best, w.Label, at.Size, !w.LevelNumber, along, side, gap < 0.35f || gap > 1.6f ? Air : gap);
             set.Text = "";
             w.LabelAt = set;
         }

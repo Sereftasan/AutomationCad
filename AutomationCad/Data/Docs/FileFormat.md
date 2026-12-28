@@ -114,6 +114,7 @@
 | `component` | `partNo` from the component database; used for the bill of materials. Set it on ONE symbol per device (normally the main symbol) |
 | `tagAt` | only when the user moved the tag by hand: `[dx, dy]` of its lower left corner from `x`,`y`. Leave it out: the program finds a free place beside the symbol |
 | `terminals` | the device's own terminal numbers in the order of the component's pins, separated by blanks (`"23 24"`), when they are not those of the component |
+| `hidePlaces` | `true` = the list of the other places with the same tag is not written beside this one (set by the user where it crowds the sheet) |
 | `description` | short text shown under the tag (rating, function, cross reference to another page) |
 
 Pin position on the page = symbol `x`,`y` + pin offset. With `mirror` the pin offset x is negated first; then with `rot` 90 the offset (px,py) becomes (-py,px), with 180 (-px,-py), with 270 (py,-px).
@@ -144,6 +145,7 @@ Pin position on the page = symbol `x`,`y` + pin offset. With `mirror` the pin of
 | `note`, `noteKey` | optional: a description along the wire, on the other side of its number (`"2.5 mm²"`), and its translation key |
 | `rail` | name of the potential (`"20"`, `"L+"`) for a supply line across the sheet: one straight wire, usually from x 25 to 395, with `"nonum": true`. The program puts and removes its reference arrows itself; do not write them |
 | `nonum` | `true` = this (short) wire does not need a number; the wire numbering tool leaves it out |
+| `level` | `true` = the number is written level; without it the number runs along the wire, upright beside a vertical one |
 | `cable` | tag of the cable the wire runs in (defined in the `cables` list of project.json), e.g. `"-W1"` |
 | `core` | core of that cable: number or colour, e.g. `"1"`, `"BN"`, `"GNYE"`. A core is used for one connection only |
 

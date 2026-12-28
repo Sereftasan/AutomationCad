@@ -77,6 +77,24 @@ namespace AutomationCad.Core
                 bool start = touches(w.Points[0]), end = touches(w.Points[w.Points.Count - 1]);
                 if (start || end) list.Add(new Attachment { Wire = w, Orig = new List<PointF>(w.Points), Start = start, End = end });
             }
+            // a wire that goes along whole takes the ends with it that lie on it
+            for (bool more = selection.Any(e => e is SymbolEntity); more; )
+            {
+                more = false;
+                List<Attachment> whole = list.Where(r => r.Start && r.End).ToList();
+                foreach (WireEntity w in page.Entities.OfType<WireEntity>())
+                {
+                    if (selection.Contains(w) || w.Points.Count < 2 || !visible(w)) continue;
+                    Attachment r = list.FirstOrDefault(x => x.Wire == w);
+                    if (r != null && r.Start && r.End) continue;
+                    bool start = r != null && r.Start || whole.Any(x => x.Wire.Hit(w.Points[0], 0.05f)), end = r != null && r.End || whole.Any(x => x.Wire.Hit(w.Points[w.Points.Count - 1], 0.05f));
+                    if (!start && !end || r != null && r.Start == start && r.End == end) continue;
+                    if (r == null) list.Add(r = new Attachment { Wire = w, Orig = new List<PointF>(w.Points) });
+                    r.Start = start;
+                    r.End = end;
+                    more = true;
+                }
+            }
             return list;
         }
 
