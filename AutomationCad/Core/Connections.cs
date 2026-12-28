@@ -46,7 +46,8 @@ namespace AutomationCad.Core
     /// <summary>Two wires that lie on each other for a stretch, or one with its corner on the other: they look connected and cannot be told apart.</summary>
     public class WireClash
     {
-        public WireEntity A, B;
+        public WireEntity A, B;                 // B null: the wire runs over a connection point
+        public PinPoint Pin;
         public PointF From, To;                  // the stretch (a corner: the same point twice)
     }
 
@@ -183,8 +184,11 @@ namespace AutomationCad.Core
             return gaps;
         }
 
+        /// <summary>Lines nearer than this cannot be told apart on the sheet.</summary>
+        public const float Near = 0.8f;
+
         /// <summary>
-        /// The wires of a page that lie on one another. A short piece that begins at the same end as another wire and lies wholly on it does no harm
+        /// The wires of a page that lie on one another or run on over a connection point, through the component it belongs to. A short piece that begins at the same end as another wire and lies wholly on it does no harm
         /// (converted drawings have them), nor do wires of options that never come together.
         /// </summary>
         public static List<WireClash> Clashes(Page page, Func<Entity, bool> visible, Func<string, string, bool> together)
@@ -200,6 +204,19 @@ namespace AutomationCad.Core
                     WireClash c = Clash(a, b);
                     if (c != null) found.Add(c);
                 }
+            // a wire that goes on past a connection point runs through the component: it would bridge it
+            foreach (SymbolEntity s in page.Entities.OfType<SymbolEntity>())
+            {
+                if (s.Def == null || !visible(s) || Xref.IsReference(s)) continue;
+                List<PointF> pins = s.PinPositions().ToList();
+                for (int i = 0; i < pins.Count; i++)
+                    foreach (WireEntity w in wires)
+                    {
+                        PointF q = pins[i];
+                        if (Geo.Dist(q, w.Points[0]) < Near || Geo.Dist(q, w.Points[w.Points.Count - 1]) < Near || !w.Hit(q, Near) || w.Opt != s.Opt && !together(w.Opt, s.Opt)) continue;
+                        found.Add(new WireClash { A = w, Pin = new PinPoint { Symbol = s, Index = i, At = q }, From = q, To = q });
+                    }
+            }
             return found;
         }
 
@@ -215,7 +232,7 @@ namespace AutomationCad.Core
                     float ux = (q.X - p.X) / len, uy = (q.Y - p.Y) / len;
                     Func<PointF, float> along = x => (x.X - p.X) * ux + (x.Y - p.Y) * uy, off = x => Math.Abs((x.X - p.X) * uy - (x.Y - p.Y) * ux);
                     PointF r = b.Points[n], s = b.Points[n + 1];
-                    if (off(r) > Tol || off(s) > Tol) continue;
+                    if (off(r) > Near || off(s) > Near) continue;
                     float from = Math.Max(0, Math.Min(along(r), along(s))), to = Math.Min(len, Math.Max(along(r), along(s)));
                     if (to - from <= Tol || worst != null && Geo.Dist(worst.From, worst.To) >= to - from) continue;
                     worst = new WireClash { A = a, B = b, From = new PointF(p.X + ux * from, p.Y + uy * from), To = new PointF(p.X + ux * to, p.Y + uy * to) };

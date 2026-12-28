@@ -1244,6 +1244,7 @@
   "Keep mine": "Benimkiler kalsın",
   "Use it": "Kullan",
   "New key": "Yeni anahtar",
+  "A wire{0} runs over the connection point {1} and on through the component (red on the sheet): move one of them aside.": "Bir tel{0} {1} bağlantı noktasının üzerinden geçip malzemenin içinden devam ediyor (sayfada kırmızı): birini kenara çekin.",
   "Two wires{0} lie on one another (red on the sheet): move one of them aside.": "İki tel{0} üst üste duruyor (sayfada kırmızı): birini kenara çekin.",
   "Hide other places": "Diğer yerleri gizle",
   "Write its other places beside it": "Diğer yerleri yanına yazılsın",

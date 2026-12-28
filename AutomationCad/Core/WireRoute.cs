@@ -403,6 +403,13 @@ namespace AutomationCad.Core
             return c;
         }
 
+        /// <summary>A way that runs over a connection point of a part that is not its own.</summary>
+        private static bool Bad(List<PointF> way, Scene scene, PointF pin, PointF far)
+        {
+            List<Seg> l = Cut(way);
+            return scene.Pins.Any(q => Geo.Dist(q, pin) > 1.2f && Geo.Dist(q, far) > 1.2f && l.Any(s => Beside(s, q)));
+        }
+
         private static float Again(Job x, Job y, float p) { return p == 25 && x.Crossed.Contains(y.Wire) ? 2 : p; }
 
         private static float Pair(Seg s, Seg t)
@@ -410,7 +417,8 @@ namespace AutomationCad.Core
             if (s.H == t.H)
             {
                 float along = Math.Min(s.B, t.B) - Math.Max(s.A, t.A), d = Math.Abs(s.C - t.C);
-                if (d < 2.4f && along > -0.4f && d < Eps) return along > Eps ? 1000 : 400;      // on each other, or end to end
+                if (d < Connections.Near && along > Eps) return 1000;                          // on each other, or so close that it looks so
+                if (along > -0.4f && d < Eps) return 400;      // on each other, or end to end
                 return along > Eps && d < 2.4f ? 30 + Math.Min(20, along) : 0;                  // too close to tell apart
             }
             Seg h = s.H ? s : t, v = s.H ? t : s;
@@ -441,7 +449,7 @@ namespace AutomationCad.Core
                     c += p;
                 }
                 foreach (PointF q in scene.Ends) if (!Same(q, far) && !Same(q, pin) && On(s, q) && !j.Ties.Any(tie => Same(tie.At, q))) c += 400;
-                foreach (PointF q in scene.Pins) if (!Same(q, far) && !Same(q, pin) && On(s, q)) c += 800;
+                foreach (PointF q in scene.Pins) if (!Same(q, far) && !Same(q, pin) && (On(s, q) || Beside(s, q) && Geo.Dist(q, far) > 1.2f && Geo.Dist(q, pin) > 1.2f)) c += 800;
                 foreach (RectangleF b in scene.Bodies) c += Inside(s, b) > 0 ? 60 + 2 * Inside(s, b) : 0;
                 foreach (RectangleF b in scene.Texts) if (Inside(s, b) > 0) c += 9;
                 if (s.B - s.A < 2.4f) c += 4;                       // no tiny steps
@@ -450,6 +458,9 @@ namespace AutomationCad.Core
         }
 
         private static bool On(Seg s, PointF q) { return s.H ? Math.Abs(q.Y - s.C) < 0.05f && q.X > s.A - 0.05f && q.X < s.B + 0.05f : Math.Abs(q.X - s.C) < 0.05f && q.Y > s.A - 0.05f && q.Y < s.B + 0.05f; }
+
+        /// <summary>The line runs so close past a connection point that it looks connected to it.</summary>
+        private static bool Beside(Seg s, PointF q) { return s.H ? Math.Abs(q.Y - s.C) < Connections.Near && q.X > s.A && q.X < s.B : Math.Abs(q.X - s.C) < Connections.Near && q.Y > s.A && q.Y < s.B; }
 
         private static float Inside(Seg s, RectangleF b)
         {
@@ -548,6 +559,22 @@ namespace AutomationCad.Core
                                 add(new List<PointF> { e, P(o, ev), P(o, v), P(u, v) }.Concat(rest).ToList(), 8);
                             }
                 }
+            }
+            // no way past the parts: the piece before the last one is led along another line as well
+            if (n >= 2 && up == Math.Abs(V(p[n]) - V(p[n - 1])) > Eps && Enumerable.Range(0, j.Ways.Count).All(i => Bad(j.Ways[i], scene, e, p[n])))
+            {
+                float end = U(p[n]);
+                for (int k = 0; k < 12; k++)
+                    foreach (float side in new[] { -1f, 1f })
+                    {
+                        float v = Snap(V(p[n - 1]) + side * 2.5f * (k + 1));
+                        if (Math.Abs(v - V(p[n])) < 1.2f || (v - V(p[n])) * (V(p[n - 1]) - V(p[n])) < 0) continue;
+                        for (int m = 0; m < 8; m++)
+                        {
+                            float u = Snap(eu + dir * 2.5f * (m + 1));
+                            if (dir * (u - eu) > 1.2f) add(new List<PointF> { e, P(u, ev), P(u, v), P(end, v), p[n] }, 6 + 0.1f * Math.Abs(v - V(p[n - 1])) + 0.08f * Math.Abs(u - usual));
+                        }
+                    }
             }
             return j.Ways.Count > 0 ? j : null;
         }

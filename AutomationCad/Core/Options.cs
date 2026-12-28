@@ -401,7 +401,7 @@ namespace AutomationCad.Core
                 }
 
                 foreach (WireClash c in Connections.Clashes(pg, x => true, together))
-                    add(true, pg, c.A, string.Format(L.T("Two wires{0} lie on one another (red on the sheet): move one of them aside."),
+                    add(true, pg, c.A, c.B == null ? string.Format(L.T("A wire{0} runs over the connection point {1} and on through the component (red on the sheet): move one of them aside."), string.IsNullOrEmpty(c.A.Label) ? "" : " (" + c.A.Label + ")", c.Pin.Name) : string.Format(L.T("Two wires{0} lie on one another (red on the sheet): move one of them aside."),
                         " (" + string.Join(", ", new[] { c.A.Label, c.B.Label }.Select(x => string.IsNullOrEmpty(x) ? "-" : x)) + ")"));
 
                 // looks connected and is not: the wire list and the machine's wiring file would miss it

@@ -2154,7 +2154,7 @@ namespace AutomationCad.Drawing
                     foreach (WireClash c in clashes)
                     {
                         g.DrawLines(line, c.A.Points.ToArray());
-                        g.DrawLines(line, c.B.Points.ToArray());
+                        if (c.B != null) g.DrawLines(line, c.B.Points.ToArray());
                         g.DrawLine(glow, c.From, c.From == c.To ? new PointF(c.To.X + 0.01f, c.To.Y) : c.To);
                     }
             }
