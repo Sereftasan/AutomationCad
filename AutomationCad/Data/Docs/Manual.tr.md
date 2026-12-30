@@ -161,6 +161,7 @@ Tek proje bir makinenin tüm varyantlarını içerir. Opsiyon, makinede olabilen
 ## 7. Araçlar
 
 - **Sorunlar** (`Ctrl+7`; `F8` ya da **Araçlar > Projeyi Kontrol Et** çizimin yanında açar): liste siz çalışırken açık kalır. Parçaya gitmek için satıra çift tıklayın. Her sorunun düzeltme düğmeleri vardır; **Tüm güvenli düzeltmeleri uygula** zararsız olanları uygular. Sayfadaki bir düzeltmeyi `Ctrl+Z` geri alır.
+- **Tek tek** (`Shift+F8` ya da Sorunlar sayfasındaki düğme): her sorun kendi sayfasında tek başına net görünür, gerisi bulanık kalır; yanındaki kart neyin yanlış olduğunu söyler. `Enter` düzeltir ve sonrakini gösterir, `Sağ` / `Sol` hiçbir şeyi değiştirmeden ilerler ve geri gider, `Ctrl+Z` düzeltmeyi geri alır, `F8` listeyi gösterir, `Esc` bulunduğunuz yere döner. **Elle** ya da çizime bir tıklama parçayı orada seçili bırakır; `Shift+F8` aynı sorundan devam eder.
 - **Tel Numaraları**: numaralar projeyi sürdürür veya sayfa.sayaç (3.1, 3.2) biçimini kullanır. Kısa teller "numara gerekmez" olarak işaretlenebilir.
 - **Bul ve Değiştir** (`Ctrl+F`, Düzen menüsü): bir yazıyı, etiketi, açıklamayı, parça numarasını veya tel numarasını tüm sayfalarda (veya yalnızca bu sayfada) bulur. Bir satırı seçmek parçayı gösterir. **Değiştir** seçili satırları veya tümünü değiştirir; `Ctrl+Z` sayfa sayfa geri alır. Çevrilmiş bir yazı projenin çevirilerinde değiştirilir.
 - **Cihazlar** (`Ctrl+3`; `Ctrl+D` çizimin yanında): her cihaz açıklaması, parça numarası, üreticisi ve yerleriyle (sayfa.sütun). Etiketi, açıklamayı veya parça numarasını doğrudan tabloda değiştirin: yeni etiket cihazın tüm parçalarına (bobin ve kontaklar) verilir. Bir parçasına gitmek için satıra sağ tıklayın.
@@ -244,6 +245,7 @@ Program bir AI ile kendiliğinden konuşmaz. AI'ın ihtiyaç duyduğu her şeyi 
 | `PageUp`, `PageDown` | önceki / sonraki sayfa |
 | `F5` | projeyi diskten yeniden yükle |
 | `F8` | projeyi kontrol et: sorunlar çizimin yanında |
+| `Shift+F8` | sorunlar sayfalarında tek tek |
 | `F9` | oluşturulan listeleri güncelle |
 | `Ctrl+F` | bul ve değiştir |
 | `Ctrl+D` | cihazlar çizimin yanında |

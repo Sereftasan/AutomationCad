@@ -161,6 +161,12 @@
     <Compile Include="Forms\TranslationsForm.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Include="Drawing\Spot.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Forms\Spotlight.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="Forms\VerifyForm.cs">
       <SubType>UserControl</SubType>
     </Compile>

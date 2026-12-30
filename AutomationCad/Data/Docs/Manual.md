@@ -161,6 +161,7 @@ One project holds all variants of a machine. An option is something a machine ca
 ## 7. Tools
 
 - **Problems** (`Ctrl+7`; `F8` or **Tools > Check the Project** beside the drawing): the list stays open while you work. Double-click a line to go to the part. Each problem has correction buttons; **Apply all safe fixes** applies the harmless ones. `Ctrl+Z` undoes a correction on a page.
+- **One by one** (`Shift+F8`, or the button on the Problems page): each problem alone, sharp on its sheet while the rest is soft, with a card that says what is wrong. `Enter` corrects it and shows the next one, `Right` / `Left` go on and back without changing anything, `Ctrl+Z` takes the correction back, `F8` shows the list, `Esc` returns to where you were. **By hand**, or a click on the drawing, leaves the part selected there; `Shift+F8` then goes on from the same problem.
 - **Wire Numbers**: numbers continue the project or use page.counter (3.1, 3.2). Short wires can be marked "no number needed".
 - **Find and Replace** (`Ctrl+F`, Edit menu): finds a text, tag, description, part number or wire number on all pages (or only on this page). Selecting a line shows the part. **Replace** changes the selected lines or all of them; `Ctrl+Z` undoes it page by page. A translated text is changed in the project's translations.
 - **Devices** (`Ctrl+3`; `Ctrl+D` beside the drawing): every device with its description, part number, manufacturer and places (page.column). Change a tag, description or part number right in the table: a new tag goes to all parts of the device (coil and contacts). Right-click a line to go to one of its parts.
@@ -244,6 +245,7 @@ The program does not talk to an AI by itself. It writes a **prompt** (a text wit
 | `PageUp`, `PageDown` | the page before / after |
 | `F5` | reload the project from the disk |
 | `F8` | check the project: the problems beside the drawing |
+| `Shift+F8` | the problems one by one on their sheets |
 | `F9` | update the generated lists |
 | `Ctrl+F` | find and replace |
 | `Ctrl+D` | the devices beside the drawing |

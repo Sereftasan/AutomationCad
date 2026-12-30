@@ -176,6 +176,8 @@ namespace AutomationCad.Forms
             Grid.RowHeadersDefaultCellStyle.BackColor = Theme.Surface;
             Grid.RowHeadersWidth = 28;
             Grid.RowTemplate.Height = 30;
+            Grid.DefaultCellStyle.BackColor = Theme.Surface;          // else white rows when the program starts dark
+            Grid.DefaultCellStyle.ForeColor = Theme.Text;
             Grid.DefaultCellStyle.SelectionBackColor = Theme.AccentSoft;
             Grid.DefaultCellStyle.SelectionForeColor = Theme.Text;
             Grid.DefaultCellStyle.Padding = new Padding(4, 0, 2, 0);

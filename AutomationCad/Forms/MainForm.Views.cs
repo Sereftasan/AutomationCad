@@ -394,6 +394,7 @@ namespace AutomationCad.Forms
         {
             if (key != "home" && key != "drawing" && project == null) key = "home";
             if (focusMode && key != "drawing") SetFocusMode(false);
+            if (key != "drawing" && spotlight != null) spotlight.End();
             Control show;
             if (key == "home") show = home;
             else if (key == "drawing") show = pageCard;

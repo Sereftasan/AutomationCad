@@ -20,7 +20,7 @@ namespace AutomationCad.Forms
         private readonly Label summary = new Label();
         private readonly Label detail = new Label();
         private readonly FlowLayoutPanel fixButtons = new FlowLayoutPanel();
-        private readonly Button applyAll;
+        private readonly Button applyAll, oneByOne;
         private List<Issue> issues = new List<Issue>();
         private readonly CheckBox showAside = new CheckBox { AutoSize = true, Margin = new Padding(12, 9, 3, 3), Visible = false };
 
@@ -32,6 +32,8 @@ namespace AutomationCad.Forms
         public Action<string> RunCommand;
         /// <summary>The checked project: corrections are recorded as undo steps on its pages.</summary>
         public Func<Project> GetProject;
+        /// <summary>The problems one after the other on their sheets, from the given one on (Forms\Spotlight.cs).</summary>
+        public Action<Issue> OneByOne;
         /// <summary>The Close button was pressed.</summary>
         public Action CloseRequested;
         /// <summary>Called after every check with the number of problems found (the count badge of the panel tab).</summary>
@@ -86,7 +88,8 @@ namespace AutomationCad.Forms
             summary.Margin = new Padding(12, 10, 3, 3);
             applyAll = Ui.IconBtn("check", L.T("Apply all safe fixes"), delegate { ApplyAllSafe(); }, 230, true);
             showAside.CheckedChanged += delegate { Run(); };
-            Keys = Ui.Row(DockStyle.Bottom, applyAll, showAside, summary);
+            oneByOne = Ui.IconBtn("find", L.T("One by one"), delegate { if (OneByOne != null) OneByOne(table.Grid.CurrentRow != null ? table.Grid.CurrentRow.Tag as Issue : null); }, 120);
+            Keys = Ui.Row(DockStyle.Bottom, oneByOne, applyAll, showAside, summary);
             Keys.AutoSize = true;
             Keys.WrapContents = true;
             Ui.Add(this, Keys, DockStyle.Bottom);
@@ -137,6 +140,7 @@ namespace AutomationCad.Forms
             applyAll.Text = string.Format(L.T("Apply all safe fixes ({0})"), safe);
             applyAll.Width = TextRenderer.MeasureText(applyAll.Text, applyAll.Font).Width + 64;
             applyAll.Enabled = safe > 0;
+            oneByOne.Enabled = issues.Any(i => prj == null || !IsAside(prj, i));
             ShowFixes();
             if (Ran != null) Ran(issues.Count);
         }

@@ -422,6 +422,7 @@ namespace AutomationCad.Forms
 
             menu.Items.Add(Sub("&Tools",
                 Item("Check the Project", delegate { ShowVerify(); }, "verify", Keys.F8),
+                Item("Problems One by One", delegate { ShowOneByOne(null); }, "find", Keys.Shift | Keys.F8),
                 Item("Tidy up the Drawing...", delegate { TidyWires(); }, "check"),
                 Item("Connection Numbers (used, free, twice)...", delegate { ShowNumbers(); }, "table", Keys.Control | Keys.T),
                 Item("Renumber Devices...", delegate { RenumberDevices(); }, "renumber"),
@@ -1890,6 +1891,7 @@ namespace AutomationCad.Forms
         {
             if (keyData == (Keys.Control | Keys.Q) || keyData == (Keys.Control | Keys.G)) { FocusCommandSearch(); return true; }       // commands, pages, devices
             Control focus = FocusedControl();
+            if (spotlight != null && spotlight.On && view == "drawing" && !EditsText(focus) && spotlight.KeyPressed(keyData)) return true;
             if (GeneralKey(keyData, focus)) return true;
             if (view == "drawing" && !EditsText(focus) && canvas.Page != null)
             {
@@ -2025,7 +2027,7 @@ namespace AutomationCad.Forms
                     "Esc|" + L.T("While pulling: everything as it was"), "Left / Up|" + L.T("Moves by a grid step"), "Shift+Left|" + L.T("... by four steps"), "Ctrl+Left|" + L.T("... by 0.5 mm"),
                     "R / M|" + L.T("Rotate / mirror (Shift: the other way)"), "Ctrl+Z / Ctrl+Y|" + L.T("Undo / redo") },
                 new[] { L.T("Lists and checks"),
-                    "F8|" + L.T("Verify the project"), "Ctrl+D|" + L.T("Devices"), "Ctrl+T|" + L.T("Connection numbers"), "Ctrl+M|" + L.T("Insert a macro"),
+                    "F8|" + L.T("Verify the project"), "Shift+F8|" + L.T("Problems one by one"), "Ctrl+D|" + L.T("Devices"), "Ctrl+T|" + L.T("Connection numbers"), "Ctrl+M|" + L.T("Insert a macro"),
                     "F9|" + L.T("Update the lists"), "Ctrl+R / Ctrl+I|" + L.T("AI request / its answer") },
             })) f.ShowDialog(this);
         }
@@ -2334,6 +2336,7 @@ namespace AutomationCad.Forms
                 verifyPanel = new VerifyPanel();
                 verifyPanel.Check = delegate { return project != null ? Verifier.Run(project, App.Lib) : new List<Issue>(); };
                 verifyPanel.GoTo = GoToIssue;
+                verifyPanel.OneByOne = ShowOneByOne;
                 verifyPanel.GetProject = delegate { return project; };
                 verifyPanel.Changed = delegate
                 {
@@ -2350,6 +2353,43 @@ namespace AutomationCad.Forms
             }
         }
 
+        // ----- the problems one after the other on their sheets
+        private Spotlight spotlight;
+
+        private void ShowOneByOne(Issue first)
+        {
+            if (project == null) return;
+            MakeVerify();
+            if (spotlight == null)
+            {
+                spotlight = new Spotlight(canvas)
+                {
+                    GetProject = delegate { return project; },
+                    Check = delegate { return Verifier.Run(project, App.Lib); },
+                    Open = delegate(Page p) { bool was = paging; paging = true; try { RefreshPages(p); } finally { paging = was; } },       // one tab for all of them
+                    AsList = ShowVerify,
+                    Unhide = delegate(Entity e) { ShowHidden(e); },
+                    RunCommand = delegate(string cmd) { verifyPanel.RunCommand(cmd); },
+                    Changed = delegate { optionsPanel.Reload(); RefreshPages(canvas.Page); UpdateTitle(); }
+                };
+            }
+            bool beside = view == "drawing" && verifyWindow.IsOpen;
+            ShowView("drawing");
+            if (beside) verifyWindow.Close();                    // the list is one key away (F8)
+            Cursor = Cursors.WaitCursor;
+            try { spotlight.Start(first); }
+            finally { Cursor = Cursors.Default; }
+        }
+
+        /// <summary>A part hidden in the options shown now: everything is shown.</summary>
+        private void ShowHidden(Entity e)
+        {
+            if (project.Visible(e.Opt) || project.EditOption != "") return;
+            project.ShowAllOptions = true;
+            optionsPanel.Reload();
+            OptionsChanged();
+        }
+
         private void GoToIssue(Issue issue)
         {
             if (project == null || issue.PageId == "") return;
@@ -2361,12 +2401,7 @@ namespace AutomationCad.Forms
             {
                 // make sure the part is visible: show everything if it is hidden in the current combination
                 Entity e = page.Entities.FirstOrDefault(x => x.Id == issue.EntityId);
-                if (e != null && !project.Visible(e.Opt) && project.EditOption == "")
-                {
-                    project.ShowAllOptions = true;
-                    optionsPanel.Reload();
-                    OptionsChanged();
-                }
+                if (e != null) ShowHidden(e);
                 canvas.SelectById(issue.EntityId);
             }
             canvas.Focus();

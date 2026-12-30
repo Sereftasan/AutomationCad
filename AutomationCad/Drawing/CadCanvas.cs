@@ -12,7 +12,7 @@ namespace AutomationCad.Drawing
     public enum CadTool { Select, Wire, Line, Rect, Circle, Text, Symbol, Trim, Table }
 
     /// <summary>The drawing area: shows one page and handles zoom/pan, selection and the drawing tools.</summary>
-    public class CadCanvas : Control
+    public partial class CadCanvas : Control
     {
         private const string ClipboardPrefix = "AUTOMATIONCAD-ENTITIES:";
 
@@ -283,6 +283,7 @@ namespace AutomationCad.Drawing
         // ---------------------------------------------------------------- page / view
         public void SetPage(Project prj, Page pg)
         {
+            if (spotOn && !spotSetting && (pg != page || prj != project)) LeaveSpot(false);
             together = null;
             project = prj;
             page = pg;
@@ -1207,6 +1208,7 @@ namespace AutomationCad.Drawing
             Focus();
             if ((e.Button == MouseButtons.XButton1 || e.Button == MouseButtons.XButton2) && Travel != null) { Travel(e.Button == MouseButtons.XButton1 ? -1 : 1); return; }
             if (project == null || page == null) return;
+            if (spotOn && e.Button == MouseButtons.Left) { LeaveSpot(true); return; }
             if (e.Button == MouseButtons.Left && backBox.Contains(e.Location) && Travel != null) { Travel(-1); return; }
             PointF raw = ToPage(e.Location);
             PointF p = Snap(raw);
@@ -1425,6 +1427,7 @@ namespace AutomationCad.Drawing
         {
             base.OnMouseMove(e);
             if (project == null || page == null) return;
+            if (spotOn && drag != Drag.Pan) return;
             PointF raw = ToPage(e.Location);
             PointF p = Snap(raw);
             if (Tool == CadTool.Wire || (drag == Drag.Grip && GripIsWireEnd)) p = SnapToPin(raw, p);
@@ -1563,7 +1566,7 @@ namespace AutomationCad.Drawing
             base.OnMouseUp(e);
             Drag ended = drag;
             drag = Drag.None;
-            if (page == null) return;
+            if (page == null || spotOn) return;
 
             switch (ended)
             {
@@ -1815,6 +1818,24 @@ namespace AutomationCad.Drawing
                 return;
             }
 
+            if (spotOn) PaintSpot(g);
+            else
+            {
+                DrawAll(g);
+                DrawBanner(g);
+                DrawRing(g);
+                DrawPinTip(g);
+                DrawBack(g);
+            }
+            DrawToast(g);
+            using (SolidBrush corner = new SolidBrush(Theme.AroundSheet))
+                g.FillRectangle(corner, ViewW, ViewH, SlimScrollBar.BarSize, SlimScrollBar.BarSize);
+            Theme.PaintCardCorners(this, g);
+        }
+
+        /// <summary>The sheet with what is on it, as it is shown now.</summary>
+        private void DrawAll(Graphics g)
+        {
             Project active = App.Project;
             if (ReadOnly) App.Project = project;                 // its own texts and options
             // the sheet: centred with a soft shadow; in the dark theme it is dark paper (screen only, never printed)
@@ -1835,14 +1856,6 @@ namespace AutomationCad.Drawing
             }
             finally { Renderer.DarkScreen = false; App.Project = active; }
             g.ResetTransform();
-            DrawBanner(g);
-            DrawRing(g);
-            DrawPinTip(g);
-            DrawBack(g);
-            DrawToast(g);
-            using (SolidBrush corner = new SolidBrush(Theme.AroundSheet))
-                g.FillRectangle(corner, ViewW, ViewH, SlimScrollBar.BarSize, SlimScrollBar.BarSize);
-            Theme.PaintCardCorners(this, g);
         }
 
         /// <summary>A soft shadow under the sheet (a few faint layers, in screen pixels).</summary>

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Drawing;
 using System.Linq;
 using System.Text;
 
@@ -171,6 +172,8 @@ namespace AutomationCad.Core
         public string PageId = "";
         public string EntityId = "";
         public string Message = "";
+        /// <summary>The exact place on the sheet when the part is larger than what is wrong with it (a gap in a long wire); else empty.</summary>
+        public RectangleF Near;
         public readonly List<IssueFix> Fixes = new List<IssueFix>();
         public IssueFix Primary { get { return Fixes.Count > 0 ? Fixes[0] : null; } }
 
@@ -199,6 +202,11 @@ namespace AutomationCad.Core
             public Page Page;
             public SymbolEntity Symbol;
             public string Expr;
+        }
+
+        private static void Around(Issue i, PointF a, PointF b)
+        {
+            i.Near = RectangleF.FromLTRB(Math.Min(a.X, b.X) - 1, Math.Min(a.Y, b.Y) - 1, Math.Max(a.X, b.X) + 1, Math.Max(a.Y, b.Y) + 1);
         }
 
         private static IssueFix Fix(string text, Action apply, bool safe)
@@ -401,8 +409,8 @@ namespace AutomationCad.Core
                 }
 
                 foreach (WireClash c in Connections.Clashes(pg, x => true, together))
-                    add(true, pg, c.A, c.B == null ? string.Format(L.T("A wire{0} runs over the connection point {1} and on through the component (red on the sheet): move one of them aside."), string.IsNullOrEmpty(c.A.Label) ? "" : " (" + c.A.Label + ")", c.Pin.Name) : string.Format(L.T("Two wires{0} lie on one another (red on the sheet): move one of them aside."),
-                        " (" + string.Join(", ", new[] { c.A.Label, c.B.Label }.Select(x => string.IsNullOrEmpty(x) ? "-" : x)) + ")"));
+                    Around(add(true, pg, c.A, c.B == null ? string.Format(L.T("A wire{0} runs over the connection point {1} and on through the component: move one of them aside (red on the sheet)."), string.IsNullOrEmpty(c.A.Label) ? "" : " (" + c.A.Label + ")", c.Pin.Name) : string.Format(L.T("Two wires{0} lie on one another: move one of them aside (red on the sheet)."),
+                        string.IsNullOrEmpty(c.A.Label + c.B.Label) ? "" : " (" + string.Join(", ", new[] { c.A.Label, c.B.Label }.Select(x => string.IsNullOrEmpty(x) ? "-" : x)) + ")")), c.From, c.To);
 
                 // looks connected and is not: the wire list and the machine's wiring file would miss it
                 foreach (WireGap gap in Connections.Gaps(pg, together))
@@ -412,6 +420,7 @@ namespace AutomationCad.Core
                     Issue issue = add(true, pg, g.Wire, g.Broken ? string.Format(L.T("A wire{0} is interrupted: its two ends face each other {1} mm apart."), number == "" ? "" : " (" + number + ")", size)
                         : g.Pin != null ? string.Format(L.T("A wire stops {0} mm beside {1}: it looks connected, but is not."), size, g.Pin.Name)
                         : string.Format(L.T("Two wires{0} stop {1} mm apart: they look connected, but are not."), number == "" ? "" : " (" + number + ")", size));
+                    Around(issue, g.From, g.To);
                     issue.Fixes.Add(Fix(g.Pin != null ? L.T("Take the wire to it") : L.T("Join them"), delegate { Connections.Close(page, g); }, !g.Broken));
                 }
 
