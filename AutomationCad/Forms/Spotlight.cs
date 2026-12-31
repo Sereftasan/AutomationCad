@@ -52,12 +52,10 @@ namespace AutomationCad.Forms
 
         private void DrawKey(Graphics g, Key k)
         {
-            Color fore = k.Off ? Theme.Outline : k.Main ? Color.White : k.Quiet ? Theme.SubText : Theme.Text;
+            Color fore = k.Off ? Theme.Outline : k.Main ? Theme.OnAccent : k.Quiet ? Theme.SubText : Theme.Text;
             if (k.Main)
             {
-                Color face = Color.FromArgb(198, 93, 58);
-                if (k == down) face = Color.FromArgb(168, 76, 46); else if (k == hot) face = Color.FromArgb(184, 84, 52);
-                Theme.FillRound(g, face, k.Box, 8);
+                Theme.FillRound(g, k == down || k == hot ? Theme.AccentPressed : Theme.Accent, k.Box, 8);
             }
             else
             {
@@ -163,7 +161,7 @@ namespace AutomationCad.Forms
 
         protected override void Draw(Graphics g)
         {
-            // an error has a small red point, a warning a grey one: no second strong colour beside the orange
+            // an error has a small red point, a warning a grey one: no second strong colour beside the blue
             using (SolidBrush b = new SolidBrush(error ? Theme.ErrorColor : Theme.Outline)) g.FillEllipse(b, whereBox.X, whereBox.Y + 5, 8, 8);
             TextRenderer.DrawText(g, where, Theme.FontSmall, new Rectangle(whereBox.X + 14, whereBox.Y, whereBox.Width - 14, whereBox.Height), Theme.SubText,
                 TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);

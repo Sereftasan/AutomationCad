@@ -9,12 +9,12 @@ using AutomationCad.Forms;
 namespace AutomationCad.Drawing
 {
     /// <summary>
-    /// One place of the sheet at a time (Forms\Spotlight.cs): the place is sharp in a thin orange frame, the rest of the sheet stands soft
-    /// and pale behind it. The colours around stay grey: orange is only the frame, so red wires and warnings keep their meaning.
+    /// One place of the sheet at a time (Forms\Spotlight.cs): the place is sharp in a thin frame of the program's blue, the rest of the
+    /// sheet stands soft and pale behind it. No colour of its own, so red wires and warnings keep their meaning.
     /// </summary>
     public partial class CadCanvas
     {
-        public static readonly Color SpotColor = Color.FromArgb(217, 119, 87);
+        public static Color SpotColor { get { return Theme.Accent; } }
         private const int FadeMs = 200;
 
         private RectangleF spot;                 // on the sheet; empty: no place of the sheet, all of it is soft
