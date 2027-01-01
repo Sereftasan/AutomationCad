@@ -31,7 +31,7 @@ A double-click on a **text** opens the text: what it says in every language, its
 
 **Dashed lines:** right-click a wire, a line or a frame > **Line Style**: solid, dashed, dash-dot (earth wires) or dotted. It is also in Properties (*Style*).
 
-**Connection points** (button in the drawing tools): a blue dot where a wire holds a component, a ring where nothing is connected. Stay on one with the mouse and it says where its wire leads: *25L1 → E21:L*. On paper and in the PDF they are quiet: a dot hardly thicker than the wire, a small grey ring (off with **Connection points** in the print window).
+**Connection points** (button in the drawing tools): a blue dot where a wire holds a component, a ring where nothing is connected. Stay on one with the mouse and it says where its wire leads: *25L1 → E21:L*. On paper and in the PDF they are quiet: a dot hardly thicker than the wire, a small grey ring (off with **Connection points** in the print window); devices that show their terminals as circles get no second mark.
 
 The dot means the wire list has it, and so has the machine's wiring file: a wire is connected where it ends on a point or runs over it. What only **looks** connected - a wire that stops half a millimetre beside its point or beside another wire, or a wire that is interrupted - has an **orange circle** on the sheet and a line on the Problems page (`F8`) with a correction; so does a PLC input or output whose wire ends open before it reaches a component. A component's window (double-click) lists the same for all its points under **Connected to**.
 

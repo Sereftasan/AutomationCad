@@ -20,8 +20,10 @@
   {"type": "line", "points": [[-8, 6.5], [-4.25, 9]]},
   {"type": "line", "points": [[-5.5, 6.5], [-4.25, 6.5], [-4.75, 5.5]], "width": 1},
   {"type": "line", "points": [[-5.5, 9], [-4.25, 9], [-4.75, 8]], "width": 1},
-  {"type": "line", "points": [[0, 2.65], [0, 0]]},
-  {"type": "line", "points": [[0, 14.15], [0, 11.45]]},
+  {"type": "line", "points": [[0, 0], [0, 3.5]]},
+  {"type": "circle", "x": 0, "y": 4.3, "r": 0.8},
+  {"type": "line", "points": [[0, 14.15], [0, 10.6]]},
+  {"type": "circle", "x": 0, "y": 9.8, "r": 0.8},
   {"type": "text", "x": -7, "y": 11, "text": "", "size": 4, "align": "center", "field": "function", "rot": 90}
  ]
 }

@@ -12,13 +12,15 @@
   {"name": "", "x": 0, "y": 15}
  ],
  "graphics": [
-  {"type": "line", "points": [[0, 4.25], [0, 0]]},
-  {"type": "line", "points": [[0, 15], [0, 10.75]]},
   {"type": "line", "points": [[-2.5, 10.75], [2.5, 10.75], [2.5, 4.25]]},
   {"type": "line", "points": [[-2.5, 10.75], [-2.5, 4.25], [2.5, 4.25]]},
   {"type": "line", "points": [[2.5, 6.75], [8.41, 5.01]]},
   {"type": "line", "points": [[2.5, 8.25], [11.1, 10.4]]},
   {"type": "line", "points": [[8.4, 5], [11.1, 10.4]]},
+  {"type": "line", "points": [[0, 0], [0, 5]]},
+  {"type": "circle", "x": 0, "y": 5.8, "r": 0.8},
+  {"type": "line", "points": [[0, 15], [0, 10]]},
+  {"type": "circle", "x": 0, "y": 9.2, "r": 0.8},
   {"type": "text", "x": 0, "y": 98, "text": "", "size": 4, "align": "center", "field": "function", "rot": 90}
  ]
 }

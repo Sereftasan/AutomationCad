@@ -74,6 +74,17 @@ namespace AutomationCad.Core
         public RectangleF CardBox { get { return Graphics.Count > 0 ? Graphics[0].Bounds() : LocalBounds; } }
         public string ProjectFolder = "";      // not empty: a symbol of a project (project folder\symbols), not of the library
 
+        private bool[] circles;
+        /// <summary>The component draws the terminal at this connection point itself, as a circle (FileFormat.md): no second mark beside it on paper.</summary>
+        public bool OwnCircle(int pin)
+        {
+            bool[] known = circles;
+            if (known == null || known.Length != Pins.Count)
+                circles = known = Pins.Select(p => Graphics.OfType<CircleEntity>().Any(c => !c.Fill && c.R >= 0.6f && c.R <= 4f
+                    && Math.Abs(Math.Sqrt((c.X - p.X) * (c.X - p.X) + (c.Y - p.Y) * (c.Y - p.Y)) - c.R) <= 3.6)).ToArray();
+            return pin >= 0 && pin < known.Length && known[pin];
+        }
+
         private RectangleF? bounds;
 
         public RectangleF LocalBounds

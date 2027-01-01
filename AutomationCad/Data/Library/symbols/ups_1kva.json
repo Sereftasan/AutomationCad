@@ -14,12 +14,21 @@
   {"name": "N'", "x": 40, "y": 0}
  ],
  "graphics": [
-  {"type": "line", "points": [[0, -35], [0, 0]]},
-  {"type": "line", "points": [[50, 0], [50, -35]]},
-  {"type": "line", "points": [[0, -35], [50, -35]]},
-  {"type": "line", "points": [[0, 0], [50, 0]]},
-  {"type": "text", "x": 20, "y": -30, "text": "GIRIS", "size": 4},
-  {"type": "text", "x": 20, "y": 0, "text": "CIKIS", "size": 4},
-  {"type": "text", "x": 20, "y": -15, "text": "UPS", "size": 6}
+  {"type": "line", "points": [[0, -35], [0, 0], [50, 0], [50, -35]], "closed": true},
+  {"type": "text", "x": 30.25, "y": -25, "text": "GIRIS", "size": 3.5, "align": "center"},
+  {"type": "text", "x": 25, "y": -6, "text": "CIKIS", "size": 3.5, "align": "center"},
+  {"type": "text", "x": 25, "y": -14, "text": "UPS", "size": 6, "align": "center"},
+  {"type": "line", "points": [[22, -35], [22, -32.8]]},
+  {"type": "circle", "x": 22, "y": -31.8, "r": 1},
+  {"type": "text", "x": 23.8, "y": -30.6, "text": "L", "size": 3.2},
+  {"type": "line", "points": [[38.5, -35], [38.5, -32.8]]},
+  {"type": "circle", "x": 38.5, "y": -31.8, "r": 1},
+  {"type": "text", "x": 40.3, "y": -30.6, "text": "N", "size": 3.2},
+  {"type": "line", "points": [[10, 0], [10, -2.2]]},
+  {"type": "circle", "x": 10, "y": -3.2, "r": 1},
+  {"type": "text", "x": 11.8, "y": -2, "text": "L'", "size": 3.2},
+  {"type": "line", "points": [[40, 0], [40, -2.2]]},
+  {"type": "circle", "x": 40, "y": -3.2, "r": 1},
+  {"type": "text", "x": 41.8, "y": -2, "text": "N'", "size": 3.2}
  ]
 }

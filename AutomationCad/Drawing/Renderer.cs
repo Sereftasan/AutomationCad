@@ -386,7 +386,7 @@ namespace AutomationCad.Drawing
             Pen ring = GetPen(Color.FromArgb(120, 125, 135), 0.13f, LineStyle.Solid);
             foreach (PinPoint p in Connections.Of(page, e => prj.Visible(e.Opt) && !(prj.ShowAllOptions && prj.Options.Count > 0 && OnlyWithout(e))))
             {
-                if (p.Twin && !p.Held) continue;
+                if (p.Twin && !p.Held || p.Symbol.Def != null && p.Symbol.Def.OwnCircle(p.Index)) continue;
                 if (!p.Held)
                 {
                     g.FillEllipse(GetBrush(Color.White), p.At.X - 0.55f, p.At.Y - 0.55f, 1.1f, 1.1f);

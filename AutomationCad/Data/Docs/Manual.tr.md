@@ -31,7 +31,7 @@ Bir **yazıya** çift tıklamak onu açar: her dildeki hâli, boyutu, dönüşü
 
 **Kesik çizgiler:** bir tele, çizgiye ya da çerçeveye sağ tıklayın > **Çizgi Türü**: düz, kesik, kesik noktalı (topraklama telleri) ya da noktalı. Özellikler'de de vardır (*Style*).
 
-**Bağlantı noktaları** (çizim araçlarındaki düğme): telin malzemeye bağlı olduğu yerde mavi nokta, hiçbir şey bağlı olmayan yerde halka. Fareyle birinin üzerinde durun, telinin nereye gittiğini söyler: *25L1 → E21:L*. Kağıtta ve PDF'te göze batmazlar: telden biraz kalın bir nokta, küçük gri bir halka (yazdırma penceresindeki **Bağlantı noktaları** ile kapatılır).
+**Bağlantı noktaları** (çizim araçlarındaki düğme): telin malzemeye bağlı olduğu yerde mavi nokta, hiçbir şey bağlı olmayan yerde halka. Fareyle birinin üzerinde durun, telinin nereye gittiğini söyler: *25L1 → E21:L*. Kağıtta ve PDF'te göze batmazlar: telden biraz kalın bir nokta, küçük gri bir halka (yazdırma penceresindeki **Bağlantı noktaları** ile kapatılır); klemenslerini daire olarak gösteren cihazlara ikinci bir işaret konmaz.
 
 Nokta, bağlantının tel listesinde ve makinenin bağlantı dosyasında olduğu anlamına gelir: tel bir noktada bittiğinde ya da üzerinden geçtiğinde bağlıdır. Yalnızca bağlı **görünen** yer - noktasının ya da başka bir telin yarım milimetre yanında biten bir tel, kesik bir tel - sayfada **turuncu daire** ile, Sorunlar sayfasında (`F8`) düzeltmesiyle birlikte görünür; teli bir malzemeye ulaşmadan açıkta biten PLC giriş ve çıkışları da öyle. Malzemenin penceresi (çift tıklama) aynı bilgiyi bütün noktaları için **Bağlı olduğu yer** sütununda verir.
 

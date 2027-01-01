@@ -31,11 +31,17 @@
   {"type": "line", "points": [[35.6, 28.2], [37.5, 29.0], [35.6, 29.8]], "width": 0.2, "color": "#c0392b"},
   {"type": "text", "x": 5.3, "y": 19.4, "text": "TX", "size": 5},
   {"type": "text", "x": 43, "y": 19.4, "text": "RX", "size": 5},
-  {"type": "line", "points": [[5, 0], [5, 2.5]]},
-  {"type": "line", "points": [[12.5, 0], [12.5, 2.5]]},
-  {"type": "line", "points": [[42.5, 0], [42.5, 2.5]]},
-  {"type": "line", "points": [[50, 0], [50, 2.5]]},
-  {"type": "line", "points": [[42.5, 32.5], [42.5, 35]]},
-  {"type": "line", "points": [[50, 32.5], [50, 35]]}
+  {"type": "line", "points": [[5, 0], [5, 3.6]]},
+  {"type": "circle", "x": 5, "y": 4.4, "r": 0.8},
+  {"type": "line", "points": [[12.5, 0], [12.5, 3.6]]},
+  {"type": "circle", "x": 12.5, "y": 4.4, "r": 0.8},
+  {"type": "line", "points": [[42.5, 0], [42.5, 3.6]]},
+  {"type": "circle", "x": 42.5, "y": 4.4, "r": 0.8},
+  {"type": "line", "points": [[50, 0], [50, 3.6]]},
+  {"type": "circle", "x": 50, "y": 4.4, "r": 0.8},
+  {"type": "line", "points": [[42.5, 35], [42.5, 31.4]]},
+  {"type": "circle", "x": 42.5, "y": 30.6, "r": 0.8},
+  {"type": "line", "points": [[50, 35], [50, 31.4]]},
+  {"type": "circle", "x": 50, "y": 30.6, "r": 0.8}
  ]
 }

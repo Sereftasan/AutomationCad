@@ -15,13 +15,16 @@
  ],
  "graphics": [
   {"type": "line", "points": [[5, -2.5], [5, -7.5], [-5, -7.5], [-5, -2.5]], "closed": true},
-  {"type": "line", "points": [[0, -2.5], [0, 0]]},
   {"type": "line", "points": [[8, -7.45], [8, -2.55], [9.1, -1.73]]},
   {"type": "line", "points": [[8, -7.45], [9.1, -8.14]]},
   {"type": "line", "points": [[9.1, -8.45], [9.1, -1.35]]},
   {"type": "line", "points": [[9.1, -8.45], [9.1, -8.75]]},
   {"type": "line", "points": [[9.1, -1.35], [9.1, -1.05]]},
   {"type": "line", "points": [[5, -5], [8, -5]], "style": "dashed"},
+  {"type": "line", "points": [[0.1, -7.65], [0.1, -6.8]]},
+  {"type": "circle", "x": 0.1, "y": -6.1, "r": 0.7},
+  {"type": "line", "points": [[0, 0], [0, -3.2]]},
+  {"type": "circle", "x": 0, "y": -3.9, "r": 0.7},
   {"type": "text", "x": 7, "y": 83, "text": "", "size": 4, "align": "center", "field": "function", "rot": 90}
  ]
 }
