@@ -6,16 +6,16 @@
  "tagPos": [-2.5, -17.5],
  "showPinNames": false,
  "pins": [
-  {"name": "14", "x": 35.0, "y": 0.0},
-  {"name": "21", "x": 55.0, "y": 0.0},
-  {"name": "24", "x": 64.9, "y": 0.0},
+  {"name": "14", "x": 35.0, "y": 0.0, "spare": true},
+  {"name": "21", "x": 55.0, "y": 0.0, "spare": true},
+  {"name": "24", "x": 64.9, "y": 0.0, "spare": true},
   {"name": "N", "x": 55.0, "y": -35.0},
   {"name": "L3", "x": 45.0, "y": -35.0},
   {"name": "L1", "x": 25.0, "y": -35.0},
   {"name": "L2", "x": 35.0, "y": -35.0},
-  {"name": "11", "x": 25.0, "y": 0.0},
-  {"name": "12", "x": 15, "y": 0},
-  {"name": "22", "x": 45, "y": 0}
+  {"name": "11", "x": 25.0, "y": 0.0, "spare": true},
+  {"name": "12", "x": 15, "y": 0, "spare": true},
+  {"name": "22", "x": 45, "y": 0, "spare": true}
  ],
  "graphics": [
   {"type": "text", "x": 40, "y": -15.6, "text": "H3USN", "size": 4, "align": "center"},

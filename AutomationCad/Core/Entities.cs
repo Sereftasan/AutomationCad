@@ -659,7 +659,7 @@ namespace AutomationCad.Core
     /// <summary>A symbol from the library placed on a page.</summary>
     public partial class SymbolEntity : Entity
     {
-        public SymbolEntity() { Symbol = ""; Tag = ""; Component = ""; Description = ""; Terminals = ""; Fields = new List<TextEntity>(); Colors = new List<string>(); }
+        public SymbolEntity() { Symbol = ""; Tag = ""; Component = ""; Description = ""; Terminals = ""; LeftOpen = ""; Fields = new List<TextEntity>(); Colors = new List<string>(); }
 
         /// <summary>The texts filled in for this symbol (the function of each terminal of a PLC card, a drive's model): for a
         /// field of the symbol its Text or translation Key; X, Y = how far it is moved from its place in the symbol, Size = 0: the symbol's.</summary>
@@ -767,6 +767,20 @@ namespace AutomationCad.Core
 
         [Category("Component"), DisplayName("Hide other places"), Description("True: the blue list of the other places with the same tag is not written beside this one. It is still found with a right click.")]
         public bool HidePlaces { get; set; }
+
+        /// <summary>The connection points that stay without a wire on purpose, counted from 1: "3 5". They are not marked red.</summary>
+        [Browsable(false)]
+        public string LeftOpen { get; set; }
+
+        public bool IsLeftOpen(int pin) { return !string.IsNullOrEmpty(LeftOpen) && LeftOpen.Split(' ').Contains((pin + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+
+        public void SetLeftOpen(int pin, bool open)
+        {
+            string n = (pin + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            List<string> now = (LeftOpen ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Where(x => x != n).ToList();
+            if (open) now.Add(n);
+            LeftOpen = string.Join(" ", now);
+        }
 
         [Category("Component"), DisplayName("Terminal numbers"), Description("This device's own terminal numbers in the order of the connection points, with a blank between them, e.g. 23 24. Empty: those of the component.")]
         public string Terminals { get; set; }
@@ -877,6 +891,7 @@ namespace AutomationCad.Core
             o.SetIf("description", Description);
             o.SetIf("terminals", Terminals);
             o.SetIf("hidePlaces", HidePlaces);
+            o.SetIf("leftOpen", LeftOpen);
             if (Colors.Count > 0) o["colors"] = Colors.Select(c => (object)(c ?? "")).ToList();
             if (Fields.Count == 0) return;
             JsonObject fs = new JsonObject();
@@ -911,6 +926,7 @@ namespace AutomationCad.Core
             Tag = o.Str("tag");
             Terminals = o.Str("terminals");
             HidePlaces = o.Bool("hidePlaces");
+            LeftOpen = o.Str("leftOpen");
             List<object> at = o.Arr("tagAt");
             TagAt = at != null && at.Count >= 2 && at[0] is double && at[1] is double ? new PointF((float)(double)at[0], (float)(double)at[1]) : (PointF?)null;
             Component = o.Str("component");

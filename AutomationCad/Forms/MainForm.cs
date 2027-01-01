@@ -535,7 +535,7 @@ namespace AutomationCad.Forms
             gridButton = Tool("grid", "Show Grid", "Grid", delegate { ToggleGrid(); }, null, "Show or hide the grid dots.");
             snapButton = Tool("snap", "Snap to Grid (2.5 mm)", "Snap", delegate { ToggleSnap(); }, null, "Points jump to the 2.5 mm grid while you draw.");
             pinsButton = Tool("pins", "Show Connection Points", "Connections", delegate { TogglePins(); }, null, "The connection points of the components: a dot where a wire holds, a ring where nothing is connected. Stay on one with the mouse: it says where its wire leads.");
-            openEndsButton = Tool("open_ends", "Show Open Wire Ends", "Open ends", delegate { ToggleOpenEnds(); }, null, "A red ring on wire ends that are not connected, an orange circle where a wire only looks connected.");
+            openEndsButton = Tool("open_ends", "Show Open Wire Ends", "Open ends", delegate { ToggleOpenEnds(); }, null, "Red: terminals without a wire and wire ends that are not connected. An orange circle where a wire only looks connected. Right-click a component to leave a terminal open on purpose.");
             xrefButton = Tool("xref", "Show Cross-references", "Cross-refs", delegate { ToggleXrefs(); }, null, "Show under each component where the other parts of its device are.");
             BuildDrawBarEnd();
             SetChecked(gridButton, canvas.ShowGrid);
@@ -3109,6 +3109,29 @@ namespace AutomationCad.Forms
                 m.Items.Add(new ToolStripSeparator());
                 m.Items.Add(Item(terms.Count == 1 ? "Number this terminal..." : "Number these terminals...", delegate { NumberTerminals(terms.Select(s => new KeyValuePair<Page, SymbolEntity>(here, s)).ToList()); }, "wire_numbers"));
                 m.Items.Add(Item("Connection numbers (used, free, twice)...", delegate { ShowNumbers(); }, "table"));
+            }
+
+            // terminals of one component that have no wire: red, or open on purpose
+            SymbolEntity part = sel.Count == 1 ? sel[0] as SymbolEntity : null;
+            if (part != null && part.Def != null)
+            {
+                List<PinPoint> points = Connections.Of(canvas.Page, x => true).Where(x => x.Symbol == part).ToList();
+                List<PinPoint> missing = Connections.Missing(points), free = points.Where(x => missing.Contains(x) || !x.Held && part.IsLeftOpen(x.Index)).ToList();
+                if (free.Count > 0)
+                {
+                    m.Items.Add(new ToolStripSeparator());
+                    ToolStripMenuItem open = Item("Open on Purpose", null);
+                    if (free.Count > 1) open.DropDownItems.Add(Item("All of Them", delegate { foreach (PinPoint x in free) part.SetLeftOpen(x.Index, true); canvas.CommitChange(); }));
+                    foreach (PinPoint x in free)
+                    {
+                        int pin = x.Index;
+                        string name = part.PinName(pin);
+                        ToolStripMenuItem entry = new ToolStripMenuItem(string.IsNullOrEmpty(name) ? (pin + 1).ToString() : name) { Checked = part.IsLeftOpen(pin) };
+                        entry.Click += delegate { part.SetLeftOpen(pin, !part.IsLeftOpen(pin)); canvas.CommitChange(); };
+                        open.DropDownItems.Add(entry);
+                    }
+                    m.Items.Add(open);
+                }
             }
 
             // the blue list of the other places beside them: on or off, for all that are selected

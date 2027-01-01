@@ -365,7 +365,7 @@ namespace AutomationCad.Forms
             map = pinIds.Select(id => pins.FindIndex(s => s.Id == id)).ToList();
             foreach (SymbolEntity s in pins)
             {
-                PinDef p = new PinDef { Color = s.ColorAt(0), Name = s.Tag ?? "", X = (float)Math.Round(s.X - at.X, 3), Y = (float)Math.Round(s.Y - at.Y, 3) };
+                PinDef p = new PinDef { Color = s.ColorAt(0), Name = s.Tag ?? "", Spare = def.Pins.Any(q => q.Spare && q.Name == (s.Tag ?? "")), X = (float)Math.Round(s.X - at.X, 3), Y = (float)Math.Round(s.Y - at.Y, 3) };
                 int i = pinIds.IndexOf(s.Id);
                 if (i >= 0 && def.Pins[i].HasLabelPos)
                 {

@@ -11,14 +11,14 @@
   "model": {"en": "Model", "tr": "Model"}
  },
  "pins": [
-  {"name": "COM1", "x": 0.0, "y": 0.0},
-  {"name": "COM2", "x": 0.0, "y": 20.0},
-  {"name": "COM3", "x": 0.0, "y": 40.0},
-  {"name": "COM4", "x": 0.0, "y": 60.0},
-  {"name": "I1+", "x": 15.0, "y": -10.0},
-  {"name": "I2+", "x": 15.0, "y": 10.0},
-  {"name": "I3+", "x": 15.0, "y": 30.0},
-  {"name": "I4+", "x": 15.0, "y": 50.0}
+  {"name": "COM1", "x": 0.0, "y": 0.0, "spare": true},
+  {"name": "COM2", "x": 0.0, "y": 20.0, "spare": true},
+  {"name": "COM3", "x": 0.0, "y": 40.0, "spare": true},
+  {"name": "COM4", "x": 0.0, "y": 60.0, "spare": true},
+  {"name": "I1+", "x": 15.0, "y": -10.0, "spare": true},
+  {"name": "I2+", "x": 15.0, "y": 10.0, "spare": true},
+  {"name": "I3+", "x": 15.0, "y": 30.0, "spare": true},
+  {"name": "I4+", "x": 15.0, "y": 50.0, "spare": true}
  ],
  "graphics": [
   {"type": "line", "points": [[0.0, 55.0], [15.0, 55.0]]},

@@ -17,6 +17,7 @@ namespace AutomationCad.Core
         public float X, Y;
         public bool HasLabelPos;
         public float LabelX, LabelY;
+        public bool Spare;                     // may stay without a wire: a free input, a second contact, a network socket (the others are marked red while open)
         public string Color = "";              // the colour of its own cable's core here (WireColor); a placed component starts with it
     }
 
@@ -74,15 +75,31 @@ namespace AutomationCad.Core
         public RectangleF CardBox { get { return Graphics.Count > 0 ? Graphics[0].Bounds() : LocalBounds; } }
         public string ProjectFolder = "";      // not empty: a symbol of a project (project folder\symbols), not of the library
 
-        private bool[] circles;
+        private CircleEntity[] circles;
         /// <summary>The component draws the terminal at this connection point itself, as a circle (FileFormat.md): no second mark beside it on paper.</summary>
-        public bool OwnCircle(int pin)
+        public CircleEntity OwnCircle(int pin)
         {
-            bool[] known = circles;
+            CircleEntity[] known = circles;
             if (known == null || known.Length != Pins.Count)
-                circles = known = Pins.Select(p => Graphics.OfType<CircleEntity>().Any(c => !c.Fill && c.R >= 0.6f && c.R <= 4f
-                    && Math.Abs(Math.Sqrt((c.X - p.X) * (c.X - p.X) + (c.Y - p.Y) * (c.Y - p.Y)) - c.R) <= 3.6)).ToArray();
-            return pin >= 0 && pin < known.Length && known[pin];
+            {
+                known = new CircleEntity[Pins.Count];
+                // each circle to the connection point nearest to it, the closest pairs first; on a motor the line between them is longer
+                var pairs = Graphics.OfType<CircleEntity>().Where(c => !c.Fill && string.IsNullOrEmpty(c.Color) && c.R >= 0.6f && c.R <= 4f)
+                    .SelectMany(c => Pins.Select((p, i) => new { c, i, far = Math.Round(Math.Sqrt((c.X - p.X) * (c.X - p.X) + (c.Y - p.Y) * (c.Y - p.Y)), 2) }))
+                    .Where(x => x.far - x.c.R <= (x.c.R <= 1.2f ? 6.2 : 3.6)).OrderBy(x => x.far).ToList();
+                Dictionary<CircleEntity, double> taken = new Dictionary<CircleEntity, double>();
+                foreach (var x in pairs)
+                {
+                    double was;
+                    bool again = taken.TryGetValue(x.c, out was);
+                    if (known[x.i] != null || again && (was != x.far || x.c.R > 1.2f)) continue;          // the circle of a strip terminal is that of both its sides
+                    if (x.c.R > 1.2f && pairs.Count(y => y.c == x.c && y.far == x.far) > 1) continue;       // a lamp: its body, not a terminal
+                    known[x.i] = x.c;
+                    taken[x.c] = x.far;
+                }
+                circles = known;
+            }
+            return pin >= 0 && pin < known.Length ? known[pin] : null;
         }
 
         private RectangleF? bounds;
@@ -158,7 +175,7 @@ namespace AutomationCad.Core
                 {
                     JsonObject po = x as JsonObject;
                     if (po == null) continue;
-                    PinDef p = new PinDef { Name = po.Str("name"), X = po.F("x"), Y = po.F("y"), Color = WireColor.Keep(po.Str("color")) };
+                    PinDef p = new PinDef { Name = po.Str("name"), X = po.F("x"), Y = po.F("y"), Color = WireColor.Keep(po.Str("color")), Spare = po.Bool("spare") };
                     if (po.Has("lx") && po.Has("ly")) { p.HasLabelPos = true; p.LabelX = po.F("lx"); p.LabelY = po.F("ly"); }
                     d.Pins.Add(p);
                 }

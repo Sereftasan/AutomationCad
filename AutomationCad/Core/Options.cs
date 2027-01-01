@@ -412,6 +412,17 @@ namespace AutomationCad.Core
                     Around(add(true, pg, c.A, c.B == null ? string.Format(L.T("A wire{0} runs over the connection point {1} and on through the component: move one of them aside (red on the sheet)."), string.IsNullOrEmpty(c.A.Label) ? "" : " (" + c.A.Label + ")", c.Pin.Name) : string.Format(L.T("Two wires{0} lie on one another: move one of them aside (red on the sheet)."),
                         string.IsNullOrEmpty(c.A.Label + c.B.Label) ? "" : " (" + string.Join(", ", new[] { c.A.Label, c.B.Label }.Select(x => string.IsNullOrEmpty(x) ? "-" : x)) + ")")), c.From, c.To);
 
+                // terminals without a wire, one line for each component
+                foreach (IGrouping<SymbolEntity, PinPoint> open in Connections.Missing(Connections.Of(pg, x => true)).GroupBy(x => x.Symbol))
+                {
+                    SymbolEntity part = open.Key;
+                    List<PinPoint> free = open.ToList();
+                    string names = string.Join(", ", free.Select(x => part.PinName(x.Index)).Where(x => !string.IsNullOrEmpty(x))), who = part.Tag != "" ? part.Tag : NameOf(part);
+                    Issue issue = add(false, pg, part, names == "" ? string.Format(L.T("{0} has {1} connection point(s) without a wire (red on the sheet)."), who, free.Count)
+                        : string.Format(L.T("{0}: no wire at {1} (red on the sheet)."), who, names));
+                    issue.Fixes.Add(Fix(L.T("It stays open on purpose"), delegate { foreach (PinPoint x in free) part.SetLeftOpen(x.Index, true); page.Modified = true; }, false));
+                }
+
                 // looks connected and is not: the wire list and the machine's wiring file would miss it
                 foreach (WireGap gap in Connections.Gaps(pg, together))
                 {

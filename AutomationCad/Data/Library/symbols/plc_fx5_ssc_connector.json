@@ -11,16 +11,16 @@
   "model": {"en": "Model", "tr": "Model"}
  },
  "pins": [
-  {"name": "26 COM", "x": 0.0, "y": 0.0, "color": "BU"},
-  {"name": "13 COM", "x": 0.0, "y": 10.0, "color": "WH"},
-  {"name": "11 DI1", "x": 0.0, "y": 20.0, "color": "GY"},
-  {"name": "24 DI2", "x": 0.0, "y": 30.0, "color": "YE"},
-  {"name": "12 DI3", "x": 0.0, "y": 40.0, "color": "RD"},
-  {"name": "25 DI4", "x": 0.0, "y": 50.0, "color": "VT"},
-  {"name": "4 A+", "x": 0.0, "y": 60.0},
-  {"name": "5 A-", "x": 0.0, "y": 70.0},
-  {"name": "17 B+", "x": 0.0, "y": 80.0},
-  {"name": "18 B-", "x": 0.0, "y": 90.0}
+  {"name": "26 COM", "x": 0.0, "y": 0.0, "color": "BU", "spare": true},
+  {"name": "13 COM", "x": 0.0, "y": 10.0, "color": "WH", "spare": true},
+  {"name": "11 DI1", "x": 0.0, "y": 20.0, "color": "GY", "spare": true},
+  {"name": "24 DI2", "x": 0.0, "y": 30.0, "color": "YE", "spare": true},
+  {"name": "12 DI3", "x": 0.0, "y": 40.0, "color": "RD", "spare": true},
+  {"name": "25 DI4", "x": 0.0, "y": 50.0, "color": "VT", "spare": true},
+  {"name": "4 A+", "x": 0.0, "y": 60.0, "spare": true},
+  {"name": "5 A-", "x": 0.0, "y": 70.0, "spare": true},
+  {"name": "17 B+", "x": 0.0, "y": 80.0, "spare": true},
+  {"name": "18 B-", "x": 0.0, "y": 90.0, "spare": true}
  ],
  "graphics": [
   {"type": "line", "points": [[0.0, 70.0], [0.0, 95.0], [42.5, 95.0], [42.5, -7.5], [0.0, -7.5]], "closed": true},

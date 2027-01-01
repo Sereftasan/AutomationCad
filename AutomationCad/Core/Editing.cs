@@ -472,7 +472,7 @@ namespace AutomationCad.Core
                     d.Category = def.Category; d.TagPrefix = def.TagPrefix; d.ShowPinNames = def.ShowPinNames; d.Unique = def.Unique;
                     d.FieldNames = def.FieldNames;
                     d.HasTagPos = true; d.TagX = def.TagX; d.TagY = def.TagY; d.TagAlign = def.TagAlign; d.TagSize = def.TagSize; d.TagBold = def.TagBold; d.Rev = def.Rev; d.Card = def.Card; d.Placings = def.Placings;
-                    foreach (PinDef p in def.Pins) d.Pins.Add(new PinDef { Name = p.Name, X = p.X, Y = p.Y, HasLabelPos = p.HasLabelPos, LabelX = p.LabelX, LabelY = p.LabelY, Color = p.Color });
+                    foreach (PinDef p in def.Pins) d.Pins.Add(new PinDef { Name = p.Name, X = p.X, Y = p.Y, HasLabelPos = p.HasLabelPos, LabelX = p.LabelX, LabelY = p.LabelY, Color = p.Color, Spare = p.Spare });
                 }
             }
             else
@@ -549,6 +549,7 @@ namespace AutomationCad.Core
                 po["x"] = (double)p.X;
                 po["y"] = (double)p.Y;
                 po.SetIf("color", p.Color);
+                po.SetIf("spare", p.Spare);
                 if (p.HasLabelPos) { po["lx"] = (double)p.LabelX; po["ly"] = (double)p.LabelY; }
                 pins.Add(po);
             }

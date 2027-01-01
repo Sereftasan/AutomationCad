@@ -2150,13 +2150,25 @@ namespace AutomationCad.Drawing
             float dot = Math.Max((wiring ? 2.3f : 1.7f) * px, Math.Min(0.75f, 4f * px)), ring = wiring ? 4.5f * px : Math.Max(2.8f * px, Math.Min(0.95f, 5f * px));
             Brush fill = Renderer.GetBrush(PinBlue);
             using (Pen edge = new Pen(PinBlue, (wiring ? 1.6f : 1.2f) * px))
-                foreach (PinPoint p in pinPoints)
+                if (ShowPins || wiring) foreach (PinPoint p in pinPoints)
                 {
                     if (!seen.Contains(p.At) || p.Twin && !p.Held && !wiring) continue;
                     if (!p.Held) g.FillEllipse(paper, p.At.X - ring, p.At.Y - ring, 2 * ring, 2 * ring);
                     if (!p.Held || wiring) g.DrawEllipse(edge, p.At.X - ring, p.At.Y - ring, 2 * ring, 2 * ring);
                     if (p.Held) g.FillEllipse(fill, p.At.X - dot, p.At.Y - dot, 2 * dot, 2 * dot);
                 }
+            // a terminal that should have a wire and has none: its own circle filled red, on a component without circles a red dot
+            if (ShowOpenEnds && drag != Drag.Move)
+                using (Pen round = new Pen(LooseRed, Math.Max(0.3f, 1.6f * px)))
+                    foreach (PinPoint p in Connections.Missing(pinPoints))
+                    {
+                        CircleEntity own = p.Symbol.Def.OwnCircle(p.Index);
+                        PointF at = own == null ? p.At : p.Symbol.ToPage(own.X, own.Y);
+                        if (!seen.Contains(at)) continue;
+                        float size = own == null ? Math.Max(2.6f * px, Math.Min(0.8f, 4.5f * px)) : Math.Max(2.6f * px, own.R);
+                        g.FillEllipse(Renderer.GetBrush(LooseRed), at.X - size, at.Y - size, 2 * size, 2 * size);
+                        g.DrawEllipse(round, at.X - size, at.Y - size, 2 * size, 2 * size);
+                    }
             // two wires that came to lie on each other: both red, also while something is moved, until they are led apart
             if (Editable && page.Generated == "")
             {
@@ -2263,7 +2275,7 @@ namespace AutomationCad.Drawing
                 }
             }
 
-            pinPoints = Editable && page.Generated == "" && (ShowPins || Tool == CadTool.Wire) ? Connections.Of(page, Shown) : new List<PinPoint>();
+            pinPoints = Editable && page.Generated == "" && (ShowPins || ShowOpenEnds || Tool == CadTool.Wire) ? Connections.Of(page, Shown) : new List<PinPoint>();
             if (!Editable) return;
             DrawConnections(g, px);
 

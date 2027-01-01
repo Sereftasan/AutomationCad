@@ -7,10 +7,10 @@
  "tagAlign": "right",
  "fieldNames": {"rating": {"en": "Voltage", "tr": "Gerilim"}},
  "pins": [
-  {"name": "RD", "x": 0, "y": 35, "lx": 0.4, "ly": 34.8},
-  {"name": "YE", "x": 5, "y": 35, "lx": 5.4, "ly": 34.8},
-  {"name": "GN", "x": 10, "y": 35, "lx": 10.4, "ly": 34.8},
-  {"name": "BZ", "x": 15, "y": 35, "lx": 15.4, "ly": 34.8},
+  {"name": "RD", "x": 0, "y": 35, "lx": 0.4, "ly": 34.8, "spare": true},
+  {"name": "YE", "x": 5, "y": 35, "lx": 5.4, "ly": 34.8, "spare": true},
+  {"name": "GN", "x": 10, "y": 35, "lx": 10.4, "ly": 34.8, "spare": true},
+  {"name": "BZ", "x": 15, "y": 35, "lx": 15.4, "ly": 34.8, "spare": true},
   {"name": "0V", "x": 20, "y": 35, "lx": 20.4, "ly": 34.8}
  ],
  "graphics": [

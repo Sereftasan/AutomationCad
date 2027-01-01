@@ -92,6 +92,26 @@ namespace AutomationCad.Core
             return all;
         }
 
+        /// <summary>
+        /// The connection points that should have a wire and have none: red on the sheet, a line on the Problems page. Not those that may
+        /// stay free (spare in the library, left open by the user), strip terminals, arrows, and a second earth point of a device.
+        /// </summary>
+        public static List<PinPoint> Missing(List<PinPoint> points)
+        {
+            List<PinPoint> open = new List<PinPoint>();
+            foreach (PinPoint p in points)
+            {
+                SymbolDef d = p.Symbol.Def;
+                if (p.Held || p.Twin || d == null || d.Retired || d.Converted || d.ProjectFolder != "" || p.Index >= d.Pins.Count || d.Pins[p.Index].Spare || p.Symbol.IsLeftOpen(p.Index)) continue;
+                if (Numbers.IsTerminal(p.Symbol) || Xref.IsReference(p.Symbol)) continue;
+                if (IsEarth(d, p.Index) && points.Any(q => q.Symbol == p.Symbol && q.Held && IsEarth(d, q.Index))) continue;
+                open.Add(p);
+            }
+            return open;
+        }
+
+        private static bool IsEarth(SymbolDef d, int pin) { return pin < d.Pins.Count && d.Pins[pin].Name.StartsWith("PE", StringComparison.Ordinal); }
+
         private static int First(float[] xs, float from)
         {
             int lo = 0, hi = xs.Length;

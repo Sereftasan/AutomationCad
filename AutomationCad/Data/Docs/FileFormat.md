@@ -115,6 +115,7 @@
 | `tagAt` | only when the user moved the tag by hand: `[dx, dy]` of its lower left corner from `x`,`y`. Leave it out: the program finds a free place beside the symbol |
 | `terminals` | the device's own terminal numbers in the order of the component's pins, separated by blanks (`"23 24"`), when they are not those of the component |
 | `hidePlaces` | `true` = the list of the other places with the same tag is not written beside this one (set by the user where it crowds the sheet) |
+| `leftOpen` | the connection points that have no wire on purpose, counted from 1 in the order of the component's pins (`"3 5"`); set by the user, never add one to silence a problem |
 | `description` | short text shown under the tag (rating, function, cross reference to another page) |
 
 Pin position on the page = symbol `x`,`y` + pin offset. With `mirror` the pin offset x is negated first; then with `rot` 90 the offset (px,py) becomes (-py,px), with 180 (-px,-py), with 270 (py,-px).
@@ -231,6 +232,7 @@ How to model the typical cases:
 - `tagPos` is where the tag stands when there is room, relative to the symbol origin; optional `"tagAlign"`: `left` (default: the text starts there), `right` (it ends there) or `center`. When a line or text is in the way, the program puts the tag at another side of the symbol.
 - `pins`: connection points relative to the symbol origin; new ones lie on the 5 mm grid (2.5 mm if unavoidable). `name` is printed next to the pin (may be empty). Optional `lx`,`ly` set the position of the pin name.
 - `graphics` uses the entity types line, rect, circle, arc and text (no wire, no symbol), in coordinates relative to the symbol origin. Draw the short connection line from each pin to the body of the symbol.
+- A pin with `"spare": true` may stay without a wire (a free input, a second contact, a network socket); every other pin without one is red on the sheet and a problem.
 - **A device shows its terminals as circles** (power supply, drive, relay with a housing, sensor, motor): from each pin a short line leads into the body and ends at a circle (`r` 0.8; 1 to 1.1 on large devices), 2.5 to 3 mm behind the pin, with the terminal's name beside it. On a round motor the circles stand on its outline, each over a white one (`"fill": true, "color": "#ffffff"`). Standard symbols keep their form without circles: contacts, coils, breakers, fuses, lamps, resistors, transformers. Network sockets are drawn as sockets.
 - Electrical symbols are drawn for vertical current flow: inputs at the top (negative y), outputs at the bottom. A normal two-pin symbol of the `Kaban/...` groups has its pins at (0,0) and (0,10); always read the pins in the symbol's file.
 - A pin can have `"color": "BN"`: a component placed new starts with this cable colour there.
